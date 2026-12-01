@@ -53,6 +53,8 @@ For var ids = new ArrayList<Long>(), later ids.add("7") still fails type checkin
 
 When is spelling the type worth it? A method named load() reveals little about its result, especially if the variable lives across many lines. Keep var when the initializer communicates the type or the type would be cumbersome and incidental.
 
+Runnable evidence: [the runnable check](../examples/21_coding_interview/14_product_deck_pilot_core_java_and_concurrency.java) asserts that var with the diamond and no target type accepts mixed element types, while an explicit generic argument keeps the element type.
+
 ### Q89 [fresher] Java 11: HttpClient, String utility methods, single-file source execution.
 qid: b0b71c1a5016
 
@@ -83,6 +85,8 @@ For order state, assign a label with a switch expression. An arrow arm returning
 
 How would you test a text block used as a wire payload? Assert significant whitespace and the final newline explicitly. Indentation processing and delimiter placement affect the string; a visually aligned source file can produce a different payload than expected.
 
+Runnable evidence: [the runnable check](../examples/21_coding_interview/14_product_deck_pilot_core_java_and_concurrency.java) asserts arrow-case grouping, a block arm that yields, text-block indentation stripping, and the final newline: it is kept when the closing delimiter is on its own line and dropped when it follows the last line of text.
+
 ### Q91 [fresher] Java 16: records and pattern matching for instanceof.
 qid: 02eaa26213f1
 
@@ -97,6 +101,8 @@ A record Basket(List<String> skus) automatically stores the supplied list refere
 **Interview follow-up**
 
 When is a record a poor replacement? A mutable JPA entity with identity across state changes often needs different equality and lifecycle behavior. A record works well as a query result or command crossing an API boundary.
+
+Runnable evidence: [the runnable check](../examples/21_coding_interview/14_product_deck_pilot_core_java_and_concurrency.java) asserts that a record stores the list reference (its contents and hash code change when the caller adds to it), that a compact constructor with List.copyOf isolates it and rejects null elements, derived equals and toString, and the instanceof binding.
 
 ### Q92 [mid] Java 17: sealed classes, records, pattern matching for instanceof; LTS changes.
 qid: bfa50727e993
@@ -127,6 +133,8 @@ An HTTP aggregator might start a virtual thread per inbound request and use norm
 **Interview follow-up**
 
 Which change would you use for throughput? Virtual threads address concurrency under blocking waits. Record deconstruction helps express domain logic and has a different motivation. A reversed collection view can reflect mutations in its backing collection, so copy if you need a snapshot. [JEP 444](https://openjdk.org/jeps/444)
+
+Runnable evidence: [the runnable check](../examples/21_coding_interview/14_product_deck_pilot_core_java_and_concurrency.java) asserts an exhaustive switch over a sealed hierarchy with record patterns and a guard, and that reversed() on a list is a live view that follows later changes. It needs JDK 21. Virtual threads have their own program: [03_virtual_threads_java21.java](../examples/03_java11_and_modern/03_virtual_threads_java21.java).
 
 ### Q94 [senior] Which Java 17/21 features have you used in production? What problem did they solve?
 qid: 43a6717bf38a
@@ -207,6 +215,8 @@ For Config(List<Endpoint> endpoints), copying the list prevents later insertion 
 
 What is the practical map-key benefit? A stable equals/hashCode means lookup still follows the original bucket after insertion. If computing a derived property lazily, ensure concurrent readers observe a correctly published result without undermining immutability.
 
+Runnable evidence: [the runnable check](../examples/21_coding_interview/14_product_deck_pilot_core_java_and_concurrency.java) asserts equal-but-distinct strings, intern() returning the pooled instance, a defensively copied list still sharing its mutable elements, and a final list that stays appendable.
+
 ### Q99 [fresher] == vs equals(); final vs finally vs finalize(); static keyword.
 qid: d4bfddfe2f84
 objective: comparison
@@ -222,6 +232,8 @@ Compare two separately allocated strings containing "paid": equals is true while
 **Interview follow-up**
 
 Where does static state live in practice? One instance of a static field per defining class and class loader. Two applications in distinct class loaders need not share it. A static mutable cache also needs limits and thread-safe access.
+
+Runnable evidence: [the runnable check](../examples/21_coding_interview/14_product_deck_pilot_core_java_and_concurrency.java) asserts == versus equals on strings, final not preventing mutation, and a return inside finally replacing a thrown exception.
 
 ### Q100 [mid] Checked vs unchecked exceptions; custom exception design; try-with-resources.
 qid: f9d520a22115
@@ -239,6 +251,8 @@ Imagine a repository read fails and resource close also fails. In try-with-resou
 
 Should every checked exception be wrapped and retried? Base the recovery policy on operation semantics. Retrying a payment after uncertain completion can duplicate a charge. Preserve sufficient context to reconcile it using an idempotency key.
 
+Runnable evidence: [the runnable check](../examples/21_coding_interview/14_product_deck_pilot_core_java_and_concurrency.java) asserts that the body's exception stays primary, resources close in reverse declaration order, and close failures appear through getSuppressed().
+
 ### Q101 [mid] Shallow copy vs deep copy; cloning; serialization basics.
 qid: ab8020c16648
 objective: comparison
@@ -254,6 +268,8 @@ A shallow copy of Order(lines) gives two Order objects sharing one mutable lines
 **Interview follow-up**
 
 When does deep copying encounter cycles? A child may point back to its parent. Track original-to-copy identities before recursing, or implement a domain-specific copy that deliberately excludes back references. Serialization for a long-lived boundary also requires a versioning strategy.
+
+Runnable evidence: [the runnable check](../examples/21_coding_interview/14_product_deck_pilot_core_java_and_concurrency.java) asserts a shallow copy sharing nested mutable objects, a deep copy that does not, and a parent/child deep copy that terminates by tracking original-to-copy identities.
 
 ### Q102 [mid] JVM memory areas; heap vs stack; metaspace; class loading process.
 qid: 7733b2a72107
@@ -367,6 +383,8 @@ A consumer enters synchronized(queue), loops while the queue is empty and calls 
 
 Why avoid Thread.sleep in the synchronized block? It retains the monitor, so a producer needing that monitor cannot make the condition true. For application code a bounded BlockingQueue packages these coordination rules and supplies put/take operations.
 
+Calling wait without owning the object's monitor throws IllegalMonitorStateException, and wait releases the monitor while it waits, which sleep never does. Runnable evidence: [the runnable check](../examples/21_coding_interview/14_product_deck_pilot_core_java_and_concurrency.java) asserts the exception and a consumer that rechecks its condition in a while loop and sees every item in order.
+
 ### Q109 [senior] ExecutorService; thread pool sizing; rejection policies; graceful shutdown.
 qid: b5cae6e43370
 
@@ -397,6 +415,8 @@ If userFuture yields a user and fetchOrders(user) returns a future, thenApply(fe
 **Interview follow-up**
 
 Does a timeout on the returned future stop underlying network work? It need not cancel the transport or remote handler. Configure deadlines on the actual client and ensure the downstream concurrency budget also protects late-running calls.
+
+Cancelling does not stop the work either: CompletableFuture.cancel(true) does not interrupt the thread running the stage, because mayInterruptIfRunning has no effect on it. Runnable evidence: [the runnable check](../examples/21_coding_interview/14_product_deck_pilot_core_java_and_concurrency.java) asserts the nested future from thenApply, the flattened thenCompose, allOf returning null, anyOf failing on an exceptional first completion, and orTimeout failing the returned future while the underlying work still finishes.
 
 ### Q111 [senior] ConcurrentHashMap internals; BlockingQueue; producer-consumer problem.
 qid: c70280efc646
@@ -429,6 +449,8 @@ For service warm-up wait for three initial caches with a latch of three; each co
 
 What if a worker throws before signaling? Place required cleanup/signaling in finally and expose failure status separately. A latch reaching zero only indicates completion of counting, so the coordinator must also inspect whether initialization succeeded.
 
+Runnable evidence: [the runnable check](../examples/21_coding_interview/14_product_deck_pilot_core_java_and_concurrency.java) asserts a latch that still opens when one worker fails (so the coordinator must check success separately), a barrier whose workers never start step k+1 before all finish step k and whose action runs once per phase, and a semaphore that refuses a third permit within the deadline.
+
 ### Q113 [senior] ThreadLocal use cases and memory-leak risks.
 qid: 486a76893598
 
@@ -443,6 +465,8 @@ Serve tenant A and tenant B sequentially on one pooled worker. If tenant A's con
 **Interview follow-up**
 
 Why can the map entry retain memory after the key becomes unreachable? A worker thread may outlive its tasks and stale entries can retain values until cleanup. Keep the value small and use request-scoped alternatives where the execution model frequently switches threads.
+
+Runnable evidence: [the runnable check](../examples/21_coding_interview/14_product_deck_pilot_core_java_and_concurrency.java) runs two requests on one pooled thread: without remove the second inherits the first tenant, with set in try and remove in finally nothing leaks, and a different thread never sees the value.
 
 ### Q114 [senior] Virtual threads vs platform threads; when not to use virtual threads.
 qid: ea8969e02dd5

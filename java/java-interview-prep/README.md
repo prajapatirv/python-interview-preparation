@@ -24,7 +24,7 @@ java examples/12_kafka/02_consumer_groups_rebalancing_and_lag.java      # any ex
 
 | Path | What | Count |
 |---|---|---|
-| `examples/NN_*/*.java` | single-file, dependency-free runnable programs; Spring/Kafka/DB behaviour is **simulated** so failure modes are visible | 59 in 23 chapters |
+| `examples/NN_*/*.java` | single-file, dependency-free runnable programs; Spring/Kafka/DB behaviour is **simulated** so failure modes are visible | 60 in 23 chapters |
 | `deep_dive/NN_*.md` | long-form Q&A per chapter: probes, must-knows, full answers, worked example, drills, 60-second answer. Start at [`deep_dive/README.md`](deep_dive/README.md) (requirement coverage map + 7-day plan + `.docx` question index) | 23 |
 | `topics/*.md` | crib-sheet Q&A, one answer per question (feeds the app's Q&A drill and `build_site.py`) | 21 files, 473 Q |
 | `Java_SpringBoot_Kafka_Interview_QA_Guide.md` | 96 requirement-aligned questions with concise, conservative answers | 96 Q |
@@ -58,7 +58,7 @@ java examples/12_kafka/02_consumer_groups_rebalancing_and_lag.java      # any ex
 | 16 | System design: 100 -> 600 TPS capacity math, caching | 2 |
 | 17 | Design patterns and SOLID, plus a per-pattern creational/structural/behavioural set | 4 |
 | 18 | Production troubleshooting: incident triage runbook | 1 |
-| 21 | **Coding round**: strings/arrays, Java 8 stream problems, lists/trees/graphs, LRU/singleton/idempotent POST/rate limiter, DI types, JWT, output traps, plus asserted evidence for the product-backend deck (Two/3/4Sum and LFU, Kadane, prefix sums and windows, collectors and HashMap keys) | 13 |
+| 21 | **Coding round**: strings/arrays, Java 8 stream problems, lists/trees/graphs, LRU/singleton/idempotent POST/rate limiter, DI types, JWT, output traps, plus asserted evidence for the product-backend deck (Two/3/4Sum and LFU, Kadane, prefix sums and windows, collectors and HashMap keys, core Java and concurrency tools) | 14 |
 | 22 | **SQL queries** (Python + SQLite, run with `py`): top-N per category, ranking ties, gaps and islands, windows, plans, NULL traps | 1 |
 | 23 | **Production scenarios**: 20 "why is it broken" questions (thread pool, deadlock, `@Transactional`, pods vs DB connections, Kafka partitions, Redis, JWT, probes, JPA batching) | 4 |
 

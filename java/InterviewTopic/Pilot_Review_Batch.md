@@ -73,3 +73,34 @@ Same method and caveat as batches 1 and 2. [13_product_deck_pilot_streams_and_ha
 - No wrong claim again; the stream and HashMap answers were accurate. The gaps were a missing stated fact (null in `toMap`) and missing numbers (treeify thresholds).
 - Two children sit permanently at `pilot-reviewed`: anything whose failure is a data race. A status above that needs either a deterministic reproduction or an accepted statement that it cannot be tested.
 - Running tally across the three batches: 41 of 487 children marked, 0 marked `verified`.
+
+# Batch 4 - twenty-nine source children (core Java language and concurrency tools)
+
+Same method and caveat as the earlier batches. [14_product_deck_pilot_core_java_and_concurrency.java](../java-interview-prep/examples/21_coding_interview/14_product_deck_pilot_core_java_and_concurrency.java) asserts 55 cases and needs JDK 21 or newer. It ran green six times in a row, because it contains threads. Every concurrency check asserts an outcome that joins, latches or a single-thread pool make deterministic; no check relies on sleeping.
+
+| Source children | Answer anchor | Evidence | Decision and change made |
+|---|---|---|---|
+| PDF-088.1 var | `deep_dive/28`, Q88 | Program 14: diamond with no target accepts mixed types, explicit argument keeps the type | **pilot-tested** |
+| PDF-090.1, 090.2 switch expressions, text blocks | Q90 | Program 14: arrow grouping, yield from a block, indentation stripping, final-newline rule | **pilot-tested.** The follow-up said to assert the final newline; the exact rule is now stated |
+| PDF-091.1, 091.2 records, instanceof patterns | Q91 | Program 14: aliased list changes contents and hash code, compact-constructor copy isolates, null elements rejected | **pilot-tested** |
+| PDF-093.2, 093.3, 093.4 record patterns, pattern switch, sequenced collections | Q93 | Program 14: exhaustive sealed switch with a guard, `reversed()` is a live view | **pilot-tested** |
+| PDF-093.1 virtual threads | Q93 | Existing example `03_virtual_threads_java21.java`; JEP 444 cited in the answer | **pilot-reviewed.** Linked the existing program; its output is timing-based so no new assertions |
+| PDF-098.1, 098.2 immutable design, String pool | Q98 | Program 14: `intern()`, copied list still sharing mutable elements | **pilot-tested** |
+| PDF-099.1, 099.2 identity versus equality, final/finally | Q99 | Program 14: `==` versus `equals`, final list stays appendable, return in finally replaces an exception | **pilot-tested** |
+| PDF-099.3 static members | Q99 | None; class-loader scoping is a JVM rule | **pilot-reviewed** |
+| PDF-100.3 try-with-resources | Q100 | Program 14: primary exception, reverse close order, `getSuppressed()` | **pilot-tested** |
+| PDF-100.1, 100.2 checked versus unchecked, domain exceptions | Q100 | None; design judgment | **pilot-reviewed** |
+| PDF-101.1 shallow versus deep copy | Q101 | Program 14: shared nested objects, independent deep copy, cycle-safe copy | **pilot-tested** |
+| PDF-101.2, 101.3 cloning, serialization | Q101 | None | **pilot-reviewed** |
+| PDF-108.1 wait and notification | Q108 | Program 14: `IllegalMonitorStateException` without the monitor, while-loop consumer sees every item in order | **pilot-tested** |
+| PDF-108.2, 108.3 notify versus notifyAll, sleep versus wait | Q108 | Partly: `wait` releasing the monitor is shown by the producer acquiring it, but sleep keeping a lock is timing-based | **pilot-reviewed.** Gap fixed: stated the exception and that `wait` releases the monitor while `sleep` does not |
+| PDF-110.2, 110.3 thenApply versus thenCompose, allOf versus anyOf | Q110 | Program 14: nested versus flattened, `allOf` returns null, `anyOf` fails on an exceptional first completion, `orTimeout` leaves the work running | **pilot-tested.** Gap fixed: `cancel(true)` does not interrupt either (the `mayInterruptIfRunning` flag has no effect) |
+| PDF-110.1 Future versus CompletableFuture | Q110 | None | **pilot-reviewed** |
+| PDF-112.1 latch, barrier, semaphore | Q112 | Program 14: latch opens despite a failed worker, barrier phases never overlap and its action runs once per phase, semaphore refuses a third permit | **pilot-tested** |
+| PDF-113.1, 113.2 ThreadLocal propagation and pooled-worker retention | Q113 | Program 14: second request on a pooled thread inherits the first tenant; set in try and remove in finally stops it; another thread sees nothing | **pilot-tested** |
+
+## What batch 4 showed
+
+- No wrong claim in the twelve cards. As in batches 2 and 3, the value is a regression guard plus two small missing facts.
+- The earlier note that concurrency cards "cannot be tested deterministically" was too broad. Coordination tools (latch, barrier, semaphore, wait/notify with a while loop, a single-thread pool for ThreadLocal) have deterministic outcomes. What stays untestable is a data race's failure, and `sleep` keeping a lock.
+- Running tally across four batches: 70 of 487 children marked, 0 marked `verified`.

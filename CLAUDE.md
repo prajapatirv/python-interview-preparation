@@ -410,7 +410,7 @@ There is no Maven/Gradle in this environment, so nothing here uses a build tool.
 ```bash
 cd java/java-interview-prep
 java examples/12_kafka/02_consumer_groups_rebalancing_and_lag.java   # single-file source launch
-./verify_examples.sh                  # all 59 examples, stdout redirected, expects exit 0 (~2 min)
+./verify_examples.sh                  # all 60 examples, stdout redirected, expects exit 0 (~2 min)
 ./verify_examples.sh 12_kafka         # one chapter
 
 cd ../javaprep-live
