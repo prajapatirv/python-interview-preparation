@@ -56,6 +56,10 @@ static int[] twoSum(int[] values, int target) {
 
 What if the caller requires original indices? Sorting values alone loses them. Sort (value,index) pairs or use the original hash scan for Two Sum. Clarify whether all index combinations or only unique value tuples count; four zeros have four index triples but only one distinct value triple.
 
+Runnable evidence:
+
+[examples/21_coding_interview/11_product_deck_pilot_nsum_and_lfu.java](../examples/21_coding_interview/11_product_deck_pilot_nsum_and_lfu.java) asserts Two Sum (a single 3 must not pair with itself, [3,3] uses two positions, MAX+MAX does not overflow), 3Sum (four zeros give one value triple) and 4Sum (five 2s give one quadruple, four MAX values need long arithmetic). Generalise 3Sum and 4Sum with one recursive k-sum: sort, fix a leading value, skip repeats, and finish with the two-pointer scan.
+
 ### Q2 [mid] Maximum subarray sum; maximum product subarray; best time to buy and sell stock.
 qid: 2bc10c03d811
 
@@ -380,6 +384,10 @@ With capacity two, put A,B, get A, put C. LRU evicts B because get A moved A to 
 **Interview follow-up**
 
 Why use a doubly linked list? A hash lookup gives the node but a singly linked list still needs its predecessor to unlink it. A doubly linked node can move in constant time. Updating the map and lists separately under concurrent access can leave dangling or duplicate entries.
+
+LFU in O(1):
+
+Keep three structures: key to entry (value and frequency), frequency to an insertion-ordered set of keys, and the minimum frequency. A hit removes the key from its bucket and adds it to bucket frequency+1; if the old bucket was the minimum and is now empty, the minimum moves up by one. A new key always resets the minimum to one, after evicting the oldest key in the lowest bucket when the cache is full. Overwriting an existing key counts as a use. Capacity zero stores nothing. [The runnable LFU](../examples/21_coding_interview/11_product_deck_pilot_nsum_and_lfu.java) asserts the eviction order, a frequency tie, overwrite-as-use and capacity zero. LRU alone is covered by [collections Q13](02_collections.md) and [coding Q14](21_coding_interview.md).
 
 ## DSA — Topic-wise coding questions / Two Pointers & Binary Search
 

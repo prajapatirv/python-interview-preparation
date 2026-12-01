@@ -205,6 +205,8 @@ A worker receives a message, begins a 90-second job and has a visibility timeout
 
 Why can FIFO still need consumer idempotency? FIFO send deduplication and message-group ordering do not atomically couple your database update to DeleteMessage. A crash between those calls can repeat a completed effect. [SQS visibility timeout](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)
 
+How does long polling help, and what is its limit? A receive with WaitTimeSeconds greater than zero (at most 20, or set ReceiveMessageWaitTimeSeconds on the queue) waits until a message arrives or the wait ends. Short polling returns immediately and queries only a subset of servers, so it can return empty even when messages exist. Long polling queries all servers, cutting empty responses and request cost. The client's read timeout must exceed the wait time. It lowers cost and latency but does not change visibility, ordering or duplicate behaviour, so the worker still deletes only after the effect is durable. [SQS long polling](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-short-and-long-polling.html)
+
 ### Q185 [fresher] SNS vs SQS; fan-out pattern; SNS to SQS subscription.
 qid: cdd6e5f00b7f
 
@@ -435,6 +437,10 @@ Construct a timeline with an observation, a hypothesis and a test. Example: p95 
 **Interview follow-up**
 
 What alternative explanation did you rule out? Compare query execution time with connection acquisition time and check database utilization. End with detection latency, user impact and the specific alert or invariant that would catch a recurrence earlier.
+
+Fill in your own incident:
+
+The example above is a rehearsal pattern, not your history. Replace each blank with something you can defend from your own experience: symptom and how it was noticed; the first hypothesis and what disproved it; the evidence that confirmed the cause (a trace, thread dump or metric, with its value); the mitigation and how long recovery took; the permanent fix and how you proved it; the alert or invariant added afterwards. If you cannot fill a blank, choose a different incident rather than inventing one.
 
 ### P3 [senior] What performance improvement did you deliver and how did you measure it?
 qid: 33ee79c73b26
