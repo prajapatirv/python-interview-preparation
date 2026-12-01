@@ -88,6 +88,32 @@ tags: rebalancing, static-membership, kip-848
 qid: 3f9a1c2b7d40
 ```
 
+### Objective, roles and scoring rubrics
+
+Two more optional lines go next to `tags:` and `qid:`, in any order:
+
+```markdown
+objective: coding
+roles: backend, lead
+```
+
+`objective` says what the learner is asked to do (`concept`, `comparison`, `coding`, `design`, `debugging`,
+`behavioral`; an unknown value is ignored). It is separate from `kind`, which only records which file format a
+question came from. `roles` is informational and `/api/round` can filter on both (`?objective=coding&role=backend`).
+
+The objective picks the rubric that **Check my answer** scores with (`app/services/rubrics.py`):
+
+| Rubric | Used for | Dimensions (each 1-5) |
+|---|---|---|
+| `coach-v1` | everything without a coding or behavioral objective | scenario, depth, trade-offs, monitoring, clarity |
+| `coding-v1` | `objective: coding` | correctness, approach and invariant, complexity, edge cases, clarity |
+| `behavioral-v1` | `objective: behavioral` | situation, own actions, evidence, outcome, reflection |
+
+Every result and new attempt records its rubric id; attempts stored before rubrics were versioned read as
+`coach-v1`. All rubrics use the same 1-5 scale and a plain mean, but they measure different things, so compare
+scores only within one rubric id. **Never edit a published rubric: add a new id.** The live mock-interview round
+still uses `coach-v1` and the five-dimension local history. The PDF deck's 203 cards each carry a pinned `qid:`.
+
 ## Architecture
 
 ```text

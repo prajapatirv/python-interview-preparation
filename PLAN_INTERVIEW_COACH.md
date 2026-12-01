@@ -1,6 +1,6 @@
 # Plan — Scenario-Based Interview Coach + Repo Restructure (Java / Python)
 
-Status: **Phases 0, 1, 3 and 4 done (2026-10-13)** — see section 6. Phase 2 (remaining Java scenario banks) waits on your review of the pilot banks.
+Status: **Phases 0, 1, 3 and 4 done (2026-10-13)** — see section 6. Phase 2 (remaining Java scenario banks) waits on your review of the pilot banks. **Update 2026-12-01:** versioned scoring rubrics, `objective:`/`roles:` card metadata, pinned ids for the 203 PDF-deck cards and a reviewed source map were added to the coach (see `java/InterviewTopic/INTERVIEW_PREPARATION_MASTER_ARCHITECTURE.md`, "Status of the gap matrix").
 
 Target role this is tuned for:
 
