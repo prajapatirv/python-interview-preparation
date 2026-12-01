@@ -190,7 +190,7 @@ def test_source_map_agrees_with_the_live_deck():
     deck = {q["id"]: q for q in Library.load().questions("java", "product-backend-bank") if q["kind"] == "deepdive"}
     assert len(rows) == 487 and len({r["source_child"] for r in rows}) == 487
     levels = {"fresher", "mid", "senior", "architect"}
-    statuses = {"needs-review", "pilot-reviewed", "pilot-tested"}
+    statuses = {"needs-review", "pilot-reviewed", "pilot-modelled", "pilot-tested"}
     for r in rows:
         card = deck.get(r["coach_parent_id"])
         assert card is not None, f"{r['source_child']}: parent {r['coach_parent_id']} is not a live card"
@@ -198,6 +198,6 @@ def test_source_map_agrees_with_the_live_deck():
         assert r["child_difficulty"] in levels and r["review_status"] in statuses, r["source_child"]
         if r["example_ref"]:
             assert (config.WORKSPACE_ROOT / r["example_ref"]).is_file(), f"{r['source_child']}: {r['example_ref']}"
-        if r["review_status"] == "pilot-tested":
-            assert r["example_ref"], f"{r['source_child']} is marked pilot-tested without a linked program"
+        if r["review_status"] in ("pilot-tested", "pilot-modelled"):
+            assert r["example_ref"], f"{r['source_child']} is marked {r['review_status']} without a linked program"
     assert {r["coach_parent_id"] for r in rows} == set(deck)       # every card has at least one mapped child

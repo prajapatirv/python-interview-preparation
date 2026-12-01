@@ -104,3 +104,21 @@ Same method and caveat as the earlier batches. [14_product_deck_pilot_core_java_
 - No wrong claim in the twelve cards. As in batches 2 and 3, the value is a regression guard plus two small missing facts.
 - The earlier note that concurrency cards "cannot be tested deterministically" was too broad. Coordination tools (latch, barrier, semaphore, wait/notify with a while loop, a single-thread pool for ThreadLocal) have deterministic outcomes. What stays untestable is a data race's failure, and `sleep` keeping a lock.
 - Running tally across four batches: 70 of 487 children marked, 0 marked `verified`.
+
+# Batch 5 - Spring and Spring Boot: theory and understanding (60 source children, 30 cards)
+
+**Direction change.** The aim of this deck is questions and theoretical answers that build understanding of each topic, so from this batch the main work is on the answers themselves, with runnable evidence as a secondary check. Every one of the 30 cards in `deep_dive/29` (Q115 to Q144) now has a section called **Mental model and common misconceptions**, placed before its follow-up. It gives the single idea that makes the topic click and lists the specific wrong beliefs candidates carry. The existing answers were accurate; what they lacked was the underlying model and the pitfalls.
+
+New status value: `pilot-modelled`. It means the answer's claim was asserted against a plain-Java model of the framework's documented rules, in [15_product_deck_pilot_spring_and_rest_models.java](../java-interview-prep/examples/21_coding_interview/15_product_deck_pilot_spring_and_rest_models.java) (51 checks). A model shows the rule is consistent and gives you something to run; it does not prove what Spring or Hibernate actually do, so the framework documentation remains the source.
+
+| Status | Children | What it covers |
+|---|---:|---|
+| `pilot-tested` | 4 | Q129 keyset versus offset paging with a tiebreaker, Q134 token bucket and correlation-id handling: the answer describes an algorithm and the program implements it |
+| `pilot-modelled` | 8 | Q128 HTTP method semantics, Q135 and Q136 proxy and propagation, Q138 rollback rules, Q139 optimistic locking, Q141 N+1 query counts |
+| `pilot-reviewed` | 48 | The remaining Spring children: theory reviewed and strengthened, no program |
+
+## What this batch showed
+
+- **The existing example programs print but do not assert.** `06_spring_core/02`, `09_spring_data_jpa/01` and `02` and `08_rest_api/01` exit 0 whatever they print, so they are teaching aids, not evidence. They were not counted as tested.
+- The program found that the transaction answers hold together, including the case the answer for Q135 depends on: with self-invocation the outer rollback also discards the audit write that was meant to be independent.
+- Running tally across five batches: 128 of 487 children marked, 0 marked `verified`.
