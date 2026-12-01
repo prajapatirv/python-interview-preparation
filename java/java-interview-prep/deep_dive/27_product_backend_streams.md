@@ -69,6 +69,8 @@ Map<String, Optional<Employee>> winner = employees.stream()
 
 What about departments with no employees? They are absent from a grouping of employees. Start from the list of departments and join or preinitialize results if the caller expects every department, including a vacant one.
 
+Runnable evidence: [the runnable check](../examples/21_coding_interview/13_product_deck_pilot_streams_and_hashmap.java) asserts the tie-break in both directions, the Optional result, a department absent from the grouping, and returning everyone tied for first.
+
 ### Q54 [fresher] Group employees by department; count employees in each department.
 qid: c106b4c9ba6a
 
@@ -218,6 +220,8 @@ OptionalInt unique = Arrays.stream(points)
 
 Why avoid using a shared mutable seen set inside parallel filter? Worker scheduling can change which occurrence appears to be the first, and an ordinary HashSet is unsafe under concurrent mutations. A sequential loop states the encounter-order requirement directly.
 
+Runnable evidence: [the runnable check](../examples/21_coding_interview/13_product_deck_pilot_streams_and_hashmap.java) asserts "swiss" (w) and "abba" (no unique character, first repeat read is b, earliest repeating position is a).
+
 ### Q60 [fresher] Find frequency of each character / word in a string.
 qid: a5036ec41db4
 
@@ -317,6 +321,8 @@ Map<String, Item> latest = items.stream().collect(Collectors.toMap(
 **Interview follow-up**
 
 Why must the merge rule be associative in parallel? Subtasks can combine partial maps in different groupings. A “subtract values” rule gives different answers for (a−b)−c and a−(b−c). Max under a total comparator is independent of grouping.
+
+Runnable evidence: [the runnable check](../examples/21_coding_interview/13_product_deck_pilot_streams_and_hashmap.java) asserts the revision-based merge, the LinkedHashMap fourth argument, and that a subtract merge is not associative while max is.
 
 ### Q64 [mid] Find top 3 highest-paid employees; top N elements using sorted and limit.
 qid: 3925ebc26161
@@ -481,6 +487,8 @@ For two employees whose external email is identical, toMap(email, identity()) fa
 
 What if values can be missing? Decide on filtering, rejecting or representing unknown values before the collector. The fact that a particular Map implementation accepts null is insufficient to establish that a particular collector accepts a null-mapped value.
 
+Concretely: toMap's value must be non-null, because it merges through Map.merge, so a null-mapped value throws NullPointerException even though HashMap.put accepts null. [the runnable check](../examples/21_coding_interview/13_product_deck_pilot_streams_and_hashmap.java) asserts the IllegalStateException on a duplicate, the null failure, and groupingBy keeping both rows.
+
 ### Q72 [mid] groupingBy() vs partitioningBy(); reducing() vs summingInt().
 qid: adc350de35c9
 
@@ -511,6 +519,8 @@ For a list [c,a,b], collecting an ordered map transformation back to a list pres
 
 Does unordered() randomize data for tests? No. It grants permission to ignore encounter order; an implementation may still return the same sequence. Use an explicit seeded shuffle when reproducible random ordering is required.
 
+Runnable evidence: [the runnable check](../examples/21_coding_interview/13_product_deck_pilot_streams_and_hashmap.java) asserts that an ordered parallel collect and forEachOrdered keep encounter order and that unordered() on a list returns the same sequence rather than shuffling.
+
 ### Q74 [senior] Stream vs parallelStream; common ForkJoinPool and thread-safety risks.
 qid: e78d35f6821d
 
@@ -525,6 +535,8 @@ Summing independent numeric batches can split cleanly if each worker owns its pa
 **Interview follow-up**
 
 Would you parallelize ten remote calls this way? Use an explicit concurrency budget and deadlines for remote I/O. Uncontrolled blocking competes with unrelated users of shared workers. Verify both throughput and service tail latency under representative load.
+
+Runnable evidence: [the runnable check](../examples/21_coding_interview/13_product_deck_pilot_streams_and_hashmap.java) asserts a parallel collector keeps all 10,000 results in order and that an associative sum is exact. The lost-update failure of a shared ArrayList is timing dependent, so it is explained here and deliberately not asserted.
 
 ### Q75 [mid] How do you handle checked exceptions inside lambda expressions?
 qid: f6605a1c67a9
@@ -618,6 +630,8 @@ Imagine a capacity-16 table and two keys landing in bin 3. Lookup scans candidat
 
 Will every ninth colliding key immediately become a tree? Treeification is an OpenJDK implementation choice with conditions including table capacity. On small tables growth may be preferred. Distinguish the Map contract from release-specific implementation thresholds.
 
+In OpenJDK a bin converts to a tree when it holds more than 8 nodes (TREEIFY_THRESHOLD) and the table has at least 64 buckets (MIN_TREEIFY_CAPACITY); with fewer buckets the table resizes instead. These are implementation constants, not part of the Map contract, so quote them as OpenJDK behaviour. The guarantee that matters is that unequal keys with the same hash coexist because equals is consulted, which the runnable check for Q81 asserts with 20 colliding keys.
+
 ### Q81 [mid] equals() and hashCode() contract; mutable keys in HashMap.
 qid: ec0659c2d1f6
 
@@ -632,6 +646,8 @@ A key Customer(email) is inserted with email A; later its email changes to B. Th
 **Interview follow-up**
 
 How do you test a key implementation? Insert one instance, look up using a distinct but logically equal instance, then check unequal values with intentionally identical hashes. The latter must coexist, proving equals is also consulted.
+
+Runnable evidence: [the runnable check](../examples/21_coding_interview/13_product_deck_pilot_streams_and_hashmap.java) mutates a key's hashed field after insertion (lookup with the same object misses, the entry still counts toward size, and restoring the field makes it reachable) and shows 20 unequal keys with one hash coexisting.
 
 ### Q82 [mid] Comparable vs Comparator; fail-fast vs fail-safe iterators.
 qid: cc42ecfc1205

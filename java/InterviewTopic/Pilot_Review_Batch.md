@@ -52,3 +52,24 @@ Same method and the same caveat: Claude's review, not an independent sign-off. O
 - Every DSA answer's quoted arithmetic was right. The program found no wrong claim, so the value of these children is the regression guard, not a correction.
 - The two framework answers were correct but incomplete: each lacked the production trap an interviewer asks next. That is a different failure from batch 1, where a promised variant had no implementation.
 - Still not covered: PDF-165.2 (poison records, which Q165 answers only through the DLQ paragraph) and PDF-136's NESTED and NEVER, which the PDF does not list.
+
+# Batch 3 — sixteen source children (streams and collections)
+
+Same method and caveat as batches 1 and 2. [13_product_deck_pilot_streams_and_hashmap.java](../java-interview-prep/examples/21_coding_interview/13_product_deck_pilot_streams_and_hashmap.java) asserts 31 deterministic cases. Nothing in it depends on thread timing.
+
+| Source children | Answer anchor | Evidence | Decision and change made |
+|---|---|---|---|
+| PDF-053.1 Highest earner per department with tie policy | `deep_dive/27`, Q53 | Program 13: tie broken both ways, Optional result, absent department, all tied for first | **pilot-tested** |
+| PDF-059.1, 059.2 First non-repeating and first repeated | Q59 | Program 13: "swiss" and "abba" under both definitions | **pilot-tested** |
+| PDF-063.1, 063.2 Collect to a map, resolve duplicates | Q63 | Program 13: revision merge, `LinkedHashMap` fourth argument, subtract (not associative) versus max (associative) | **pilot-tested** |
+| PDF-071.1 Duplicate keys in toMap | Q71 | Program 13: `IllegalStateException`, `groupingBy`, null value | **pilot-tested.** The follow-up hinted at null handling without stating it; now explicit: `toMap` throws `NullPointerException` where `HashMap.put` accepts null |
+| PDF-073.1, 073.2 Encounter order, unordered semantics | Q73 | Program 13: ordered parallel collect, `forEachOrdered`, `unordered()` returns the same sequence | **pilot-tested** |
+| PDF-081.1, 081.2 equals/hashCode contract, mutable keys | Q81 | Program 13: field changed after insertion misses, entry still counted, restored field reachable, 20 colliding keys coexist | **pilot-tested** |
+| PDF-074.1, 074.2 Parallel versus sequential, shared-pool hazards | Q74 | Program 13 asserts the safe side only (collector, associative sum) | **pilot-reviewed.** The lost-update failure is timing dependent, so it is explained and not asserted; the same restriction applies to the Q106 children |
+| PDF-080.1 to 080.4 HashMap internals | Q80 | None; OpenJDK source constants | **pilot-reviewed.** Gap fixed: gave the actual thresholds (more than 8 nodes, table of at least 64 buckets, otherwise resize) and labelled them implementation, not contract |
+
+## What batch 3 showed
+
+- No wrong claim again; the stream and HashMap answers were accurate. The gaps were a missing stated fact (null in `toMap`) and missing numbers (treeify thresholds).
+- Two children sit permanently at `pilot-reviewed`: anything whose failure is a data race. A status above that needs either a deterministic reproduction or an accepted statement that it cannot be tested.
+- Running tally across the three batches: 41 of 487 children marked, 0 marked `verified`.
