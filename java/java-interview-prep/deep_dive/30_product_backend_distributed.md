@@ -327,6 +327,8 @@ For partition offsets 10,11,12, suppose 10 succeeds, 11 fails and 12 finishes in
 
 What belongs in the DLQ? Preserve original key, payload or safe pointer, source partition/offset, failure category and schema version. Redrive only after fixing the failure and checking that the business effect is idempotent.
 
+In Spring Kafka the usual wiring is a DefaultErrorHandler with a bounded back-off (for example FixedBackOff or ExponentialBackOff) and a DeadLetterPublishingRecoverer that publishes the failed record, with its original topic, partition, offset and exception, to a dead-letter topic. Mark non-retryable exceptions, such as a deserialization or validation failure, so they skip retries. With auto commit disabled the committed offset is the next offset to read, so after finishing offset 12 you commit 13. Kafka stores one offset per partition, not per record, which is why a failed record 11 must be parked durably before 13 is committed.
+
 ### Q166 [senior] How do you handle duplicate events and out-of-order events?
 qid: 68e2ea0881be
 

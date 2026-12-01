@@ -24,3 +24,31 @@ Reviewed 2026-12-01 against the gap matrix in [the master architecture](INTERVIE
 - One miss only a child-level view finds: Q184's long-polling child had no answered follow-up although the card looked complete.
 - Review status needs more values than `needs-review` and `verified`; the two used here keep AI review and test evidence visibly separate.
 - Role filtering and rubric changes stay deferred until a second batch confirms the fields.
+
+# Batch 2 — fifteen source children
+
+Same method and the same caveat: Claude's review, not an independent sign-off. One program, [12_product_deck_pilot_windows_and_prefix.java](../java-interview-prep/examples/21_coding_interview/12_product_deck_pilot_windows_and_prefix.java), asserts 30 cases, including every worked trace the answers quote.
+
+| Source child | Answer anchor | Evidence | Decision and change made |
+|---|---|---|---|
+| PDF-002.1 Maximum-sum subarray | `deep_dive/26`, Q2 | Program 12: classic input, all-negative `[-3,-1,-2]` gives -1 | **pilot-tested.** No change to the answer; evidence linked |
+| PDF-002.2 Maximum-product subarray | Q2 | Program 12: `[-2,3,-4]` is 24, a zero resets, a single negative | **pilot-tested.** The quoted trace (max 3, min -6, then 24) is correct |
+| PDF-002.3 Best single stock trade | Q2 | Program 12: `[7,1,5,3,6]` is 5, falling market is 0 | **pilot-tested** |
+| PDF-003.1 Compact zeroes stably | Q3 | Program 12: `[0,4,0,2]` | **pilot-tested** |
+| PDF-003.3 Product excluding self | Q3 | Program 12: `[2,0,3]`, `[0,0,3]` | **pilot-tested** |
+| PDF-006.1 Count subarrays with target sum | Q6 | Program 12: `[1,-1,1]` gives 3, `[0,0,0]` gives 6 | **pilot-tested** |
+| PDF-006.2 Longest subarray with target sum | Q6 | Program 12: negatives, no match | **pilot-tested.** The "keep the earliest index" rule is asserted by `putIfAbsent` |
+| PDF-006.3 Maximum fixed-window sum | Q6 | Program 12: width 2, width 4, width beyond n rejected | **pilot-tested** |
+| PDF-010.1 Longest substring without repeats | Q10 | Program 12: `abba` is 2, empty, all-equal, supplementary code points | **pilot-tested** |
+| PDF-021.1 Maximize water container area | Q21 | Program 12: the 49 trace, `[1,1]` | **pilot-tested** |
+| PDF-021.2 Sum trapped rainwater | Q21 | Program 12: `[3,0,2,0,4]` is 7, the 12-bar case is 6, a ramp is 0 | **pilot-tested** |
+| PDF-021.3 3Sum triples | Q21 | Program 11 (batch 1) | **pilot-tested** by the batch-1 program |
+| PDF-136.1 Choose propagation | `deep_dive/29`, Q136 | Spring transaction documentation on propagation | **pilot-reviewed.** Gap fixed: added the rollback-only trap (`UnexpectedRollbackException`) and what SUPPORTS and NOT_SUPPORTED are for |
+| PDF-165.1 Choose retries versus DLQ | `deep_dive/30`, Q165 | Spring Kafka error-handling documentation | **pilot-reviewed.** Gap fixed: named the concrete mechanism (`DefaultErrorHandler`, back-off, `DeadLetterPublishingRecoverer`, non-retryable exceptions) |
+| PDF-165.3 Commit offsets safely | Q165 | Kafka consumer semantics | **pilot-reviewed.** Gap fixed: the committed offset is the next offset to read, and one offset per partition is why record 11 must be parked before 13 is committed |
+
+## What batch 2 showed
+
+- Every DSA answer's quoted arithmetic was right. The program found no wrong claim, so the value of these children is the regression guard, not a correction.
+- The two framework answers were correct but incomplete: each lacked the production trap an interviewer asks next. That is a different failure from batch 1, where a promised variant had no implementation.
+- Still not covered: PDF-165.2 (poison records, which Q165 answers only through the DLQ paragraph) and PDF-136's NESTED and NEVER, which the PDF does not list.

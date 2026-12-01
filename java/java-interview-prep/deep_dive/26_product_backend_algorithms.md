@@ -75,6 +75,8 @@ Trace [-2,3,-4]. The best sum ending at each position is −2, 3, −1. The best
 
 Can you return the chosen interval? Record a candidate start whenever restarting at the current element and copy both endpoints when the global best improves. Clarify whether a stock trade is optional; a strictly falling market yields zero if abstaining is allowed.
 
+Runnable evidence: [the runnable check](../examples/21_coding_interview/12_product_deck_pilot_windows_and_prefix.java) asserts the traces above plus an all-negative array (the answer is -1, not 0), a zero that resets the product, and a falling market.
+
 ### Q3 [mid] Move zeroes; rotate array; product of array except self.
 qid: 9a910cbb7716
 
@@ -89,6 +91,8 @@ On [0,4,0,2], the write index advances only at 4 and 2; writing zeros from index
 **Interview follow-up**
 
 Why are the first prefix and last suffix one? They represent empty products. With two zeros every output is zero. Ask whether inputs can be mutated and whether intermediate products fit the required type even if the final output does.
+
+Runnable evidence: [the runnable check](../examples/21_coding_interview/12_product_deck_pilot_windows_and_prefix.java) asserts compaction and product-except-self with one and two zeros.
 
 ### Q4 [mid] Merge sorted arrays; remove duplicates in-place; sort 0s, 1s and 2s.
 qid: 2bbc6b1bc9e4
@@ -151,6 +155,8 @@ static long countTarget(int[] values, long target) {
 **Interview follow-up**
 
 Why does a conventional shrinking window fail? With negative values the sum can fall when you extend it, so shrinking as soon as it exceeds the target can discard a future solution. Test an all-negative fixed-width input to catch an incorrectly zero-initialized maximum.
+
+Runnable evidence: [the runnable check](../examples/21_coding_interview/12_product_deck_pilot_windows_and_prefix.java) asserts the count, the longest length with negatives, overlapping zero-sum runs ([0,0,0] target 0 gives 6), and rejection of a width outside 1..n.
 
 ### Q7 [mid] Set matrix zeroes; rotate matrix by 90 degrees; spiral matrix traversal.
 qid: 54623c52e50f
@@ -232,6 +238,8 @@ static int longestUnique(String text) {
 **Interview follow-up**
 
 Can you return the substring without increasing asymptotic work? Store the best start and length, then slice once after scanning. Creating every candidate substring can turn a linear number of pointer moves into quadratic copying.
+
+Runnable evidence: [the runnable check](../examples/21_coding_interview/12_product_deck_pilot_windows_and_prefix.java) asserts "abba" (2, not 3), the empty string, all-equal input and supplementary code points.
 
 ### Q11 [senior] Longest repeating character replacement; minimum window substring.
 qid: 9c119b7ff40c
@@ -405,6 +413,8 @@ For heights [1,8,6,2,5,4,8,3,7], the initial container has area 8. Move the left
 **Interview follow-up**
 
 Can a pointer move discard an optimal container? Every narrower pair retaining the shorter wall is limited by that same height. For 3Sum use a different monotonic argument: on sorted values an undershoot rules out the current left with every smaller right endpoint.
+
+Runnable evidence: [the runnable check](../examples/21_coding_interview/12_product_deck_pilot_windows_and_prefix.java) asserts the container and rainwater traces above, the standard 12-bar rainwater case (6) and a rising ramp (0). The 3Sum part is asserted in the Q1 program.
 
 ### Q22 [fresher] Remove duplicates from sorted array; pair with target in sorted array.
 qid: 020d4f5cf0de

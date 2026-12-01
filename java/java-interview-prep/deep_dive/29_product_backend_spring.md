@@ -342,6 +342,8 @@ In checkout REQUIRED, a call to REQUIRED reserve joins the same physical transac
 
 Where can REQUIRES_NEW cause a capacity problem? If every worker holds an outer connection and waits for a second inner one, the pool can be exhausted. Size and bound concurrency or redesign the audit write around a durable event.
 
+The classic trap: an inner REQUIRED method that throws joins the outer transaction and marks the shared transaction rollback-only. If the outer method catches that exception and carries on, the commit at the end fails with UnexpectedRollbackException, because the physical transaction can no longer commit. Either let the exception propagate, or give the inner call REQUIRES_NEW when it truly must succeed or fail independently. SUPPORTS adapts to the caller: it runs transactionally inside one and non-transactionally outside, so it suits read helpers. NOT_SUPPORTED suspends the caller's transaction, for example around a long call that should not hold a database connection open.
+
 ### Q137 [senior] Isolation levels; dirty read, non-repeatable read and phantom read.
 qid: 808e5327d455
 
