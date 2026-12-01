@@ -18,6 +18,7 @@ Given engineering employees A and B at 9000 and C at 7000, the winner is B becau
 
 ### Q52 [mid] Given Employee list, find highest, second-highest and Nth-highest salary.
 qid: c8e2ca95f465
+objective: coding
 
 **60-second answer**
 
@@ -46,6 +47,7 @@ How would you do this on a database-backed directory? Push filtering and distinc
 
 ### Q53 [mid] Find highest-paid employee in each department.
 qid: 3cf20a09a139
+objective: coding
 
 **60-second answer**
 
@@ -73,6 +75,7 @@ Runnable evidence: [the runnable check](../examples/21_coding_interview/13_produ
 
 ### Q54 [fresher] Group employees by department; count employees in each department.
 qid: c106b4c9ba6a
+objective: coding
 
 **60-second answer**
 
@@ -97,6 +100,7 @@ How do you display groups in a fixed order? Supply a map factory such as TreeMap
 
 ### Q55 [mid] Calculate average salary department-wise; sum salaries by department.
 qid: 5549178089bd
+objective: coding
 
 **60-second answer**
 
@@ -121,6 +125,7 @@ How would you handle mixed currencies or unknown salaries? Group by currency or 
 
 ### Q56 [fresher] Partition employees by salary / age threshold.
 qid: e4ba1972b865
+objective: coding
 
 **60-second answer**
 
@@ -144,6 +149,7 @@ What if the requirement changes to junior, mid and senior bands? Use groupingBy 
 
 ### Q57 [mid] Sort employees by salary descending and name ascending.
 qid: d2b4d8162352
+objective: coding
 
 **60-second answer**
 
@@ -169,6 +175,7 @@ Why add employee ID? Two employees can share a name and salary. A final unique f
 
 ### Q58 [mid] Find duplicate numbers / strings and their frequency using Streams.
 qid: 28d2836cd041
+objective: coding
 
 **60-second answer**
 
@@ -196,6 +203,7 @@ What if only the first duplicate is needed? Stop at the first failed set inserti
 
 ### Q59 [mid] Find first non-repeating character and first repeated character.
 qid: 1f60f483a09b
+objective: coding
 
 **60-second answer**
 
@@ -224,6 +232,7 @@ Runnable evidence: [the runnable check](../examples/21_coding_interview/13_produ
 
 ### Q60 [fresher] Find frequency of each character / word in a string.
 qid: a5036ec41db4
+objective: coding
 
 **60-second answer**
 
@@ -249,6 +258,7 @@ Can a code point always represent what a user sees as one character? Combining a
 
 ### Q61 [fresher] Flatten List<List<Integer>> and transform nested objects using flatMap.
 qid: a6c75bb161a8
+objective: coding
 
 **60-second answer**
 
@@ -273,6 +283,7 @@ What if an empty order must appear in the report? Emit an explicit order summary
 
 ### Q62 [mid] Find common elements between two lists; remove duplicates while preserving order.
 qid: ae30fe01dcf9
+objective: coding
 
 **60-second answer**
 
@@ -298,6 +309,7 @@ What if the source has no encounter order? “Keep the first” then has no stab
 
 ### Q63 [mid] Convert List to Map; handle duplicate keys with a merge function.
 qid: 6ae2556b8fcc
+objective: coding
 
 **60-second answer**
 
@@ -326,6 +338,7 @@ Runnable evidence: [the runnable check](../examples/21_coding_interview/13_produ
 
 ### Q64 [mid] Find top 3 highest-paid employees; top N elements using sorted and limit.
 qid: 3925ebc26161
+objective: coding
 
 **60-second answer**
 
@@ -351,6 +364,7 @@ How does the heap comparator handle ties? Its root must be the employee you woul
 
 ### Q65 [fresher] Join names with delimiter; convert list of strings to uppercase.
 qid: 19b5bf26d480
+objective: coding
 
 **60-second answer**
 
@@ -377,6 +391,7 @@ Can uppercase conversion change string length? Yes, some case mappings expand in
 
 ### Q66 [fresher] Separate even and odd numbers; find sum, average, min and max.
 qid: e72755ee3ce1
+objective: coding
 
 **60-second answer**
 
@@ -402,6 +417,7 @@ What if the numbers come from a one-shot stream and both reports are needed? Acc
 
 ### Q67 [fresher] Find the longest string; strings beginning with a given prefix.
 qid: 89870495a90b
+objective: coding
 
 **60-second answer**
 
@@ -429,6 +445,7 @@ When are streams the wrong performance choice for repeated prefix searches? Filt
 
 ### Q68 [fresher] map() vs flatMap(); filter() vs map(); findFirst() vs findAny().
 qid: 76a4db2283a3
+objective: comparison
 
 **60-second answer**
 
@@ -444,6 +461,7 @@ Can findAny be used for “the cheapest”? Only after a contract that actually 
 
 ### Q69 [fresher] Intermediate vs terminal operations; lazy evaluation; short-circuiting.
 qid: fc745378f601
+objective: comparison
 
 **60-second answer**
 
@@ -491,6 +509,7 @@ Concretely: toMap's value must be non-null, because it merges through Map.merge,
 
 ### Q72 [mid] groupingBy() vs partitioningBy(); reducing() vs summingInt().
 qid: adc350de35c9
+objective: comparison
 
 **60-second answer**
 
@@ -506,6 +525,7 @@ What makes an identity safe for parallel reduction? It must leave any partial re
 
 ### Q73 [mid] How do you preserve encounter order? ordered vs unordered streams.
 qid: 26572dbbc2a0
+objective: comparison
 
 **60-second answer**
 
@@ -523,6 +543,7 @@ Runnable evidence: [the runnable check](../examples/21_coding_interview/13_produ
 
 ### Q74 [senior] Stream vs parallelStream; common ForkJoinPool and thread-safety risks.
 qid: e78d35f6821d
+objective: comparison
 
 **60-second answer**
 
@@ -587,6 +608,7 @@ How would you make a performance claim? Benchmark warmed implementations on repr
 
 ### Q78 [fresher] ArrayList vs LinkedList; HashSet vs TreeSet vs LinkedHashSet.
 qid: f229211f9f6d
+objective: comparison
 
 **60-second answer**
 
@@ -602,6 +624,7 @@ What if TreeSet's comparator compares last names only? Two different people shar
 
 ### Q79 [mid] HashMap vs Hashtable vs ConcurrentHashMap.
 qid: ac0e204fcaf2
+objective: comparison
 
 **60-second answer**
 
@@ -651,6 +674,7 @@ Runnable evidence: [the runnable check](../examples/21_coding_interview/13_produ
 
 ### Q82 [mid] Comparable vs Comparator; fail-fast vs fail-safe iterators.
 qid: cc42ecfc1205
+objective: comparison
 
 **60-second answer**
 
@@ -681,6 +705,7 @@ Can checking size()==0 safely decide that no work will arrive? The value is alre
 
 ### Q84 [fresher] Collection vs Collections; List vs Set vs Map.
 qid: 36554faa0bc9
+objective: comparison
 
 **60-second answer**
 
@@ -696,6 +721,7 @@ When would a snapshot be preferable? At an API boundary where callers expect a s
 
 ### Q85 [mid] Generics, wildcards, extends vs super, type erasure.
 qid: 735885f36d26
+objective: comparison
 
 **60-second answer**
 

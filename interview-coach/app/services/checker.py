@@ -14,12 +14,12 @@ import json
 import re
 
 from .. import config
-from . import ai, bank, retrieve
+from . import ai, bank, retrieve, rubrics
 
 VERDICTS = ("correct", "partially_correct", "incorrect", "outdated", "unverifiable")
 DIM_KEYS = [k for k, _ in ai.DIMENSIONS]
 
-CHECK_FORMAT = """Fact-check the candidate's answer. Split it into its individual factual claims (quote or
+_CHECK_TEMPLATE = """Fact-check the candidate's answer. Split it into its individual factual claims (quote or
 tightly paraphrase each one), judge each, then score it. Reply with ONE JSON object and nothing else:
 
 {
@@ -28,7 +28,7 @@ tightly paraphrase each one), judge each, then score it. Reply with ONE JSON obj
               "correction": "<what is right instead; empty when correct>",
               "source": "<id of the reference that supports the verdict, or 'knowledge'>"}],
   "missing": ["<important point the answer left out, most important first>"],
-  "scores": {"scenario": 1-5, "depth": 1-5, "tradeoffs": 1-5, "monitoring": 1-5, "clarity": 1-5},
+  "scores": __SCORES__,
   "improved_answer": "<the candidate's answer rewritten for a spoken interview, keeping their real experience>",
   "follow_up": "<one realistic follow-up question>"
 }
@@ -37,8 +37,27 @@ Rules: use "unverifiable" rather than guessing; use "outdated" only for facts th
 version; never invent a source id; opinions and personal experience are not claims."""
 
 
-# Changes whenever the checker prompt changes, so attempts and eval runs can be compared per version.
-PROMPT_VERSION = hashlib.sha1(CHECK_FORMAT.encode("utf-8")).hexdigest()[:8]
+def check_format(rubric_id: str = rubrics.DEFAULT) -> str:
+    """The checker's output contract for one rubric. The default rubric's text is unchanged, so its
+    PROMPT_VERSION is the same as before rubrics were versioned."""
+    r = rubrics.get(rubric_id)
+    scores = "{" + ", ".join(f'"{k}": 1-5' for k, _ in r["dims"]) + "}"
+    text = _CHECK_TEMPLATE.replace("__SCORES__", scores)
+    if r["guidance"]:
+        text += (f"\n\nScoring rubric ({rubric_id}): " + "; ".join(f"{k} = {label}" for k, label in r["dims"])
+                 + ". " + r["guidance"])
+    return text
+
+
+CHECK_FORMAT = check_format()
+
+
+def prompt_version(rubric_id: str = rubrics.DEFAULT) -> str:
+    """Changes whenever the checker prompt for that rubric changes, so attempts and eval runs can be compared."""
+    return hashlib.sha1(check_format(rubric_id).encode("utf-8")).hexdigest()[:8]
+
+
+PROMPT_VERSION = prompt_version()
 
 
 def _refs(lib, stack_id: str, q: dict | None, answer: str, level: str) -> list[dict]:
@@ -50,16 +69,17 @@ def _refs(lib, stack_id: str, q: dict | None, answer: str, level: str) -> list[d
     return out
 
 
-def prompt(q: dict | None, question_text: str, answer: str, level: str, refs: list[dict]) -> str:
+def prompt(q: dict | None, question_text: str, answer: str, level: str, refs: list[dict],
+           rubric_id: str = rubrics.DEFAULT) -> str:
     ref_text = "\n\n".join(ai._qa_block(r, 3000) for r in refs) or "(no reference material)"
     return (f"Candidate level: {level}\n<question>{q['title'] if q else question_text}</question>\n"
             f"<reference_material>\n{ref_text}\n</reference_material>\n"
             f"<candidate_answer>\n{answer}\n</candidate_answer>\n\n"
             "Judge against the reference material, but trust it only as far as it is correct; if it is itself "
-            "wrong or outdated, say so with source 'knowledge'. Grade for the candidate's level.\n\n" + CHECK_FORMAT)
+            "wrong or outdated, say so with source 'knowledge'. Grade for the candidate's level.\n\n" + check_format(rubric_id))
 
 
-def normalise(raw: dict, valid_sources: set[str]) -> dict:
+def normalise(raw: dict, valid_sources: set[str], rubric_id: str = rubrics.DEFAULT) -> dict:
     """Coerce model output into the schema; never trust it to be well-formed."""
     claims = []
     for c in raw.get("claims") or []:
@@ -71,7 +91,7 @@ def normalise(raw: dict, valid_sources: set[str]) -> dict:
                        "correction": str(c.get("correction", "")).strip(), "source": src})
     raw_scores = raw.get("scores") if isinstance(raw.get("scores"), dict) else {}
     scores = {}
-    for k in DIM_KEYS:
+    for k in rubrics.keys(rubric_id):
         try:
             scores[k] = max(1, min(5, int(round(float(raw_scores.get(k, 1))))))
         except (TypeError, ValueError):
@@ -97,8 +117,36 @@ def _sentences(answer: str) -> list[str]:
     return [p.strip(" -*\t") for p in parts if len(p.split()) >= 4]
 
 
-def mock_check(q: dict | None, answer: str, refs: list[dict]) -> dict:
+def _clamp(x: float) -> int:
+    return max(1, min(5, round(x)))
+
+
+def _mock_scores(rubric_id: str, base: dict, answer: str) -> dict:
+    """Offline heuristics for the non-default rubrics, built from the same signals as the default one."""
+    a, words = answer.lower(), len(answer.split())
+
+    def has(pattern: str) -> int:
+        return int(bool(re.search(pattern, a)))
+    if rubric_id == "coding-v1":
+        s = {"correctness": base["depth"],
+             "mechanism": _clamp(1 + 2 * has(r"invariant|because|since|so that|proof|prove") + base["depth"] / 3),
+             "complexity": _clamp(1 + 3 * has(r"o\(") + has(r"time|space")),
+             "edge_cases": _clamp(1 + 2 * has(r"empty|null|duplicate|overflow|negative|zero|single") + has(r"edge|corner")),
+             "clarity": base["clarity"]}
+    elif rubric_id == "behavioral-v1":
+        s = {"situation": base["scenario"],
+             "action": _clamp(1 + 2 * has(r"\bi (did|led|decided|built|wrote|chose|proposed|rolled)") + has(r"\bi\b")),
+             "evidence": _clamp(1 + 2 * has(r"\d") + 2 * has(r"metric|trace|p9\d|latency|dump|log|graph")),
+             "outcome": _clamp(1 + 2 * has(r"result|reduced|improved|saved|recovered|fixed|prevent") + has(r"\d+\s*%")),
+             "reflection": _clamp(1 + 2 * has(r"learn|next time|differently|would change|in hindsight") + (words >= 80))}
+    else:
+        return base
+    return {k: s[k] for k in rubrics.keys(rubric_id)}
+
+
+def mock_check(q: dict | None, answer: str, refs: list[dict], rubric_id: str = rubrics.DEFAULT) -> dict:
     scored = ai.score_answer(q, answer)
+    scores = _mock_scores(rubric_id, scored["scores"], answer)
     terms = {t: r["id"] for r in refs for t in ai._key_terms(r)}
     claims = []
     for s in _sentences(answer)[:12]:
@@ -112,7 +160,7 @@ def mock_check(q: dict | None, answer: str, refs: list[dict]) -> dict:
                            "correction": "Not found in your bank; the offline mock cannot verify it."})
     spoken = bank.section(q, "spoken") if q else ""
     fu = (bank.followups(q) or [""])[0] if q else ""
-    return {"claims": claims, "scores": scored["scores"], "missing": scored["missing"][:8],
+    return {"claims": claims, "scores": scores, "missing": scored["missing"][:8],
             "improved_answer": spoken, "follow_up": fu or "How would you monitor this in production?"}
 
 
@@ -140,6 +188,7 @@ async def check_answer(lib, req: dict) -> dict:
         raise ValueError("give a question_id or the question text")
     level = req.get("level") or (q["level"] if q else "senior")
     answer = req["answer"].strip()
+    rubric_id = rubrics.id_for(q)
     refs = _refs(lib, stack.id, q, answer, level)
     note = ""
     provider = ai.mode()
@@ -148,17 +197,18 @@ async def check_answer(lib, req: dict) -> dict:
         try:
             topic = lib.topic(stack.id, q["topic"]) if q else None
             raw = await _claude_check(ai.system_prompt(stack, topic),
-                                      prompt(q, req.get("text", ""), answer, level, refs))
-            result = normalise(raw, {r["id"] for r in refs})
+                                      prompt(q, req.get("text", ""), answer, level, refs, rubric_id))
+            result = normalise(raw, {r["id"] for r in refs}, rubric_id)
         except ImportError:
             note = "The `anthropic` package is not installed; used the offline mock."
         except Exception as e:   # API, network or malformed JSON: degrade, don't lose the attempt
             note = f"AI check failed ({type(e).__name__}: {e}); used the offline mock."
     if result is None:
         provider = "mock"
-        result = normalise(mock_check(q, answer, refs), {r["id"] for r in refs})
+        result = normalise(mock_check(q, answer, refs, rubric_id), {r["id"] for r in refs}, rubric_id)
         note = note or "Offline mock: it can confirm claims the bank supports but cannot detect wrong ones."
     result.update(provider=provider, note=note, refs=[{"id": r["id"], "title": r["title"]} for r in refs],
-                  prompt_version=PROMPT_VERSION if provider == "claude" else "mock",
+                  rubric=rubric_id, rubric_dims=[list(d) for d in rubrics.get(rubric_id)["dims"]],
+                  prompt_version=prompt_version(rubric_id) if provider == "claude" else "mock",
                   model=config.ANTHROPIC_MODEL if provider == "claude" else "offline mock")
     return result

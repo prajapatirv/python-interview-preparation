@@ -25,6 +25,7 @@ Where does inversion of control occur? The application declares needed collabora
 
 ### Q116 [mid] BeanFactory vs ApplicationContext; bean lifecycle and lifecycle callbacks.
 qid: e2b69a53d0b6
+objective: comparison
 
 **60-second answer**
 
@@ -40,6 +41,7 @@ What if a constructor starts a thread that calls another method immediately? The
 
 ### Q117 [fresher] @Component vs @Service vs @Repository vs @Controller.
 qid: ee70c10e1d1a
+objective: comparison
 
 **60-second answer**
 
@@ -55,6 +57,7 @@ How would you diagnose “no qualifying bean”? Check scan scope, active profil
 
 ### Q118 [mid] @Bean vs @Component; @Configuration and proxyBeanMethods.
 qid: fd039a6c3d44
+objective: comparison
 
 **60-second answer**
 
@@ -70,6 +73,7 @@ What bug can a direct call hide? Calling client() from another factory method in
 
 ### Q119 [fresher] Constructor vs setter vs field injection; why is constructor injection preferred?
 qid: f13d508c2820
+objective: comparison
 
 **60-second answer**
 
@@ -100,6 +104,7 @@ Does singleton imply thread safety? A singleton controller can serve concurrent 
 
 ### Q121 [mid] @Primary vs @Qualifier; @Lazy; circular dependency resolution.
 qid: cea720ef06b8
+objective: comparison
 
 **60-second answer**
 
@@ -177,6 +182,7 @@ How can you distinguish 404, 415 and a validation failure? A missing route fails
 
 ### Q126 [mid] Filter vs HandlerInterceptor vs AOP; execution order and use cases.
 qid: f435dcc98296
+objective: comparison
 
 **60-second answer**
 
@@ -192,6 +198,7 @@ Where would you place cleanup? Put thread-local cleanup in finally at the scope 
 
 ### Q127 [fresher] @Controller vs @RestController; @RequestParam vs @PathVariable vs @RequestBody.
 qid: 02c6d60c988f
+objective: comparison
 
 **60-second answer**
 
@@ -207,6 +214,7 @@ What if the client supplies a customerId in the body? Validate ownership using a
 
 ### Q128 [mid] POST vs PUT vs PATCH; idempotency; safe and idempotent HTTP methods.
 qid: e3005bdcadb3
+objective: comparison
 
 **60-second answer**
 
@@ -252,6 +260,7 @@ How do you prove the contract? A MockMvc test should assert status, content type
 
 ### Q131 [mid] Bean Validation: @Valid vs @Validated; custom validators.
 qid: 176450862f57
+objective: comparison
 
 **60-second answer**
 
@@ -282,6 +291,7 @@ What should the API return? Missing or invalid authentication generally leads to
 
 ### Q133 [mid] CORS vs CSRF; Spring Security filter chain.
 qid: b62bdcb1a447
+objective: comparison
 
 **60-second answer**
 
@@ -361,6 +371,7 @@ What does serializable change? The database can abort a transaction whose histor
 
 ### Q138 [mid] Rollback rules; checked vs unchecked exception behavior.
 qid: fbd946739c0d
+objective: comparison
 
 **60-second answer**
 
@@ -376,6 +387,7 @@ How should you choose rollback rules? Decide whether the exception represents an
 
 ### Q139 [senior] Optimistic vs pessimistic locking; @Version and lost updates.
 qid: 16b6e2b38dbe
+objective: comparison
 
 **60-second answer**
 
@@ -391,6 +403,7 @@ When is a pessimistic lock attractive? With very high contention and short trans
 
 ### Q140 [mid] Entity lifecycle; persistence context; dirty checking and flush vs commit.
 qid: e466c3dc7054
+objective: comparison
 
 **60-second answer**
 
@@ -406,6 +419,7 @@ Why might an INSERT error appear earlier than commit? An explicit flush or query
 
 ### Q141 [senior] Lazy vs eager loading; N+1 problem; fetch join and entity graphs.
 qid: 3d0255bbf8e2
+objective: comparison
 
 **60-second answer**
 
@@ -421,6 +435,7 @@ Why be careful fetching a to-many collection with pagination? The join multiplie
 
 ### Q142 [mid] Cascade types vs orphanRemoval; owning side of relationships.
 qid: 410d80080ca5
+objective: comparison
 
 **60-second answer**
 
@@ -436,6 +451,7 @@ What about a Product referenced by many lines? It has an independent lifecycle. 
 
 ### Q143 [mid] JPQL vs native SQL vs derived queries vs JPA Specification.
 qid: 5a11241dc830
+objective: comparison
 
 **60-second answer**
 

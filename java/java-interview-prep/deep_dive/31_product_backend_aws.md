@@ -10,6 +10,7 @@ An S3 upload feeds SQS and a Lambda consumer. A worker finishes generating a thu
 
 ### Q172 [mid] EC2 vs ECS vs EKS vs Lambda; when would you choose each?
 qid: 0b049c90dde4
+objective: comparison
 
 **60-second answer**
 
@@ -40,6 +41,7 @@ What experiment would you run? Separate initialization time from handler duratio
 
 ### Q174 [mid] Lambda synchronous vs asynchronous invocation; retries and DLQ / destinations.
 qid: e22ab6169ccd
+objective: comparison
 
 **60-second answer**
 
@@ -100,6 +102,7 @@ How would you diagnose pods running but no traffic? Check labels against the Ser
 
 ### Q178 [senior] Blue-green vs canary vs rolling deployment; rollback strategy.
 qid: 3093473f1d60
+objective: comparison
 
 **60-second answer**
 
@@ -147,6 +150,7 @@ What if a worker crashes after storing an “in progress” marker? A permanent 
 
 ### Q181 [mid] RDS vs DynamoDB; relational vs NoSQL data modeling.
 qid: 7491bde1f457
+objective: comparison
 
 **60-second answer**
 
@@ -192,6 +196,7 @@ Can TTL enforce that an expired reservation is instantly unavailable? Background
 
 ### Q184 [mid] SQS Standard vs FIFO; visibility timeout, long polling, DLQ and redrive.
 qid: d5c1cdeea0ce
+objective: comparison
 
 **60-second answer**
 
@@ -209,6 +214,7 @@ How does long polling help, and what is its limit? A receive with WaitTimeSecond
 
 ### Q185 [fresher] SNS vs SQS; fan-out pattern; SNS to SQS subscription.
 qid: cdd6e5f00b7f
+objective: comparison
 
 **60-second answer**
 
@@ -224,6 +230,7 @@ What failure should you monitor before the worker even sees a message? Topic-to-
 
 ### Q186 [mid] EventBridge vs SNS vs SQS; event-driven architecture use cases.
 qid: 2a54ccb8c86f
+objective: comparison
 
 **60-second answer**
 
@@ -239,6 +246,7 @@ What if a consumer needs deterministic ordering or historical replay? State the 
 
 ### Q187 [mid] Kinesis vs Kafka; shards, ordering and consumer scaling.
 qid: 6316111dbc47
+objective: comparison
 
 **60-second answer**
 
@@ -271,6 +279,7 @@ Why can an allow policy still yield AccessDenied? Check the assumed principal, r
 
 ### Q189 [mid] Secrets Manager vs SSM Parameter Store vs KMS.
 qid: d7e8d73d9655
+objective: comparison
 
 **60-second answer**
 
@@ -316,6 +325,7 @@ How do you isolate a timeout? Check DNS resolution, routing, subnet ACLs, securi
 
 ### Q192 [mid] ALB vs NLB; health checks and target groups.
 qid: 1f35432e3226
+objective: comparison
 
 **60-second answer**
 
@@ -346,6 +356,7 @@ How can an average be misleading? A small group of requests waiting seconds can 
 
 ### Q194 [mid] CloudTrail vs CloudWatch; tracing with X-Ray / OpenTelemetry.
 qid: 514ed4d8f926
+objective: comparison
 
 **60-second answer**
 
@@ -410,6 +421,7 @@ These are rehearsal examples. Substitute your own ownership, constraints, measur
 
 ### P1 [senior] Walk through one backend service you owned, including APIs, data model, traffic and dependencies.
 qid: 5e080ecd64b4
+objective: behavioral
 
 **60-second answer**
 
@@ -425,6 +437,7 @@ If asked about scale, connect measured traffic to capacity. For example estimate
 
 ### P2 [senior] Describe a production incident, its root cause and permanent fix.
 qid: 0007afe85381
+objective: behavioral
 
 **60-second answer**
 
@@ -444,6 +457,7 @@ The example above is a rehearsal pattern, not your history. Replace each blank w
 
 ### P3 [senior] What performance improvement did you deliver and how did you measure it?
 qid: 33ee79c73b26
+objective: behavioral
 
 **60-second answer**
 
@@ -459,6 +473,7 @@ What if your “after” period had less traffic? A simple time comparison is co
 
 ### P4 [senior] How did you change a database schema without downtime?
 qid: 2ed9e9eaecd4
+objective: behavioral
 
 **60-second answer**
 
@@ -474,6 +489,7 @@ Where is the rollback point? Before dropping the old column, a flag can send rea
 
 ### P5 [senior] Which design decision changed after a scaling or reliability issue?
 qid: 94ed1cf29268
+objective: behavioral
 
 **60-second answer**
 
@@ -489,6 +505,7 @@ Which observation would make you reject your own redesign? If most transactions 
 
 ### P6 [senior] How do you review code, mentor engineers and ensure quality across services?
 qid: 6005bdb8b56c
+objective: behavioral
 
 **60-second answer**
 

@@ -400,7 +400,8 @@ function qCard(q, opts = {}) {
   const el = document.createElement('div');
   el.className = 'q' + (S.mastered.has(q.id) ? ' mastered' : '');
   el.innerHTML = '<div class="qh"><span class="lv ' + q.level + '">' + q.level + '</span><span class="t">' + inline(q.title) +
-    '</span><span class="kind">' + (KIND_LABEL[q.kind] || q.kind) + '</span></div>';
+    '</span>' + (q.objective ? '<span class="kind" title="What this question asks you to do">' + esc(q.objective) + '</span>' : '') +
+    '<span class="kind">' + (KIND_LABEL[q.kind] || q.kind) + '</span></div>';
   let body = null;
   const open = () => {
     if (body) { body.remove(); body = null; return; }
@@ -461,8 +462,8 @@ function checkHtml(a) {
   const c = a.check;
   const claims = c.claims.map(x => '<div class="claim ' + esc(x.verdict) + '"><div class="v">' + (VERDICT_LABEL[x.verdict] || esc(x.verdict)) +
     '</div><div>' + inline(x.text) + '</div>' + (x.correction ? '<div class="fix">' + inline(x.correction) + '</div>' : '') + '</div>').join('');
-  const rows = DIMS.map(([k, label]) => '<tr><td>' + esc(label) + '</td><td>' + c.scores[k] + ' / 5</td></tr>').join('');
-  return '<div class="who">Answer check (' + (c.provider === 'claude' ? 'AI coach' : 'offline mock') + ') &middot; average ' + a.total_score + ' / 5</div>' +
+  const rows = (c.rubric_dims || DIMS).map(([k, label]) => '<tr><td>' + esc(label) + '</td><td>' + c.scores[k] + ' / 5</td></tr>').join('');
+  return '<div class="who">Answer check (' + (c.provider === 'claude' ? 'AI coach' : 'offline mock') + ') &middot; average ' + a.total_score + ' / 5' + (c.rubric && c.rubric !== 'coach-v1' ? ' &middot; rubric ' + esc(c.rubric) : '') + '</div>' +
     (c.note ? '<blockquote>' + esc(c.note) + '</blockquote>' : '') +
     '<h4>Your claims</h4>' + (claims || '<p class="sub">No factual claims found - add specifics.</p>') +
     (c.missing.length ? '<h4>What was missing</h4><ul>' + c.missing.map(m => '<li>' + inline(m) + '</li>').join('') + '</ul>' : '') +
@@ -477,7 +478,7 @@ async function runCheck(q, answer, box) {
     const a = await api('/api/check', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ stack: S.stack, question_id: q.id, level: q.level, answer }) });
     box.innerHTML = checkHtml(a);
-    recordScore(q, a.check.scores);
+    if (!a.check.rubric || a.check.rubric === 'coach-v1') recordScore(q, a.check.scores);   // the local history is five-dimension only
     box.onclick = async ev => {
       const id = ev.target.dataset && ev.target.dataset.save; if (!id) return;
       const label = prompt('Label for this answer (e.g. "Spring Kafka angle")', '');

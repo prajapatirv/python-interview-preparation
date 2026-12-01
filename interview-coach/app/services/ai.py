@@ -14,11 +14,9 @@ import re
 from prepkit import llm
 
 from .. import config
-from . import bank, retrieve
+from . import bank, retrieve, rubrics
 
-DIMENSIONS = [("scenario", "Scenario & context"), ("depth", "Technical depth"),
-              ("tradeoffs", "Trade-offs & failure modes"), ("monitoring", "Monitoring & operations"),
-              ("clarity", "Clarity & structure")]
+DIMENSIONS = rubrics.RUBRICS[rubrics.DEFAULT]["dims"]   # the mock round and its SCORES line stay on coach-v1
 
 SCORECARD_FORMAT = """Reply in exactly this Markdown structure:
 

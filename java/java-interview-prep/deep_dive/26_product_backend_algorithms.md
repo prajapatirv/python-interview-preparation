@@ -27,6 +27,7 @@ Practice by replacing frequency with earliest index for Q6. Explain why overwrit
 
 ### Q1 [mid] Two Sum; 3Sum; 4Sum; pair with target sum.
 qid: 0c1f6b84e87a
+objective: coding
 
 **60-second answer**
 
@@ -62,6 +63,7 @@ Runnable evidence:
 
 ### Q2 [mid] Maximum subarray sum; maximum product subarray; best time to buy and sell stock.
 qid: 2bc10c03d811
+objective: coding
 
 **60-second answer**
 
@@ -79,6 +81,7 @@ Runnable evidence: [the runnable check](../examples/21_coding_interview/12_produ
 
 ### Q3 [mid] Move zeroes; rotate array; product of array except self.
 qid: 9a910cbb7716
+objective: coding
 
 **60-second answer**
 
@@ -96,6 +99,7 @@ Runnable evidence: [the runnable check](../examples/21_coding_interview/12_produ
 
 ### Q4 [mid] Merge sorted arrays; remove duplicates in-place; sort 0s, 1s and 2s.
 qid: 2bbc6b1bc9e4
+objective: coding
 
 **60-second answer**
 
@@ -111,6 +115,7 @@ If data is unsorted, adjacent comparison cannot establish uniqueness. Either sor
 
 ### Q5 [mid] Find missing number; find duplicate number; find all disappeared numbers.
 qid: da1f2ebad078
+objective: coding
 
 **60-second answer**
 
@@ -126,6 +131,7 @@ Why clarify the range first? A zero in the marking variant produces index −1, 
 
 ### Q6 [mid] Subarray sum equals K; longest subarray with given sum; maximum sum of fixed-size window.
 qid: b4644cb4606f
+objective: coding
 
 **60-second answer**
 
@@ -160,6 +166,7 @@ Runnable evidence: [the runnable check](../examples/21_coding_interview/12_produ
 
 ### Q7 [mid] Set matrix zeroes; rotate matrix by 90 degrees; spiral matrix traversal.
 qid: 54623c52e50f
+objective: coding
 
 **60-second answer**
 
@@ -175,6 +182,7 @@ Can you rotate a rectangular matrix this way? A rectangle changes shape under a 
 
 ### Q8 [mid] Merge intervals; insert interval; non-overlapping intervals.
 qid: 2725bd3f5f12
+objective: coding
 
 **60-second answer**
 
@@ -192,6 +200,7 @@ Which endpoint convention applies? Rooms booked [9,10) and [10,11) are compatibl
 
 ### Q9 [fresher] Reverse words in a string; reverse vowels; valid palindrome.
 qid: 228230f2e9de
+objective: coding
 
 **60-second answer**
 
@@ -207,6 +216,7 @@ How would you handle emoji or accented text? Define whether equality means code 
 
 ### Q10 [mid] Longest substring without repeating characters.
 qid: d4d0c0f237db
+objective: coding
 
 **60-second answer**
 
@@ -243,6 +253,7 @@ Runnable evidence: [the runnable check](../examples/21_coding_interview/12_produ
 
 ### Q11 [senior] Longest repeating character replacement; minimum window substring.
 qid: 9c119b7ff40c
+objective: coding
 
 **60-second answer**
 
@@ -258,6 +269,7 @@ Why can a historical maximum be used in replacement but not to return an arbitra
 
 ### Q12 [mid] Group anagrams; valid anagram; find all anagram indices.
 qid: c86f86dab9e0
+objective: coding
 
 **60-second answer**
 
@@ -273,6 +285,7 @@ When is sorting preferable? If words are short and the alphabet is broad, a sort
 
 ### Q13 [mid] Longest palindromic substring; palindromic substrings count.
 qid: dc8086914402
+objective: coding
 
 **60-second answer**
 
@@ -288,6 +301,7 @@ If asked for distinct palindrome strings, these six occurrences collapse to thre
 
 ### Q14 [mid] String compression; implement atoi; longest common prefix.
 qid: 93392b8d1186
+objective: coding
 
 **60-second answer**
 
@@ -303,6 +317,7 @@ What should happen on empty or invalid input? State the specified behavior for n
 
 ### Q15 [mid] Minimum characters to add to make a string palindrome; check string rotation.
 qid: 1a8834cc5d4f
+objective: coding
 
 **60-second answer**
 
@@ -320,6 +335,7 @@ Why must the separator in the prefix-function construction be unique? A match cr
 
 ### Q16 [fresher] Two Sum using HashMap; first unique character; frequency of elements.
 qid: b4279ca31344
+objective: coding
 
 **60-second answer**
 
@@ -335,6 +351,7 @@ What changes for streaming input? Frequency totals are easy to maintain, but rep
 
 ### Q17 [mid] Find duplicates; intersection of two arrays; longest consecutive sequence.
 qid: ccdfeb5cd89e
+objective: coding
 
 **60-second answer**
 
@@ -350,6 +367,7 @@ What if input contains many duplicate starting values? Iterate the distinct set 
 
 ### Q18 [mid] Subarray sum equals K; count zero-sum subarrays; prefix sum range queries.
 qid: 5275e18c9cd2
+objective: coding
 
 **60-second answer**
 
@@ -365,6 +383,7 @@ What if the array is updated between range queries? A point edit invalidates eve
 
 ### Q19 [mid] Find majority element; elements appearing more than n/3 times.
 qid: 5c92d51a1cdc
+objective: coding
 
 **60-second answer**
 
@@ -380,6 +399,7 @@ Does a surviving candidate prove it qualifies? Try [1,2,3,4]. Candidates can sur
 
 ### Q20 [senior] Design LRU cache; design LFU cache; explain HashMap-based implementation.
 qid: a09c44b0ae05
+objective: coding
 
 **60-second answer**
 
@@ -401,6 +421,7 @@ Keep three structures: key to entry (value and frequency), frequency to an inser
 
 ### Q21 [mid] Container with most water; trapping rain water; 3Sum.
 qid: 925a4ec8191e
+objective: coding
 
 **60-second answer**
 
@@ -418,6 +439,7 @@ Runnable evidence: [the runnable check](../examples/21_coding_interview/12_produ
 
 ### Q22 [fresher] Remove duplicates from sorted array; pair with target in sorted array.
 qid: 020d4f5cf0de
+objective: coding
 
 **60-second answer**
 
@@ -433,6 +455,7 @@ If at most two copies may remain, accept the next value whenever write<2 or it d
 
 ### Q23 [mid] Binary search; first and last position; search in rotated sorted array.
 qid: 31d96db92580
+objective: coding
 
 **60-second answer**
 
@@ -466,6 +489,7 @@ What breaks with [1,1,1,0,1]? Equal boundary values can hide which half crosses 
 
 ### Q24 [mid] Find minimum in rotated sorted array; find peak element.
 qid: 529a039de0cd
+objective: coding
 
 **60-second answer**
 
@@ -481,6 +505,7 @@ Do you need the global maximum? Peak search returns any local peak under its nei
 
 ### Q25 [senior] Search a 2D matrix; median of two sorted arrays.
 qid: a3a575044330
+objective: coding
 
 **60-second answer**
 
@@ -496,6 +521,7 @@ In a 2D matrix where rows overlap in range, flattened binary search is invalid. 
 
 ### Q26 [senior] Allocate books / ship packages within D days; square root using binary search.
 qid: a0dcbce99df1
+objective: coding
 
 **60-second answer**
 
@@ -513,6 +539,7 @@ Why can the greedy check fill each day as far as possible? Any valid schedule wi
 
 ### Q27 [mid] Reverse linked list iteratively and recursively; reverse in groups of K.
 qid: 45b50a8d9192
+objective: coding
 
 **60-second answer**
 
@@ -544,6 +571,7 @@ Why look ahead before reversing? The specification leaves an incomplete group un
 
 ### Q28 [mid] Detect cycle; find cycle starting node; find middle node.
 qid: f4c2e034cab7
+objective: coding
 
 **60-second answer**
 
@@ -559,6 +587,7 @@ How do you distinguish a two-node list from a cycle safely? Check fast and its n
 
 ### Q29 [fresher] Merge two sorted lists; remove Nth node from end.
 qid: 437a9c43d035
+objective: coding
 
 **60-second answer**
 
@@ -574,6 +603,7 @@ What if n is larger than the length or zero? Detect it before changing links. Fo
 
 ### Q30 [mid] Add two numbers represented by linked lists; check palindrome linked list.
 qid: 12574b4c8f28
+objective: coding
 
 **60-second answer**
 
@@ -589,6 +619,7 @@ Why restore the list even on mismatch? A predicate is usually expected to preser
 
 ### Q31 [mid] Intersection of two linked lists; sort a linked list; flatten a multilevel list.
 qid: ce519b5ebd43
+objective: coding
 
 **60-second answer**
 
@@ -606,6 +637,7 @@ How would you meet constant auxiliary space for sorting? Use bottom-up merge sor
 
 ### Q32 [fresher] Valid parentheses; implement min stack; implement queue using stacks.
 qid: 470847a58bb9
+objective: coding
 
 **60-second answer**
 
@@ -621,6 +653,7 @@ Why is queue removal amortized constant time? A single dequeue can transfer n el
 
 ### Q33 [mid] Next greater element; next smaller element; daily temperatures.
 qid: d82f16a355f7
+objective: coding
 
 **60-second answer**
 
@@ -653,6 +686,7 @@ What if the problem is circular? Traverse up to two passes using modulo indexing
 
 ### Q34 [senior] Largest rectangle in histogram; maximal rectangle in binary matrix.
 qid: 0476b8e56b8a
+objective: coding
 
 **60-second answer**
 
@@ -668,6 +702,7 @@ Why add a virtual final zero? For increasing bars no shorter bar arrives natural
 
 ### Q35 [mid] Sliding window maximum; stock span problem.
 qid: 1fab219ffe9f
+objective: coding
 
 **60-second answer**
 
@@ -683,6 +718,7 @@ Why remove dominated entries permanently? Any future window containing an older 
 
 ### Q36 [fresher] Evaluate Reverse Polish Notation; simplify Unix path.
 qid: 15d4ff4081fc
+objective: coding
 
 **60-second answer**
 
@@ -700,6 +736,7 @@ What about relative paths? Leading double dots can be meaningful in a relative p
 
 ### Q37 [fresher] Inorder, preorder and postorder traversal; level-order traversal.
 qid: 8f825d2c056e
+objective: coding
 
 **60-second answer**
 
@@ -715,6 +752,7 @@ Which traversal suits which task? Postorder lets a parent combine already-comput
 
 ### Q38 [mid] Maximum depth; diameter; balanced binary tree; invert binary tree.
 qid: 2991bd96dc7b
+objective: coding
 
 **60-second answer**
 
@@ -744,6 +782,7 @@ Why avoid calling a separate height function at every node? On a long chain that
 
 ### Q39 [mid] Lowest common ancestor; validate BST; kth smallest in BST.
 qid: 0925145c62a4
+objective: coding
 
 **60-second answer**
 
@@ -759,6 +798,7 @@ What if the node is itself a target and ancestor of the other? It must be return
 
 ### Q40 [senior] Path sum; maximum path sum; serialize and deserialize a binary tree.
 qid: 4f29971e43d7
+objective: coding
 
 **60-second answer**
 
@@ -774,6 +814,7 @@ Why encode null children in preorder serialization? Root A with only a left B an
 
 ### Q41 [mid] Top K frequent elements; Kth largest element; merge K sorted lists.
 qid: c7107c91d5c4
+objective: coding
 
 **60-second answer**
 
@@ -789,6 +830,7 @@ If frequency ties occur at kth place, agree on a deterministic secondary orderin
 
 ### Q42 [senior] Find median from data stream; connect nodes at the same level.
 qid: 7109b278d34f
+objective: coding
 
 **60-second answer**
 
@@ -806,6 +848,7 @@ What if the stream is too large to keep every value? Two heaps store O(n) elemen
 
 ### Q43 [mid] Generate subsets; permutations; combination sum.
 qid: 756cb81df450
+objective: coding
 
 **60-second answer**
 
@@ -821,6 +864,7 @@ Why restrict reusable candidates to positive values? A zero can recurse forever 
 
 ### Q44 [mid] Generate balanced parentheses; letter combinations of phone number.
 qid: 344c9c166ad2
+objective: coding
 
 **60-second answer**
 
@@ -854,6 +898,7 @@ Why avoid generating all bracket strings then filtering? The prefix condition pr
 
 ### Q45 [senior] Word search; N-Queens; palindrome partitioning.
 qid: beb16a6212bd
+objective: coding
 
 **60-second answer**
 
@@ -869,6 +914,7 @@ When can search be pruned safely? A word longer than the cell count is impossibl
 
 ### Q46 [mid] Activity selection; jump game; gas station; minimum number of platforms.
 qid: 6ead53b1921c
+objective: coding
 
 **60-second answer**
 
@@ -884,6 +930,7 @@ Explain why the gas candidate reset can skip several starts. Every partial prefi
 
 ### Q47 [senior] Meeting rooms; job sequencing; fractional knapsack.
 qid: b1f282f7c664
+objective: coding
 
 **60-second answer**
 
@@ -901,6 +948,7 @@ Why does the ratio rule fail for indivisible items? On those same items 0/1 knap
 
 ### Q48 [senior] BFS and DFS; number of islands; clone graph; course schedule / cycle detection.
 qid: 67a34546b115
+objective: coding
 
 **60-second answer**
 
@@ -916,6 +964,7 @@ How would you avoid stack overflow on a dense island? Mark cells when enqueuing 
 
 ### Q49 [senior] Shortest path in an unweighted graph; Dijkstra basics; topological sorting.
 qid: f387c393626c
+objective: coding
 
 **60-second answer**
 
@@ -954,6 +1003,7 @@ What proof justifies Dijkstra? When the smallest unsettled distance is extracted
 
 ### Q50 [mid] Climbing stairs; house robber; coin change; longest increasing subsequence.
 qid: d06706ba33b0
+objective: coding
 
 **60-second answer**
 
@@ -969,6 +1019,7 @@ Can tails itself be returned as an actual subsequence? Its entries may come from
 
 ### Q51 [senior] Longest common subsequence; edit distance; 0/1 knapsack basics.
 qid: 318c15e17ee0
+objective: coding
 
 **60-second answer**
 

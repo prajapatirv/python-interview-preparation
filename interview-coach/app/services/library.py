@@ -268,6 +268,8 @@ class Library:
             # An index question's label is its POSITION in the file (parse_index numbers them), so it
             # stays out of the id: inserting an entry must not change every id after it.
             label = "" if kind == "index" else q["label"]
+            q.setdefault("objective", "")     # optional learning-task metadata; kind stays the source format
+            q.setdefault("roles", [])
             q.update(kind=kind, stack=stack.id, topic=t.id, source=rel,
                      level=q["level"] or KIND_LEVEL_DEFAULT[kind],
                      id=q.get("qid") or bank.stable_id(stack.id, rel, label, q["title"]))

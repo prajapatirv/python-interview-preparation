@@ -180,3 +180,24 @@ def test_pdf_deck_ids_are_pinned_so_retitling_keeps_progress(lib):
     # ids recorded before pinning (hash of stack, source, label, title) are exactly what was pinned
     q1 = next(q for q in pdf if q["label"] == "Q1")
     assert q1["id"] == bank.stable_id("java", q1["source"], "Q1", q1["title"]) == "0c1f6b84e87a"
+
+
+def test_source_map_agrees_with_the_live_deck():
+    """The editorial CSV must not drift from the cards it describes."""
+    import csv
+    path = config.WORKSPACE_ROOT / "java" / "InterviewTopic" / "Product_Java_Backend_Source_Map.csv"
+    rows = list(csv.DictReader(path.open(encoding="utf-8", newline="")))
+    deck = {q["id"]: q for q in Library.load().questions("java", "product-backend-bank") if q["kind"] == "deepdive"}
+    assert len(rows) == 487 and len({r["source_child"] for r in rows}) == 487
+    levels = {"fresher", "mid", "senior", "architect"}
+    statuses = {"needs-review", "pilot-reviewed", "pilot-tested"}
+    for r in rows:
+        card = deck.get(r["coach_parent_id"])
+        assert card is not None, f"{r['source_child']}: parent {r['coach_parent_id']} is not a live card"
+        assert card["label"] == r["answer_label"] and card["level"] == r["coach_level"], r["source_child"]
+        assert r["child_difficulty"] in levels and r["review_status"] in statuses, r["source_child"]
+        if r["example_ref"]:
+            assert (config.WORKSPACE_ROOT / r["example_ref"]).is_file(), f"{r['source_child']}: {r['example_ref']}"
+        if r["review_status"] == "pilot-tested":
+            assert r["example_ref"], f"{r['source_child']} is marked pilot-tested without a linked program"
+    assert {r["coach_parent_id"] for r in rows} == set(deck)       # every card has at least one mapped child

@@ -162,6 +162,7 @@ When would inheritance undermine encapsulation? A subclass that edits protected 
 
 ### Q96 [fresher] Overloading vs overriding; compile-time vs runtime polymorphism.
 qid: ce40aafc2496
+objective: comparison
 
 **60-second answer**
 
@@ -177,6 +178,7 @@ What about static methods and fields? Static methods can be hidden and are selec
 
 ### Q97 [fresher] Interface vs abstract class; composition vs inheritance.
 qid: a9a6860d0a7b
+objective: comparison
 
 **60-second answer**
 
@@ -207,6 +209,7 @@ What is the practical map-key benefit? A stable equals/hashCode means lookup sti
 
 ### Q99 [fresher] == vs equals(); final vs finally vs finalize(); static keyword.
 qid: d4bfddfe2f84
+objective: comparison
 
 **60-second answer**
 
@@ -222,6 +225,7 @@ Where does static state live in practice? One instance of a static field per def
 
 ### Q100 [mid] Checked vs unchecked exceptions; custom exception design; try-with-resources.
 qid: f9d520a22115
+objective: comparison
 
 **60-second answer**
 
@@ -237,6 +241,7 @@ Should every checked exception be wrapped and retried? Base the recovery policy 
 
 ### Q101 [mid] Shallow copy vs deep copy; cloning; serialization basics.
 qid: ab8020c16648
+objective: comparison
 
 **60-second answer**
 
@@ -252,6 +257,7 @@ When does deep copying encounter cycles? A child may point back to its parent. T
 
 ### Q102 [mid] JVM memory areas; heap vs stack; metaspace; class loading process.
 qid: 7733b2a72107
+objective: comparison
 
 **60-second answer**
 
@@ -267,6 +273,7 @@ Can class-loader leaks look like heap leaks? A long-lived reference to a loader 
 
 ### Q103 [senior] JIT compiler; garbage collection; G1 vs ZGC basics.
 qid: d6cdcd33ae44
+objective: comparison
 
 **60-second answer**
 
@@ -299,6 +306,7 @@ What if the container is killed without an OOM stack trace? Compare the containe
 
 ### Q105 [fresher] Process vs thread; thread lifecycle; Runnable vs Callable.
 qid: 45d98084b40e
+objective: comparison
 
 **60-second answer**
 
@@ -314,6 +322,7 @@ Why can two threads interfere while two processes usually cannot directly share 
 
 ### Q106 [mid] synchronized vs volatile; intrinsic lock vs ReentrantLock.
 qid: 83bd13d09e52
+objective: comparison
 
 **60-second answer**
 
@@ -344,6 +353,7 @@ What observation distinguishes deadlock from livelock? In deadlock sampled stack
 
 ### Q108 [mid] wait(), notify(), notifyAll(); sleep() vs wait().
 qid: 6bc2535002b7
+objective: comparison
 
 **60-second answer**
 
@@ -374,6 +384,7 @@ Why avoid blindly using CallerRunsPolicy? It can slow a submitting worker useful
 
 ### Q110 [mid] Future vs CompletableFuture; thenApply vs thenCompose; allOf vs anyOf.
 qid: 3d5428fb82ed
+objective: comparison
 
 **60-second answer**
 
@@ -404,6 +415,7 @@ How do workers know the stream has finished? Send enough completion markers afte
 
 ### Q112 [mid] CountDownLatch vs CyclicBarrier vs Semaphore.
 qid: ce91ec50aee6
+objective: comparison
 
 **60-second answer**
 
@@ -434,6 +446,7 @@ Why can the map entry retain memory after the key becomes unreachable? A worker 
 
 ### Q114 [senior] Virtual threads vs platform threads; when not to use virtual threads.
 qid: ea8969e02dd5
+objective: comparison
 
 **60-second answer**
 

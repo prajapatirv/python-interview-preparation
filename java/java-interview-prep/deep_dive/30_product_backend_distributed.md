@@ -10,6 +10,7 @@ An OrderCreated consumer inserts (consumer_name, event_id) under a unique constr
 
 ### Q145 [senior] Monolith vs microservices; when should a monolith not be split?
 qid: 1a83c3ce0d4e
+objective: comparison
 
 **60-second answer**
 
@@ -55,6 +56,7 @@ How would you handle a customer needing fresh status immediately? Route the crit
 
 ### Q148 [mid] REST vs gRPC vs messaging; synchronous vs asynchronous communication.
 qid: 3c1bf46fcaf2
+objective: comparison
 
 **60-second answer**
 
@@ -117,6 +119,7 @@ How do you handle delayed events and rollback? Test a new consumer against retai
 
 ### Q152 [senior] Timeout vs retry vs circuit breaker vs bulkhead; how do they work together?
 qid: 90ed7c148fa3
+objective: comparison
 
 **60-second answer**
 
@@ -162,6 +165,7 @@ How should admission controls treat tenants? Set fair per-tenant budgets and res
 
 ### Q155 [architect] Saga pattern: choreography vs orchestration; compensating transactions.
 qid: 45638433a439
+objective: comparison
 
 **60-second answer**
 
@@ -177,6 +181,7 @@ When would choreography become hard to operate? As more services react to each o
 
 ### Q156 [architect] 2-phase commit vs Saga; why distributed transactions are difficult.
 qid: 9018a9061929
+objective: comparison
 
 **60-second answer**
 
@@ -207,6 +212,7 @@ What if payment is a remote call? A local unique constraint cannot atomically co
 
 ### Q158 [senior] At-most-once vs at-least-once vs effectively-once processing.
 qid: 3f22cae2501f
+objective: comparison
 
 **60-second answer**
 
@@ -314,6 +320,7 @@ How is producer idempotence narrower? It protects against duplicate appends from
 
 ### Q165 [senior] Retry topic vs DLQ; poison messages; offset commit strategies.
 qid: b5fe4b7c8376
+objective: comparison
 
 **60-second answer**
 
@@ -361,6 +368,7 @@ Why can lag appear small while users see stale results? Offsets may be committed
 
 ### Q168 [mid] Redis cache-aside vs write-through; TTL and invalidation.
 qid: cb6d3dbaf2d7
+objective: comparison
 
 **60-second answer**
 

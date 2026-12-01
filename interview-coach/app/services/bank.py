@@ -30,6 +30,12 @@ SECTION_RE = re.compile(r"^\*\*([^*]+?)\*\*\s*(?:\(.*\))?\s*$")
 TAGS_RE = re.compile(r"^tags:\s*(.*)$", re.I)
 # optional pinned id ("qid: kafka-lag-spike"): keeps browser progress when the question is retitled
 QID_RE = re.compile(r"^qid:\s*([a-z0-9][a-z0-9-]{2,63})\s*$")
+# optional learning-task metadata, separate from ``kind`` (which says what *file format* a question came from):
+#   objective: coding        what the learner is asked to do; picks the scoring rubric (see rubrics.py)
+#   roles: backend, lead     who the question is for; informational, used for filtering
+OBJECTIVE_RE = re.compile(r"^objective:\s*(\w+)\s*$", re.I)
+ROLES_RE = re.compile(r"^roles:\s*(.*)$", re.I)
+OBJECTIVES = ("concept", "comparison", "coding", "design", "debugging", "behavioral")
 
 # Canonical keys for the scenario sections, matched on a prefix of the label.
 SECTION_KEYS = [
@@ -176,12 +182,16 @@ def _finish(q: dict) -> None:
     lines = q.pop("lines")
     while lines and not lines[0].strip():
         lines.pop(0)
-    # ``tags:`` and ``qid:`` may follow the heading in either order
+    # ``tags:``, ``qid:``, ``objective:`` and ``roles:`` may follow the heading in any order
     while lines:
         if t := TAGS_RE.match(lines[0]):
             q["tags"] = [s.strip().lower() for s in t.group(1).split(",") if s.strip()]
         elif m := QID_RE.match(lines[0]):
             q["qid"] = m.group(1)
+        elif (m := OBJECTIVE_RE.match(lines[0])) and m.group(1).lower() in OBJECTIVES:
+            q["objective"] = m.group(1).lower()
+        elif m := ROLES_RE.match(lines[0]):
+            q["roles"] = [s.strip().lower() for s in m.group(1).split(",") if s.strip()]
         else:
             break
         lines.pop(0)

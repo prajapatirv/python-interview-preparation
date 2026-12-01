@@ -11,6 +11,7 @@ Approval writes the answer into the question's own file as ``**Another strong an
 Nothing reaches other learners without that explicit reviewer action.
 """
 from .. import config
+from . import rubrics
 
 BAD_VERDICTS = ("incorrect", "outdated")
 
@@ -21,11 +22,11 @@ def gate(attempt: dict) -> dict:
     bad = [c for c in check.get("claims", []) if c["verdict"] in BAD_VERDICTS]
     if bad:
         reasons.append(f"{len(bad)} claim(s) judged incorrect or outdated, e.g. \"{bad[0]['text'][:80]}\"")
-    scores = check.get("scores", {})
-    if scores.get("depth", 0) < config.GATE_MIN_DEPTH:
-        reasons.append(f"depth score {scores.get('depth', 0)} is below {config.GATE_MIN_DEPTH}")
-    if scores.get("tradeoffs", 0) < config.GATE_MIN_TRADEOFFS:
-        reasons.append(f"trade-offs score {scores.get('tradeoffs', 0)} is below {config.GATE_MIN_TRADEOFFS}")
+    scores = rubrics.gate_scores(check)   # the same two checks, whichever rubric scored the attempt
+    if scores["depth"] < config.GATE_MIN_DEPTH:
+        reasons.append(f"depth score {scores['depth']} is below {config.GATE_MIN_DEPTH}")
+    if scores["tradeoffs"] < config.GATE_MIN_TRADEOFFS:
+        reasons.append(f"trade-offs score {scores['tradeoffs']} is below {config.GATE_MIN_TRADEOFFS}")
     words = len(attempt["answer_text"].split())
     if words < config.GATE_MIN_WORDS:
         reasons.append(f"only {words} words (minimum {config.GATE_MIN_WORDS})")

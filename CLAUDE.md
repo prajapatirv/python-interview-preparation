@@ -442,7 +442,7 @@ without a key). Full detail in `interview-coach/README.md`; research notes in `i
 ```bash
 cd interview-coach
 ./start.sh                                  # Windows: start.cmd -> http://127.0.0.1:8100 ; stop: ./stop.sh
-.venv/Scripts/python.exe -m pytest          # 79 (75 run, 4 live-Supabase skipped), incl. tests/test_real_repo.py
+.venv/Scripts/python.exe -m pytest          # 95 (91 run, 4 live-Supabase skipped), incl. tests/test_real_repo.py
 .venv/Scripts/python.exe scripts/review_status.py   # which answers were read for the Answer Map, and which changed since
 ```
 
@@ -487,6 +487,13 @@ cd interview-coach
 - **Experience tracks (2026-11-03)**: the Topics tab opens with a picker: 2+ years, 6+ years, Senior engineer, Architect or lead. `skills/<stack>/_tracks.json` holds each track's topics, weights and
   per-level quotas; `app/services/tracks.py` selects the plan. Only `scenario` and `crib` questions have trustworthy levels (others default to `mid`, and all Python is `mid`), so
   don't widen a track's `kinds` without labelling them first. A `topic-<id>` tag moves one question from a mixed bank to its proper card. `exclude` keeps personal and company-specific material out of plans. After editing a track, read the questions it actually selects: the canary test can't judge whether a plan is balanced.
+- **Card metadata and rubrics (2026-12-01)**: besides `tags:` and `qid:`, a card may carry `objective:` (concept, comparison, coding, design, debugging,
+  behavioral) and `roles:`. `objective` is separate from `kind` (the source format) and picks the scoring rubric in `app/services/rubrics.py`:
+  `coach-v1` (the original five dimensions), `coding-v1`, `behavioral-v1`. All rubrics score 1-5 with a plain mean; compare scores only within one
+  rubric id. **Never edit a published rubric; add a new id.** The default's checker prompt must stay byte-identical (a test pins it) so old
+  `prompt_version` values stay comparable. The 203 PDF-deck cards each have a pinned `qid:`; keep it when retitling or moving them.
+  `java/InterviewTopic/Product_Java_Backend_Source_Map.csv` maps 487 source children to those cards and a test fails if it drifts;
+  `Pilot_Review_Batch.md` there records which children were reviewed and how.
 - **Answer Map page (2026-11-04)**: `interview-coach/scripts/answer_map/` builds the shareable single-page site from the same banks and tracks. An answer goes on it only after being read: approved ids live in `reviewed/batchN.json`, and `out/unread.txt` lists what is left. See its README.
 - **Answer style the user wants**: scenario-first, spoken-interview narrative, minimal code (a few config
   lines at most). The `_persona.md` files encode it for the AI; keep new bank entries in the same voice.
