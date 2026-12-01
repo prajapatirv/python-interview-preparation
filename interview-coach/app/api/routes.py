@@ -89,12 +89,19 @@ def question(qid: str, request: Request):
 
 
 @router.get("/round/{stack}")
-def round_(stack: str, request: Request, topics: str = "", level: str = "", n: int = 5, kinds: str = "scenario,crib,guide"):
-    """A mock-interview round: n random questions from the chosen topics (scenario questions first)."""
+def round_(stack: str, request: Request, topics: str = "", level: str = "", n: int = 5, kinds: str = ""):
+    """A mock-interview round: n random questions from the chosen topics (scenario questions first).
+
+    With no explicit ``kinds`` the round prefers scenario, crib and guide questions; when the chosen
+    topics have none of those (the PDF deck is all deep-dive cards) it widens to every kind.
+    """
     wanted = {t for t in topics.split(",") if t}
-    kind_set = {k for k in kinds.split(",") if k}
-    pool = [q for q in lib(request).questions(stack) if (not wanted or q["topic"] in wanted)
-            and (not level or q["level"] == level) and q["kind"] in kind_set]
+    everything = [q for q in lib(request).questions(stack) if (not wanted or q["topic"] in wanted)
+                  and (not level or q["level"] == level)]
+    kind_set = {k for k in kinds.split(",") if k} or {"scenario", "crib", "guide"}
+    pool = [q for q in everything if q["kind"] in kind_set]
+    if not pool and not kinds:
+        pool = everything
     random.shuffle(pool)
     pool.sort(key=lambda q: q["kind"] != "scenario")
     return [{f: q[f] for f in ("id", "title", "level", "kind", "topic")} for q in pool[:max(1, min(n, 20))]]

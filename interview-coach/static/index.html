@@ -729,12 +729,20 @@ async function renderTopic(main, id) {
   const scopeKey = 'topicScope/' + S.stack;
   let useTrack = !!pt && store.get(scopeKey, 'plan') === 'plan';
   const kindsPresent = Object.keys(KIND_LABEL).filter(k => t.questions.some(q => q.kind === k));
+  const pdfDeck = t.stack === 'java' && id === 'product-backend-bank';
+  // The PDF chapters use "category / subtopic" section headings in source order.
+  const pdfGroup = q => q.kind === 'deepdive' ? q.section.split(' / ') : ['Additional practice'];
+  const categoryKey = 'pdfCategory/' + id;
+  const subtopicKey = 'pdfSubtopic/' + id;
+  let category = '', subtopic = '';
   main.innerHTML =
     '<p class="sub"><a href="#/' + S.stack + '/home">' + esc(curStack().title) + '</a> / topic</p>' +
     '<h1>' + esc(t.title) + '</h1><p class="sub">' + esc(t.summary) + '</p>' +
     '<div class="layout"><div>' +
       '<div class="toolbar"><input type="search" id="tq" placeholder="Search this topic (e.g. rebalancing, timeout, idempotent)" value="' + esc(f.q) + '"></div>' +
       (pt ? '<div class="track-note" id="scope"></div>' : '') +
+      (pdfDeck ? '<div class="toolbar"><label>PDF category <select id="pdf-category"></select></label>' +
+        '<label>Subtopic <select id="pdf-subtopic"></select></label></div>' : '') +
       '<div class="toolbar" id="lv"></div><div class="toolbar" id="kd"></div>' +
       '<div class="toggles"><label><input type="checkbox" id="tp"' + (f.practice ? ' checked' : '') + '> Practice mode (answer first)</label>' +
       '<label><input type="checkbox" id="tk"' + (f.quick ? ' checked' : '') + '> Quick revision (60-second answers)</label></div>' +
@@ -747,6 +755,31 @@ async function renderTopic(main, id) {
       (t.examples.files.length ? '<div class="card"><h3>Runnable examples</h3><p class="sub" style="margin:0 0 6px;font-size:13px">' + esc(t.examples.folder) + '</p><ul>' + t.examples.files.map(x => '<li><code>' + esc(x) + '</code></li>').join('') + '</ul></div>' : '') +
     '</aside></div>';
   const lv = $('#lv');
+  if (pdfDeck) {
+    const categories = [...new Set(t.questions.map(q => pdfGroup(q)[0]))];
+    const categorySelect = $('#pdf-category'), subSelect = $('#pdf-subtopic');
+    categorySelect.add(new Option('All categories', ''));
+    categories.forEach(name => categorySelect.add(new Option(name, name)));
+    const saved = store.get(categoryKey, '');
+    categorySelect.value = category = categories.includes(saved) ? saved : '';
+    function populateSubtopics(savedSub) {
+      const names = [...new Set(t.questions.filter(q => pdfGroup(q)[0] === category)
+        .map(q => pdfGroup(q)[1]).filter(Boolean))];
+      subSelect.replaceChildren(new Option('All subtopics', ''));
+      names.forEach(name => subSelect.add(new Option(name, name)));
+      subSelect.value = subtopic = names.includes(savedSub) ? savedSub : '';
+      subSelect.disabled = !names.length;
+    }
+    populateSubtopics(store.get(subtopicKey, ''));
+    categorySelect.onchange = () => {
+      category = categorySelect.value;
+      store.set(categoryKey, category); store.set(subtopicKey, '');
+      populateSubtopics(''); S.shown = 40; list();
+    };
+    subSelect.onchange = () => {
+      subtopic = subSelect.value; store.set(subtopicKey, subtopic); S.shown = 40; list();
+    };
+  }
   lv.innerHTML = '<button class="chip' + (!f.level ? ' on' : '') + '" data-l="">All levels</button>' +
     LEVELS.map(l => '<button class="chip' + (f.level === l ? ' on' : '') + '" data-l="' + l + '">' + (pt && plan.levels_reliable ? plan.stage_label[l] : l) + ' <span style="opacity:.7">' + LEVEL_HINT[l] + '</span></button>').join('');
   lv.onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; f.level = b.dataset.l; persist(); renderTopic(main, id); };
@@ -771,6 +804,10 @@ async function renderTopic(main, id) {
     const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
     let qs = t.questions.filter(q => (!f.level || q.level === f.level) && (!f.kinds.length || f.kinds.includes(q.kind)) &&
       words.every(w => (q.title + ' ' + q.tags.join(' ') + ' ' + q.body).toLowerCase().includes(w)));
+    if (pdfDeck && category) qs = qs.filter(q => {
+      const [group, sub] = pdfGroup(q);
+      return group === category && (!subtopic || sub === subtopic);
+    });
     if (pt) {
       const note = $('#scope');
       note.innerHTML = useTrack
@@ -785,7 +822,20 @@ async function renderTopic(main, id) {
     const ql = $('#ql'); ql.innerHTML = '';
     if (!qs.length) { ql.innerHTML = '<p class="empty">No questions match these filters.</p>'; return; }
     let lastStage = null;
+    let lastCategory = '', lastSubtopic = '';
     qs.slice(0, S.shown).forEach(q => {
+      if (pdfDeck) {
+        const [group, sub] = pdfGroup(q);
+        if (group !== lastCategory) {
+          const heading = document.createElement('h2');
+          heading.textContent = group; ql.appendChild(heading);
+          lastCategory = group; lastSubtopic = '';
+        }
+        if (sub && sub !== lastSubtopic) {
+          const heading = document.createElement('h3');
+          heading.textContent = sub; ql.appendChild(heading); lastSubtopic = sub;
+        }
+      }
       const inPlan = planLevel && planLevel.get(q.id);
       if (useTrack && plan.levels_reliable && q.level !== lastStage) {
         lastStage = q.level;
@@ -794,6 +844,7 @@ async function renderTopic(main, id) {
         ql.appendChild(head);
       }
       const card = qCard(q);
+      if (pdfDeck && q.kind === 'deepdive') card.querySelector('.qh .t').prepend(q.label + '. ');
       if (inPlan && inPlan.reported) card.querySelector('.qh').insertAdjacentHTML('beforeend', '<span class="rep" title="Candidates reported this topic from a real interview">reported</span>');
       ql.appendChild(card);
     });

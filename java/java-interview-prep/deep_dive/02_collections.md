@@ -46,7 +46,7 @@ The table is **allocated lazily** on the first `put` (a `new HashMap<>()` costs 
 1. `h = k.hashCode()`, then **spread**: `h ^ (h >>> 16)`. A `null` key hashes to 0, so it lives in bucket 0 (that's how `HashMap` allows one null key).
 2. `index = (n - 1) & h`. Because `n` is a power of two this equals `h mod n` without a division, but it only looks at the **low bits**, which is exactly why step 1 mixes the high bits down: otherwise hashes that differ only in the upper bits (floats, `Long`s, sequential-ish ids) would all collide.
 3. Bucket empty -> drop a new node in. Otherwise walk the bin: for each node compare **`hash` first (cheap int compare), then `==`, then `equals`**. Found -> replace the value and return the *old* value (`put` returns it). Not found -> append at the tail.
-4. Chain length reaches 8: if the table has **>= 64** slots the bin becomes a red-black tree, otherwise the map **resizes instead** (a small table with a long chain is fixed by more buckets, not a tree).
+4. The bin already held 8 nodes and the new one makes 9 (the check is `binCount >= TREEIFY_THRESHOLD - 1` right after the append, so "8" is the constant, not the exact moment): if the table has **>= 64** slots the bin becomes a red-black tree, otherwise the map **resizes instead** (a small table with a long chain is fixed by more buckets, not a tree). In an interview, "at about 8, and only when the table is at least 64" is the safe phrasing.
 5. `++size > threshold` (`capacity * 0.75`) -> resize to **2x** and redistribute.
 
 `get(k)` repeats steps 1-3 and returns the value (or `null`). `containsKey`, `remove`, `getOrDefault` all share that lookup.
@@ -73,6 +73,24 @@ Resize is O(n) and stop-the-world for that map, so for a known size pre-size it:
 | Iteration | O(capacity + size) | - |
 
 Don't claim "O(log n) after Java 8". It is O(1) on average; the tree only bounds the pathological bucket. Iteration cost depends on **capacity**, so a huge map you emptied is still slow to iterate. Iteration order is unspecified (use `LinkedHashMap` / `TreeMap` if order matters).
+
+**Quick answers the interviewer asks as one-liners:**
+
+| Question | Answer |
+|---|---|
+| Null key / null values? | One null key (hash 0, bucket 0) and any number of null values. `Hashtable` and `ConcurrentHashMap` throw `NullPointerException` for both. Because `get` returns `null` for "absent" and for "mapped to null", use `containsKey` to tell them apart. |
+| Same key put twice? | The value is replaced, `put` returns the old value, `size` does not change, and the original key object is kept. |
+| Why load factor 0.75? | A trade-off: lower wastes memory on empty buckets and resizes earlier, higher saves memory but lengthens chains and slows lookups. At 0.75 the expected bin size stays tiny (the JDK source cites a Poisson distribution, with 8 nodes in one bin at roughly 6 in 100 million). It is tunable through the constructor, rarely worth it. |
+| What does `hashCode` pick and what does `equals` pick? | `hashCode` (spread, masked) picks the **bucket**; `equals` picks the **key** inside it. Both must agree. |
+| Does `HashMap` shrink? | No. Removing entries never reduces the table, and iteration cost follows capacity. Copy into a new map if a big one has emptied out. |
+
+**Self-check (cover the answers, then reveal):**
+
+1. Two different keys share a `hashCode`. What happens? -> Both are stored in the same bucket and told apart by `equals`.
+2. A bin reaches the treeify threshold in a table of 32. Tree or resize? -> **Resize**; trees need a table of at least 64.
+3. Default capacity, load factor, first resize point? -> 16, 0.75, when `size` exceeds 12 (new capacity 32, threshold 24).
+4. Which method decides that two keys are the same key? -> `equals` (after the stored hash matches); `hashCode` only locates the bucket.
+5. Does a treeified `HashMap` make `get` O(log n) in general? -> No. It is O(1) on average; the tree only bounds the worst bin.
 
 **7. The traps interviewers use to probe depth.**
 

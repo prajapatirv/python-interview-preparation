@@ -49,6 +49,12 @@ def test_java_deep_dive_decks_have_answer_cards(lib):
     assert [q["label"] for q in pdf] == (
         [f"Q{i}" for i in range(1, 198)] + [f"P{i}" for i in range(1, 7)]
     )
+    categories = [q["section"].partition(" / ")[0] for q in pdf]
+    from itertools import groupby
+    assert [len(list(group)) for _, group in groupby(categories)] == [51, 34, 29, 30, 27, 26, 6]
+    assert len({q["section"] for q in pdf[:197]}) == 24
+    assert {q["level"] for q in pdf} == {"fresher", "mid", "senior", "architect"}
+    assert all(q["level"] == "senior" for q in pdf[-6:])
     headless = lib.questions("java", "headless-architecture")
     patterns = [q for q in lib.questions("java", "architecture")
                 if q["source"].endswith("/20_design_patterns_catalogue.md")]
@@ -152,3 +158,25 @@ def test_spoken_answers_are_complete(lib):
                 if sec["key"] == "spoken" and not re.search(r"[.!?][\"\u201d`*)]*\s*$", sec["md"]):
                     cut_off.append(q["title"])
     assert cut_off == []
+
+
+def test_mock_round_works_for_the_all_deepdive_pdf_deck():
+    """The PDF deck has only deep-dive cards, which the default round kinds exclude: it must still deliver."""
+    from fastapi.testclient import TestClient
+    from app.main import create_app
+    with TestClient(create_app()) as c:
+        qs = c.get("/api/round/java", params={"topics": "product-backend-bank", "n": 5}).json()
+        assert len(qs) == 5 and {q["topic"] for q in qs} == {"product-backend-bank"}
+        # an explicit kinds filter is still honoured, even when it leaves nothing
+        assert c.get("/api/round/java", params={"topics": "product-backend-bank", "kinds": "scenario"}).json() == []
+
+
+def test_pdf_deck_ids_are_pinned_so_retitling_keeps_progress(lib):
+    """Every PDF card carries a ``qid:`` line, so its public id no longer depends on title or path."""
+    from app.services import bank
+    pdf = [q for q in lib.questions("java", "product-backend-bank") if q["kind"] == "deepdive"]
+    assert len(pdf) == 203 and all(q.get("qid") == q["id"] for q in pdf)
+    assert len({q["id"] for q in pdf}) == 203
+    # ids recorded before pinning (hash of stack, source, label, title) are exactly what was pinned
+    q1 = next(q for q in pdf if q["label"] == "Q1")
+    assert q1["id"] == bank.stable_id("java", q1["source"], "Q1", q1["title"]) == "0c1f6b84e87a"
