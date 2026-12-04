@@ -174,3 +174,7 @@ To change a track, edit `skills/<stack>/_tracks.json`, with no code change:
 Selection (`app/services/tracks.py`) is repeatable. Questions reported from real interviews come first, sources take turns so
 one big list can't fill a stage, and a question that repeats one already chosen is skipped. Which topics matter at which level is an
 editorial judgement based on the reported rounds in this repo, not survey data, so adjust it as you learn more.
+
+## Reviewed knowledge bank
+
+The offline discovery engine indexes the Coach library and tracks approval per content revision. Run `python -m app.knowledge sync` from this directory and open **Reviewed bank** to browse approved questions. The [knowledge engine guide](docs/knowledge/README.md) links to the review commands, architecture, taxonomy and rollout criteria.

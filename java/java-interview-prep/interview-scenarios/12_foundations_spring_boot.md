@@ -74,7 +74,12 @@ Hikari active and pending, transaction duration timers, and `idle in transaction
 `@Transactional` works through a proxy, so it only applies to calls that arrive through that proxy. A method calling another on `this` bypasses it, and private methods, checked exceptions and swallowed exceptions also defeat it. I put transactional methods in a separate bean, keep them short and verify with transaction logging.
 
 ### Q3 [mid] How does Spring Boot auto-configuration work, and how do you find out why a bean was or was not created?
-tags: auto-configuration, conditional, starters, spring-boot, debug, basics
+tags: auto-configuration, conditional, starters, spring-boot, debug, basics, Spring Boot 3
+objective: debugging
+roles: backend
+
+**Version and reference**
+For Spring Boot 3, reproduce the startup with `--debug` and inspect the conditions report for the expected configuration. [Spring Boot 3.5 auto-configuration reference](https://docs.spring.io/spring-boot/3.5/reference/using/auto-configuration.html)
 
 **Start here: the concepts**
 - **Starter:** a dependency such as `spring-boot-starter-web` that pulls in a set of libraries.

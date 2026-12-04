@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import config
 from .api.routes import router
+from .knowledge.api import router as knowledge_router
 from .services.library import LibraryHolder
 from .services.store import SqliteStore
 
@@ -25,6 +26,7 @@ def create_app() -> FastAPI:
     app.state.library = LibraryHolder()
     app.state.store = make_store()
     app.include_router(router)
+    app.include_router(knowledge_router)
 
     @app.get("/", include_in_schema=False)
     def index():

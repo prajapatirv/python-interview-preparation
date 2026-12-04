@@ -492,7 +492,12 @@ DB CPU, active sessions, and top SQL by CPU. Slow-query count, lock waits and co
 First I confirm that the database itself is at 100% CPU and see who is affected, and I tell stakeholders. Then I look at top SQL, using AWR or `v$sql` on Oracle or `pg_stat_statements` on PostgreSQL, to find the few queries using the CPU. I check for a recent plan change, a missing index, a runaway report, lock waits, or a connection storm. To mitigate, I throttle the caller or pause the report, kill the session if it is safe, send reads to a replica, or add caching. I add an index online only if the database has headroom. After recovery I fix the query or index, write a blameless RCA, and add a slow-query alert and a statement timeout.
 
 ### Q10 [senior] Deadlock between two transactions in the database.
-tags: deadlock, database, transactions, locking, incident-response, retry, basics
+tags: deadlock, database, transactions, locking, incident-response, retry, basics, PostgreSQL
+objective: debugging
+roles: backend
+
+**Version and reference**
+On PostgreSQL 16, sample `pg_blocking_pids(pid)` for sessions waiting on locks. Once deadlock resolution aborts a transaction, the live wait chain can disappear. Correlate the database log with the transaction identifiers and request trace. [PostgreSQL session information functions](https://www.postgresql.org/docs/16/functions-info.html)
 
 **Start here: the concepts**
 - **Transaction:** a group of database statements that succeed or fail together. It exists so money is never taken from one account without being added to another.

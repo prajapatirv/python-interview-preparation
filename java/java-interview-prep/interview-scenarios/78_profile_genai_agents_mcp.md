@@ -152,7 +152,12 @@ Calls per tool and per client app, error and latency, auth failures, pending-app
 "I add Spring AI's WebMVC MCP server starter in stateless Streamable HTTP mode, and annotate methods in a component with `@McpTool` and `@McpToolParam`: find order, status history as a resource. Under the hood they call the existing domain services, so MCP is just another adapter. 'Initiate return' only creates a pending request a human approves. The HTTP transport is unauthenticated by default, so Spring Security makes it an OAuth2 resource server with per-tool scopes, and every call is audited."
 
 ### Q4 [architect] Secure MCP servers and AI tool use in an enterprise.
-tags: mcp-security, oauth-2-1, tool-poisoning, prompt-injection, least-privilege, confused-deputy, profile-java-genai
+tags: mcp-security, oauth-2-1, tool-poisoning, prompt-injection, least-privilege, confused-deputy, profile-java-genai, tool authorization
+objective: design
+roles: architect
+
+**Version and reference**
+During design review, trace an authorized tool call through token audience validation, tool scope and resource ownership. Record which component enforces each check. [MCP authorization specification, November 2025](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization)
 
 **Start here: the concepts**
 - **MCP authorization (HTTP transports):** based on **OAuth 2.1**; the MCP server acts as a resource server, advertises its authorization server via protected resource metadata; clients use resource indicators so tokens are bound to that server (audience); Client ID Metadata Documents are now preferred over dynamic client registration.

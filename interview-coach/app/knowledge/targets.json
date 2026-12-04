@@ -1,0 +1,68 @@
+[
+  {
+    "priority": 0,
+    "stack": "java",
+    "concept": "Spring Boot",
+    "topic": "spring-boot",
+    "level": "mid",
+    "objective": "debugging",
+    "role": "backend",
+    "subtopic": "auto-configuration",
+    "version": "Spring Boot 3"
+  },
+  {
+    "priority": 0,
+    "stack": "java",
+    "concept": "virtual threads",
+    "level": "senior",
+    "objective": "comparison",
+    "version": "Java 21"
+  },
+  {
+    "priority": 0,
+    "stack": "python",
+    "concept": "asyncio",
+    "level": "senior",
+    "objective": "debugging",
+    "role": "backend",
+    "subtopic": "cancellation"
+  },
+  {
+    "priority": 0,
+    "stack": "python",
+    "concept": "free-threading",
+    "level": "mid",
+    "objective": "comparison",
+    "version": "Python 3.13"
+  },
+  {
+    "priority": 0,
+    "stack": "python",
+    "concept": "RAG",
+    "level": "architect",
+    "role": "architect",
+    "objective": "design"
+  },
+  {
+    "priority": 0,
+    "concept": "MCP",
+    "level": "architect",
+    "objective": "design",
+    "subtopic": "tool authorization"
+  },
+  {
+    "priority": 1,
+    "stack": "java",
+    "concept": "REST",
+    "topic": "architecture",
+    "level": "architect",
+    "objective": "design",
+    "role": "architect"
+  },
+  {
+    "priority": 1,
+    "concept": "PostgreSQL",
+    "level": "senior",
+    "objective": "debugging"
+  }
+]

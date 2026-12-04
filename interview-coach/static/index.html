@@ -171,6 +171,7 @@ select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; ba
       <button data-view="progress">Progress</button>
       <button data-view="review">Review</button>
       <button data-view="coverage">Coverage</button>
+      <button data-view="knowledge">Reviewed bank</button>
     </nav>
     <span class="spacer"></span>
     <span class="pill" id="ai-pill">AI: ...</span>
@@ -348,6 +349,7 @@ function render() {
   if (v === 'mock') return renderMock(main);
   if (v === 'jd') return renderJD(main);
   if (v === 'coverage') return renderCoverage(main);
+  if (v === 'knowledge') return renderKnowledge(main);
   if (v === 'progress') return renderProgress(main);
   if (v === 'review') return renderReview(main);
   if (v === 'q' && S.topic) { renderHome(main); openQuestion(S.topic).catch(() => {}); return; }   // deep link to one question
@@ -887,6 +889,47 @@ function renderGenerate(box, t) {
 function topicOptions(sel) {
   return '<option value="">All topics</option>' + curStack().topics.filter(t => t.total).map(t => '<option value="' + t.id + '"' + (t.id === sel ? ' selected' : '') + '>' + esc(t.title) + '</option>').join('');
 }
+function renderKnowledge(main) {
+  main.innerHTML = '<h1>Reviewed question bank</h1><form class="toolbar"><input name="q" type="search" aria-label="Search reviewed question titles" placeholder="Search question titles">' +
+    '<input name="concept" aria-label="Technology or framework" placeholder="Technology, e.g. FastAPI"><input name="role" aria-label="Target role" placeholder="Role, e.g. architect">' +
+    '<select name="level" aria-label="Experience"><option value="">All experience levels</option>' + LEVELS.map(level => '<option>' + esc(level) + '</option>').join('') +
+    '</select><button class="btn">Search</button></form><section aria-live="polite"></section>';
+  const form = main.querySelector('form'), list = main.querySelector('section');
+  const stack = S.stack;
+  let requestNumber = 0;
+  async function load(after, filters) {
+    const version = ++requestNumber;
+    const params = new URLSearchParams({stack, ...filters, after});
+    try {
+      const page = await api('/api/knowledge/questions?' + params);
+      if (version !== requestNumber) return;
+      if (!after) list.replaceChildren();
+      list.querySelector('button')?.remove();
+      for (const question of page.items) {
+        const card = document.createElement('details');
+        const title = document.createElement('summary'), answer = document.createElement('div');
+        title.textContent = question.title;
+        answer.className = 'md';
+        answer.innerHTML = question.sections.length ? question.sections.map(section =>
+          '<h3>' + esc(section.label) + '</h3>' + md(section.md)).join('') : md(question.body);
+        card.append(title, answer);
+        list.append(card);
+      }
+      if (!list.children.length) list.textContent = 'No reviewed questions match this search.';
+      if (page.next) {
+        const more = document.createElement('button');
+        more.textContent = 'Load more';
+        more.onclick = () => load(page.next, filters);
+        list.append(more);
+      }
+    } catch (error) {
+      if (version === requestNumber) list.textContent = error.message;
+    }
+  }
+  form.onsubmit = event => { event.preventDefault(); load('', Object.fromEntries(new FormData(form))); };
+  load('', {});
+}
+
 function renderAsk(main) {
   const topic = store.get('askTopic', '');
   main.innerHTML = '<h1>Ask anything</h1><p class="sub">Type the question exactly as an interviewer would ask it. The coach answers scenario-first, grounded on the closest questions in your ' + esc(curStack().title) + ' bank.</p>' +
@@ -1038,8 +1081,77 @@ async function renderProgress(main) {
 }
 
 // ---------------------------------------------------------------- review queue (reviewers)
+async function renderPilotReview(box) {
+  box.textContent = 'Loading pilot questions…';
+  try {
+    const packet = await api('/api/knowledge/pilot');
+    box.innerHTML = '<p>' + packet.published + ' published of ' + packet.target + ' targeted. ' +
+      packet.selected + ' candidates available.</p>';
+    if (!packet.items.length) return;
+    const label = document.createElement('label'), select = document.createElement('select');
+    label.textContent = 'Select a candidate ';
+    for (const item of packet.items) select.add(new Option(item.title, item.digest));
+    label.append(select);
+    const detail = document.createElement('div');
+    box.append(label, detail);
+    async function openCandidate() {
+      const digest = select.value;
+      detail.textContent = 'Loading answer…';
+      try {
+        const {question, evidence} = await api('/api/knowledge/pilot/' + encodeURIComponent(digest));
+        if (select.value !== digest) return;
+        detail.innerHTML = '<h3>' + esc(question.title) + '</h3><p>' + esc(question.source) + ' · ' +
+          esc(question.label) + '</p><div class="md">' + md(question.body) + '</div><h3>Review evidence</h3>';
+        const list = document.createElement('ul');
+        const entries = [
+          ...evidence.references.map(r => r.status + ' · ' + r.target),
+          ...evidence.mapped_children.map(c => c.child + ' · ' + c.status +
+            (c.example ? ' · ' + c.example + (c.example_present ? '' : ' (file missing)') : '')),
+          ...evidence.historical_batches.map(b => 'Historical answer review · ' + b),
+          ...evidence.missing.map(m => 'Missing · ' + m)
+        ];
+        for (const entry of entries) {
+          const li = document.createElement('li'); li.textContent = entry; list.append(li);
+        }
+        detail.append(list);
+        const form = document.createElement('form');
+        form.innerHTML = '<label>Validation evidence or rejection reason<textarea required maxlength="4000"></textarea></label>' +
+          '<div class="actions"><button class="btn good" value="approve">Approve and publish</button>' +
+          '<button class="btn" value="reject">Reject revision</button></div><p role="status"></p>';
+        form.onsubmit = async event => {
+          event.preventDefault();
+          if (!event.submitter) return;
+          const decision = event.submitter.value, note = form.querySelector('textarea').value.trim();
+          if (!note) { form.querySelector('p').textContent = 'Enter review evidence.'; return; }
+          const buttons = form.querySelectorAll('button');
+          buttons.forEach(button => button.disabled = true);
+          select.disabled = true;
+          try {
+            await api('/api/knowledge/pilot/' + encodeURIComponent(digest), {method: 'POST',
+              headers: {'Content-Type': 'application/json'}, body: JSON.stringify({decision, evidence: note})});
+            await renderPilotReview(box);
+          } catch (error) {
+            form.querySelector('p').textContent = error.message;
+            buttons.forEach(button => button.disabled = false);
+            select.disabled = false;
+          }
+        };
+        detail.append(form);
+      } catch (error) { if (select.value === digest) detail.textContent = error.message; }
+    }
+    select.onchange = openCandidate;
+    await openCandidate();
+  } catch (error) { box.textContent = error.message; }
+}
+
 async function renderReview(main) {
-  main.innerHTML = '<h1>Review</h1><p class="sub">Alternative answers that passed the automatic gate. Approving writes the answer into the question bank file.</p><div id="rv">Loading...</div>';
+  main.innerHTML = '<h1>Review</h1><details><summary>Pilot question review</summary><div id="pilot-review"></div></details>' +
+    '<h2>Alternative answers</h2><p class="sub">Approving an alternative writes the answer into the question bank file.</p><div id="rv">Loading...</div>';
+  const pilot = main.querySelector('details');
+  pilot.ontoggle = () => {
+    const box = pilot.querySelector('#pilot-review');
+    if (pilot.open && !box.hasChildNodes()) renderPilotReview(box);
+  };
   const box = $('#rv');
   try {
     const q = await api('/api/review');

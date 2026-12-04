@@ -36,9 +36,14 @@ GIL. If you answer "use threads for CPU-bound work" you've failed the round. Con
 ## Interview questions and full answers
 
 ### Q1. What is the GIL and how does it affect concurrency?
+tags: free-threading, Python 3.13, GIL
+objective: comparison
+roles: backend
 
-The **Global Interpreter Lock** is a mutex in CPython that guarantees only one thread executes Python
-bytecode at a time within a process.
+In a GIL-enabled CPython interpreter, the **Global Interpreter Lock** allows one thread at a time
+to execute Python bytecode in that interpreter. CPython 3.13 introduced an optional free-threaded
+build that can run Python threads in parallel with the GIL disabled. State the interpreter build
+and runtime mode when comparing CPU-bound workloads. [CPython 3.13 free-threading guide](https://docs.python.org/3.13/howto/free-threading-python.html)
 
 **Why it exists:** CPython manages memory with **reference counting**. Every `Py_INCREF`/`Py_DECREF`
 would need to be atomic or individually locked in a free-threaded interpreter, which is both slow
@@ -651,6 +656,17 @@ the **load-shedding/backpressure** mechanism described in
 is a memory leak with a scheduling problem attached.
 
 ---
+
+### Q15 [senior] Why does an asyncio worker keep running after the request deadline?
+tags: asyncio, cancellation, Python 3.13
+roles: backend
+objective: debugging
+
+Trace task ownership first. A timeout around a request cancels the task running that timeout block. A worker started separately with `create_task()` can outlive the request if the request never awaits or cancels it. A second cause is a worker that catches `CancelledError` and keeps processing.
+
+Put request-scoped workers inside a `TaskGroup` within the timeout. On cancellation, let each worker release its resources in `finally` and propagate cancellation. Handle the resulting `TimeoutError` outside the timeout block. A worker stuck in blocking synchronous code can delay delivery of cancellation and the response. Moving that code to a thread keeps the event loop responsive, but cancelling the await does not stop a running thread.
+
+To distinguish these cases, log the request ID, task start, cancellation and cleanup completion. In a test, make a worker signal when it starts, suspend it on an event, cancel the parent and assert that cleanup runs before the parent exits. [Python 3.13 task cancellation and task groups](https://docs.python.org/3.13/library/asyncio-task.html)
 
 ## Worked example — benchmark: sequential vs threads vs asyncio
 

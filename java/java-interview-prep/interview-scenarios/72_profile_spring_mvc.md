@@ -283,7 +283,12 @@ Form error rates, admin audit log of template changes (who/when/what diff).
 "GET puts a form object in the model and returns the view name; POST binds with `@Valid @ModelAttribute` plus a BindingResult right after it. On errors I return the same view and Thymeleaf shows field errors; on success I save, add a flash message and redirect, the Post/Redirect/Get pattern, so a refresh doesn't resubmit. Spring Security's CSRF token is injected by `th:action`, and `th:text` escaping prevents XSS in prompt text."
 
 ### Q8 [senior] Spring MVC or Spring WebFlux, now that virtual threads exist?
-tags: webflux, spring-mvc, reactive, virtual-threads, backpressure, architecture-decision, profile-java-genai
+tags: webflux, spring-mvc, reactive, virtual-threads, backpressure, architecture-decision, profile-java-genai, Java 21
+objective: comparison
+roles: backend, architect
+
+**Version and reference**
+For Java 21, measure both carrier-thread pinning during blocking operations and saturation of downstream connection pools. [JDK 21 virtual threads guide](https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html)
 
 **Start here: the concepts**
 - **Spring MVC:** servlet stack, thread per request, blocking style.
