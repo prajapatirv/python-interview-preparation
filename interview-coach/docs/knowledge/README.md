@@ -29,6 +29,12 @@ The bank has architecture and AI material inside language stacks. A topic count 
 | Reliability | Bound pages, atomic SQLite transactions and repeatable local indexing | Drill retry, disk full, restore and source revocation. Establish measured p95 and capacity at 10k and 100k. |
 | Cost and privacy | Deterministic local processor, zero model calls | Deny a request before spend exceeds a tenant budget. Verify denial of each unlicensed use independently. |
 
+## Preview Stack Overflow discovery
+
+From `interview-coach`, run `python -m app.knowledge stackoverflow preview --tag python --day 2025-01-01` to inspect the request parameters offline. An authorized operator can use `collect` with the same arguments and `--manifest PATH`. Each invocation verifies the tag or fetches one page. Its JSON result reports the status and any wait before retrying.
+
+The JSON manifest specifies `scope` as `stackoverflow-question-metadata-for-local-interview-review`, a `tags` array, an ISO `expires` date, `project_reviewer`, `license_review`, `attribution`, and a `written_consent_file` path relative to the manifest. Use `python -m app.knowledge stackoverflow leads --tag python` to inspect stored metadata locally.
+
 ## Design documents
 
 - [Architecture, storage, APIs and operations](architecture.md)

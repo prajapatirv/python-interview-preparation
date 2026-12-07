@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .. import config
 from ..services.library import Library
+from . import stackoverflow
 from .engine import Registry, connect, decide, gaps, sync
 from .evidence import RepositoryEvidence, audit_packet
 from .planning import plan
@@ -47,6 +48,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, default=config.DATA_DIR / "knowledge.db")
     commands = parser.add_subparsers(dest="action", required=True)
+    stackoverflow.configure(commands)
     ingest = commands.add_parser("sync")
     ingest.add_argument("--page-size", type=int, default=100)
     ingest.add_argument("--max-pages", type=int)
@@ -69,6 +71,9 @@ def main():
     review.add_argument("--evidence", required=True)
     args = parser.parse_args()
     args.db.parent.mkdir(parents=True, exist_ok=True)
+    if args.action == "stackoverflow":
+        print(json.dumps(stackoverflow.run(args, parser), indent=2))
+        return
     with closing(connect(args.db)) as conn:
         if args.action == "sync":
             result = sync_library(conn, args.db, args.page_size, args.max_pages)

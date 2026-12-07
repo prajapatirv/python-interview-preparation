@@ -6,7 +6,7 @@ The only running adapter reads the configured internal Coach library for local u
 
 | Candidate adapter | Targeting and pagination | Permission and failure behavior |
 |---|---|---|
-| Stack Exchange | Approved site and verified tags, page cursor and source modification window | Disabled. Require written authorization for this application. Respect backoff and per-method quotas if approved. |
+| Stack Exchange | Local Stack Overflow CLI verifies an allowlisted tag and collects a bounded page for a completed UTC creation date. | Offline preview is available. Collection requires a reviewed manifest and written permission. The adapter persists the cursor and cooldown in a separate local database. |
 | Authorized datasets | Manifest release, file hash and record offset | Verify signed/approved manifest, field-level reuse and withdrawal rules before import. |
 | GitHub | Explicitly approved repository, pinned commit, allowlisted paths | Check repository license and separately review third-party files and issue content. Use change cursors. |
 | Official documentation | Approved product, version and explicitly allowed pages | Record publisher terms and attribution per edition. Discovery may use metadata-only references when full text lacks permission. |
