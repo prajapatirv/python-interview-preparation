@@ -70,13 +70,13 @@ coach (and the "AI coach" tag in the runner) shows which credential is in use.
 ## Checking everything
 
 ```bash
-dev-setup.cmd        # Windows; ./dev-setup.sh elsewhere. Add --no-checks to only install.
+dev-setup.cmd        # Windows. In Bash, run bash dev-setup.sh. Add --no-checks to only install.
 ```
 
 This creates `.venv` at the root from [`requirements-dev.txt`](requirements-dev.txt), then runs ruff, the
-three Python test suites, every stdlib example (with Windows cp1252 output forced) and the
+four Python test suites, every stdlib example (with Windows cp1252 output forced) and the
 `QUESTION_INDEX.md` line-link check. CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs the
-same steps, plus the Java examples.
+same steps, runs the Java examples and compiles javaprep-live.
 
 Each app finds its content as a sibling folder by default. To point one somewhere else, set
 `PREP_ROOT` (pyprep-live), `JAVAPREP_ROOT` (javaprep-live) or `COACH_ROOT` (interview-coach, the folder

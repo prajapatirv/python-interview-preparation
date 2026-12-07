@@ -98,11 +98,16 @@ def _qa_block(q: dict, limit: int = 3500) -> str:
 def user_prompt(req: dict, ctx: dict) -> str:
     m, level = req["mode"], req.get("level") or "senior"
     q, refs = ctx.get("question"), ctx.get("refs", [])
+    java = req.get("stack") == "java"
+    objective = q.get("objective") if java and q else None
+    objective_line = f"Question objective: {objective}\n" if objective in bank.OBJECTIVES else ""
     ref_text = "\n\n".join(_qa_block(r) for r in refs)
     if m == "ask":
+        structure = ("Choose the answer structure from the Java persona for the candidate's question."
+                     if java else "Answer the question in the scenario-first structure.")
         return (f"Candidate level: {level}\n<question>{req['text']}</question>\n\n"
                 f"<reference_material>\n{ref_text or '(none found)'}\n</reference_material>\n\n"
-                "Answer the question in the scenario-first structure. Use the reference material for consistency "
+                f"{structure} Use the reference material for consistency "
                 "with what the candidate has studied, but correct it if anything there is wrong or outdated.")
     if m == "explain" and req.get("depth", 1) > 1:
         depth = req["depth"]
@@ -111,7 +116,7 @@ def user_prompt(req: dict, ctx: dict) -> str:
                   4: "the hardest interviewer follow-ups and curveballs, each with a strong answer",
                   5: "production incidents: three real-looking failures caused by this, how each was diagnosed and fixed",
                   6: "synthesis: the mistakes experts still make, a mental model, and a 90-second master answer"}
-        return (f"Candidate level: {q['level']}\n<question>{q['title']}</question>\n"
+        return (f"Candidate level: {q['level']}\n{objective_line}<question>{q['title']}</question>\n"
                 f"<stored_answer>\n{q['body'][:4000]}\n</stored_answer>\n"
                 f"<already_covered>\n{req.get('text', '')[:6000]}\n</already_covered>\n\n"
                 f"This is deep-dive level {depth}. Do NOT repeat anything already covered. Go one level further, "
@@ -119,39 +124,46 @@ def user_prompt(req: dict, ctx: dict) -> str:
                 "time it appears, and ground every point in a concrete scenario. End with one line saying what "
                 "the next level would cover.")
     if m == "explain":
-        return (f"Candidate level: {q['level']}\n<question>{q['title']}</question>\n"
+        example = ("a new worked example suited to the question's objective" if java
+                   else "a second, different live scenario where this matters")
+        return (f"Candidate level: {q['level']}\n{objective_line}<question>{q['title']}</question>\n"
                 f"<stored_answer>\n{q['body'][:8000]}\n</stored_answer>\n\n"
                 "The candidate has read the stored answer and wants to go deeper. Do NOT repeat it. Give: "
-                "(1) a second, different live scenario where this matters, (2) the subtle edge cases and the mistakes "
+                f"(1) {example}, (2) the subtle edge cases and the mistakes "
                 "candidates make, (3) the three hardest follow-ups a tough interviewer would ask, each with a strong "
                 "answer, (4) a sharper 60-second answer.")
     if m == "basics":
-        return (f"Candidate level: {q['level']}\n<question>{q['title']}</question>\n"
+        scenario = ("### 2. A worked example\n(choose an example that fits the question's objective)\n" if java
+                    else "### 2. A real scenario\n(a concrete production story with numbers: what happened, what the team saw)\n")
+        proof = "a small test or an observable result" if java else "the metrics, tools and commands, in order"
+        return (f"Candidate level: {q['level']}\n{objective_line}<question>{q['title']}</question>\n"
                 f"<stored_answer>\n{q['body'][:8000]}\n</stored_answer>\n\n"
                 "The candidate finds the stored answer too dense: it uses terms they have not been taught. "
                 "Teach it from the ground up, in this order, with headings:\n"
                 "### 1. The concepts in plain words\n(define every term the stored answer relies on, one or two "
                 "sentences each, no jargon without a definition)\n"
-                "### 2. A real scenario\n(a concrete production story with numbers: what happened, what the team saw)\n"
+                f"{scenario}"
                 "### 3. The stored answer, explained against that scenario\n(walk through each point and say what "
                 "it means in the story)\n"
-                "### 4. How you would prove it\n(the metrics, tools and commands, in order)\n"
+                f"### 4. How you would prove it\n({proof})\n"
                 "### 5. The 20-second spoken answer")
     if m == "interview":
         reference = f"<reference_answer>\n{q['body'][:6000]}\n</reference_answer>\n" if q else ""
         question = q["title"] if q else req.get("text", "")
         return (f"You are now the INTERVIEWER grading a candidate at level: {level}.\n"
-                f"<question>{question}</question>\n{reference}"
+                f"{objective_line}<question>{question}</question>\n{reference}"
                 f"<candidate_answer>\n{req.get('answer', '')}\n</candidate_answer>\n\n"
                 "Grade fairly for the level: a fresher is not expected to discuss org-wide trade-offs, an architect is. "
                 "Be specific and encouraging but honest. If the answer is empty or off-topic, score 1s and say so.\n\n"
                 + SCORECARD_FORMAT)
     if m == "improve":
         question = q["title"] if q else req.get("text", "")
-        return (f"Candidate level: {level}\n<question>{question}</question>\n"
+        additions = ("using the Java persona's structure for this question's objective" if java
+                     else "adding a live scenario, structure, trade-offs and monitoring")
+        return (f"Candidate level: {level}\n{objective_line}<question>{question}</question>\n"
                 f"<candidate_answer>\n{req.get('answer', '')}\n</candidate_answer>\n\n"
                 "Rewrite the candidate's answer the way you would say it in the interview, keeping their real "
-                "experience but adding a live scenario, structure, trade-offs and monitoring. Then add a section "
+                f"experience and {additions}. Then add a section "
                 "'### What changed and why' with 3-6 bullets.")
     if m == "generate":
         existing = "\n".join(f"- {t}" for t in ctx.get("existing_titles", [])[:80])

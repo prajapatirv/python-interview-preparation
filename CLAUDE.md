@@ -88,16 +88,16 @@ Launcher **`py`** is. The system interpreter is **CPython 3.14**. Several versio
 below depend on that.
 
 **`pytest` is not installed for the system interpreter.** Use the **workspace venv** at the root: one
-environment (`requirements-dev.txt`) that runs all three Python suites, the example verifier and ruff.
+environment (`requirements-dev.txt`) that runs all four Python suites, the example verifier and ruff.
 
 ```bash
-dev-setup.cmd                  # Windows (./dev-setup.sh in Git Bash): creates .venv, installs, runs every check
+dev-setup.cmd                  # Windows (bash dev-setup.sh in Git Bash): creates .venv, installs, runs Python checks
 dev-setup.cmd --no-checks      # install only
 .venv/Scripts/python.exe -m pytest -q     # then, from any project folder: ../.venv or ../../.venv
 ```
 
-`dev-setup` runs the same steps as CI (`.github/workflows/ci.yml`: Windows + Python 3.14 for the Python
-checks, Ubuntu + JDK 21 for the Java examples). Each app still has its own `requirements.txt` and
+`dev-setup` runs the Python checks that CI runs on Windows with Python 3.14. CI also runs the Java
+examples and compiles javaprep-live on Ubuntu with JDK 21. Each app still has its own `requirements.txt` and
 `start` script for running it on its own.
 
 ## Commands

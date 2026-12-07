@@ -1,5 +1,5 @@
 # Runs every check the workspace has, on each push to main and on pull requests.
-# Locally, the same steps are: dev-setup.cmd (or ./dev-setup.sh), then the commands below.
+# Run the Python checks locally with dev-setup.cmd or bash dev-setup.sh.
 name: ci
 
 on:

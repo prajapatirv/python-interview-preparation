@@ -1,5 +1,5 @@
 # One environment that runs every Python check in the workspace:
-#   the three test suites, the example verifier, the content checks and ruff.
+#   the four test suites, the example verifier, the content checks and ruff.
 # Created by dev-setup.cmd / dev-setup.sh, and used by CI (.github/workflows/ci.yml).
 # Each app still has its own requirements.txt for running it on its own.
 -r interview-coach/requirements-dev.txt

@@ -10,6 +10,8 @@ Two transactions read inventory with version 8. The first decrements stock and u
 
 ### Q115 [fresher] What problem does Spring solve? Explain IoC and Dependency Injection.
 qid: 433601e8bed7
+objective: concept
+roles: backend
 
 **60-second answer**
 
@@ -32,6 +34,7 @@ Where does inversion of control occur? The application declares needed collabora
 ### Q116 [mid] BeanFactory vs ApplicationContext; bean lifecycle and lifecycle callbacks.
 qid: e2b69a53d0b6
 objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -54,6 +57,7 @@ What if a constructor starts a thread that calls another method immediately? The
 ### Q117 [fresher] @Component vs @Service vs @Repository vs @Controller.
 qid: ee70c10e1d1a
 objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -76,6 +80,7 @@ How would you diagnose “no qualifying bean”? Check scan scope, active profil
 ### Q118 [mid] @Bean vs @Component; @Configuration and proxyBeanMethods.
 qid: fd039a6c3d44
 objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -98,6 +103,7 @@ What bug can a direct call hide? Calling client() from another factory method in
 ### Q119 [fresher] Constructor vs setter vs field injection; why is constructor injection preferred?
 qid: f13d508c2820
 objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -119,6 +125,8 @@ When is setter injection appropriate? For a truly optional policy with a safe de
 
 ### Q120 [fresher] Singleton, prototype, request and session bean scopes.
 qid: 9195a3e1c493
+objective: concept
+roles: backend
 
 **60-second answer**
 
@@ -141,6 +149,7 @@ Does singleton imply thread safety? A singleton controller can serve concurrent 
 ### Q121 [mid] @Primary vs @Qualifier; @Lazy; circular dependency resolution.
 qid: cea720ef06b8
 objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -162,6 +171,8 @@ How would you fix A needing B and B needing A? Trace which operation owns the wo
 
 ### Q122 [senior] How does Spring Boot auto-configuration work? @Conditional annotations.
 qid: 7cea8c83e084
+objective: concept
+roles: backend
 
 **60-second answer**
 
@@ -183,6 +194,8 @@ How would you prove the cause of a missing bean? Inspect the condition report fo
 
 ### Q123 [mid] Spring Boot starters; embedded server; application startup lifecycle.
 qid: 66471ea14d70
+objective: concept
+roles: backend
 
 **60-second answer**
 
@@ -204,6 +217,8 @@ How should a slow warm-up interact with Kubernetes? Use a startup probe or adequ
 
 ### Q124 [mid] How do profiles and externalized configuration work?
 qid: 31955fe613fa
+objective: concept
+roles: backend
 
 **60-second answer**
 
@@ -227,6 +242,8 @@ How do you test precedence? Launch a context with conflicting file and environme
 
 ### Q125 [mid] Explain request flow from DispatcherServlet to controller and response.
 qid: ca62a684df85
+objective: concept
+roles: backend
 
 **60-second answer**
 
@@ -249,6 +266,7 @@ How can you distinguish 404, 415 and a validation failure? A missing route fails
 ### Q126 [mid] Filter vs HandlerInterceptor vs AOP; execution order and use cases.
 qid: f435dcc98296
 objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -271,6 +289,7 @@ Where would you place cleanup? Put thread-local cleanup in finally at the scope 
 ### Q127 [fresher] @Controller vs @RestController; @RequestParam vs @PathVariable vs @RequestBody.
 qid: 02c6d60c988f
 objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -293,6 +312,7 @@ What if the client supplies a customerId in the body? Validate ownership using a
 ### Q128 [mid] POST vs PUT vs PATCH; idempotency; safe and idempotent HTTP methods.
 qid: e3005bdcadb3
 objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -314,6 +334,8 @@ Does idempotence promise identical responses? A DELETE may first return 204 and 
 
 ### Q129 [senior] How do you design pagination, sorting, filtering and API versioning?
 qid: 05c77a9ddefc
+objective: design
+roles: backend
 
 **60-second answer**
 
@@ -335,6 +357,8 @@ What if a record changes its sort key while a user pages? It can move between pa
 
 ### Q130 [mid] Global exception handling using @ControllerAdvice and @ExceptionHandler.
 qid: 21c8712a4546
+objective: concept
+roles: backend
 
 **60-second answer**
 
@@ -357,6 +381,7 @@ How do you prove the contract? A MockMvc test should assert status, content type
 ### Q131 [mid] Bean Validation: @Valid vs @Validated; custom validators.
 qid: 176450862f57
 objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -378,6 +403,8 @@ Can a validator check “email must be unique”? It may provide early feedback,
 
 ### Q132 [senior] How do you secure REST APIs? JWT, OAuth2, authentication and authorization.
 qid: 6b67a983cbac
+objective: design
+roles: backend
 
 **60-second answer**
 
@@ -400,6 +427,7 @@ What should the API return? Missing or invalid authentication generally leads to
 ### Q133 [mid] CORS vs CSRF; Spring Security filter chain.
 qid: b62bdcb1a447
 objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -421,6 +449,8 @@ How would you debug a failing browser request? Check whether OPTIONS preflight s
 
 ### Q134 [senior] How do you implement API rate limiting and request correlation IDs?
 qid: 8f715217d1ff
+objective: design
+roles: backend
 
 **60-second answer**
 
@@ -444,6 +474,8 @@ How do you make a rejection diagnosable? Return the applicable retry guidance, e
 
 ### Q135 [senior] How does @Transactional work internally? Proxy-based behavior and self-invocation.
 qid: 8ac933a2735d
+objective: concept
+roles: backend
 
 **60-second answer**
 
@@ -465,6 +497,8 @@ How do you prove that the boundary works? Trigger an outer rollback and inspect 
 
 ### Q136 [senior] Propagation: REQUIRED, REQUIRES_NEW, SUPPORTS, MANDATORY, NOT_SUPPORTED.
 qid: c6ac004ce024
+objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -476,9 +510,9 @@ In checkout REQUIRED, a call to REQUIRED reserve joins the same physical transac
 
 **Mental model and common misconceptions**
 
-Distinguish a logical transaction from a physical one. With REQUIRED, each annotated method defines a logical scope, but they all share one physical database transaction, and a rollback inside any scope marks the shared transaction as rollback-only. REQUIRES_NEW creates a second physical transaction, normally on a second connection, so it can commit or roll back independently. That independence is useful for an audit record that must survive and costly when overused.
+Distinguish a logical transaction from a physical one. With REQUIRED, each annotated method defines a logical scope, but they all share one physical database transaction, and a rollback inside any scope marks the shared transaction as rollback-only. REQUIRES_NEW starts its own physical transaction. If a JDBC outer transaction already holds a connection, it keeps that connection while the inner scope acquires another. That independence is useful for an audit record that must survive and costly when overused.
 
-Common misconceptions: "REQUIRES_NEW is a safer default" (it holds two connections at once and can deadlock the pool under load); "NESTED and REQUIRES_NEW are the same" (nested uses a savepoint inside the same physical transaction where the driver supports it, so the outer rollback still undoes it); "MANDATORY and REQUIRED differ only in name" (MANDATORY fails if there is no transaction, which turns a missing boundary into an immediate error instead of a silent auto-commit); "SUPPORTS gives you a transaction" (it joins one if present and otherwise runs without any).
+Common misconceptions: "REQUIRES_NEW is a safer default" (if all pool slots belong to outer transactions waiting for an inner connection, the inner calls can time out); "NESTED and REQUIRES_NEW are the same" (nested uses a savepoint inside the same physical transaction when the transaction manager and driver support savepoints, so the outer rollback still undoes it); "MANDATORY and REQUIRED differ only in name" (MANDATORY fails if there is no transaction, which turns a missing boundary into an immediate error instead of a silent auto-commit); "SUPPORTS gives you a transaction" (it joins one if present and otherwise runs without any).
 
 **Interview follow-up**
 
@@ -488,6 +522,8 @@ The classic trap: an inner REQUIRED method that throws joins the outer transacti
 
 ### Q137 [senior] Isolation levels; dirty read, non-repeatable read and phantom read.
 qid: 808e5327d455
+objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -510,6 +546,7 @@ What does serializable change? The database can abort a transaction whose histor
 ### Q138 [mid] Rollback rules; checked vs unchecked exception behavior.
 qid: fbd946739c0d
 objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -523,7 +560,7 @@ A service debits an account then throws a checked BusinessException. Under ordin
 
 The rollback decision is made by the transaction interceptor looking at the exception that escapes the method. That is why what you catch matters: an exception swallowed inside the method never reaches the interceptor. The default follows an old convention: an unchecked exception signals an unexpected failure and rolls back, while a checked exception is treated as a recoverable business outcome and commits.
 
-Common misconceptions: "any exception rolls back" (a checked exception commits unless rollbackFor says otherwise, so a debit followed by a thrown business exception can persist); "catching the exception and returning normally is harmless" (the transaction commits, and if an inner scope already marked it rollback-only the outer commit then fails); "the only way to roll back is to throw" (you can mark the current transaction rollback-only programmatically, which is useful when a method must return a result instead of throwing); "rules apply across threads" (an exception on another thread never reaches this transaction's interceptor).
+Common misconceptions: "any exception rolls back" (a checked exception commits unless rollbackFor says otherwise, so a debit followed by a thrown business exception can persist); "catching the exception and returning normally is harmless" (a normal return asks Spring to commit. If a participating inner scope marked the shared transaction rollback-only, the outer commit attempt rolls back and can raise UnexpectedRollbackException); "the only way to roll back is to throw" (you can mark the current transaction rollback-only programmatically, which is useful when a method must return a result instead of throwing); "rules apply across threads" (an exception on another thread never reaches this transaction's interceptor).
 
 **Interview follow-up**
 
@@ -532,6 +569,7 @@ How should you choose rollback rules? Decide whether the exception represents an
 ### Q139 [senior] Optimistic vs pessimistic locking; @Version and lost updates.
 qid: 16b6e2b38dbe
 objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -545,7 +583,7 @@ Two shoppers both load item 8 with stock=1 and version=12. Writer A decrements s
 
 Both techniques protect against a lost update, where two users read the same row and the later write silently overwrites the earlier one. Optimistic locking assumes conflicts are rare and detects them at write time: the update succeeds only if the version still matches, which turns a silent loss into a visible conflict that the application must handle, by retrying with fresh data or by telling the user. Pessimistic locking assumes conflicts are likely and prevents them by locking the row on read, at the cost of waiting and possible deadlocks.
 
-Common misconceptions: "a version column prevents all concurrency bugs" (it protects only the row it is on, so a rule spanning rows, such as total stock across warehouses, needs a constraint or a lock); "retry the same update on conflict" (the data changed, so the decision must be re-evaluated with fresh data); "bulk updates are covered" (a JPQL bulk update bypasses the entity version unless it increments the column itself); "optimistic is always faster" (under heavy contention repeated conflicts waste more work than a short lock would).
+Common misconceptions: "a version column prevents all concurrency bugs" (it protects only the row it is on, so a rule spanning rows, such as total stock across warehouses, needs a constraint or a lock); "retry the same update on conflict" (the data changed, so the decision must be re-evaluated with fresh data); "bulk updates are covered" (JPQL bulk updates bypass automatic optimistic locking. For a versioned update by ID, include the expected version in WHERE, increment the version in SET, and check the affected-row count. Zero rows means the row is missing or its version changed); "optimistic is always faster" (under heavy contention repeated conflicts waste more work than a short lock would).
 
 **Interview follow-up**
 
@@ -554,6 +592,7 @@ When is a pessimistic lock attractive? With very high contention and short trans
 ### Q140 [mid] Entity lifecycle; persistence context; dirty checking and flush vs commit.
 qid: e466c3dc7054
 objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -567,7 +606,7 @@ Load an order inside a persistence context and change its address. On flush the 
 
 The persistence context is an identity map plus a unit of work: within one context a database row corresponds to one object, and the provider remembers a snapshot of each managed object so it can work out what changed. Changes are not sent when you set a field; they are sent at flush time, which the provider chooses to do before running a query that could see them and at commit. Flush therefore writes SQL, while commit ends the transaction, and a flushed change can still be rolled back.
 
-Common misconceptions: "I must call save to update a managed entity" (dirty checking already does it, and save on a managed object is a no-op for that purpose); "a detached object is tracked" (it is not, so edits are lost unless you merge and keep the returned copy); "read-only transactions are only a hint" (in Spring with Hibernate they also skip dirty checking, which saves work on large reads); "the open-session-in-view default is harmless" (Boot keeps the context open through view rendering unless you disable it, which hides lazy loading in the web layer and holds connections longer).
+Common misconceptions: "I must call save to update a managed entity" (dirty checking already does it, and save on a managed object is a no-op for that purpose); "a detached object is tracked" (merge copies detached state into a managed instance. Those copied changes can persist even if you discard the return value. Make subsequent edits on the returned instance); "read-only transactions are only a hint" (in Spring with Hibernate they also skip dirty checking, which saves work on large reads); "the open-session-in-view default is harmless" (Boot keeps the context open through view rendering unless you disable it, which hides lazy loading in the web layer and holds connections longer).
 
 **Interview follow-up**
 
@@ -576,6 +615,7 @@ Why might an INSERT error appear earlier than commit? An explicit flush or query
 ### Q141 [senior] Lazy vs eager loading; N+1 problem; fetch join and entity graphs.
 qid: 3d0255bbf8e2
 objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -598,6 +638,7 @@ Why be careful fetching a to-many collection with pagination? The join multiplie
 ### Q142 [mid] Cascade types vs orphanRemoval; owning side of relationships.
 qid: 410d80080ca5
 objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -620,6 +661,7 @@ What about a Product referenced by many lines? It has an independent lifecycle. 
 ### Q143 [mid] JPQL vs native SQL vs derived queries vs JPA Specification.
 qid: 5a11241dc830
 objective: comparison
+roles: backend
 
 **60-second answer**
 
@@ -641,6 +683,8 @@ What would you inspect before choosing native SQL for speed? Compare generated S
 
 ### Q144 [senior] How do you test controllers, services and repositories? JUnit, Mockito, MockMvc, Testcontainers.
 qid: 5fbb74c5c37d
+objective: design
+roles: backend
 
 **60-second answer**
 
@@ -654,8 +698,8 @@ For POST /orders, test invalid quantity returns 400 at the controller; separatel
 
 Choose each test by what it can prove. A unit test of a service with fakes or mocks proves business decisions and error paths quickly. A web-layer test proves routing, serialization, validation and security responses, without a server or a database. A repository test against the real database engine proves SQL, constraints, locking and migrations. A few end-to-end tests prove that the pieces are wired together. Mocks verify interactions; only a real database can verify persistence behavior.
 
-Common misconceptions: "an in-memory database is close enough to production" (dialect, constraint and locking differences hide real failures, which is why containerized tests of the production engine are worth the startup cost); "a test annotated as transactional proves commit behavior" (it rolls back at the end, so deferred constraints and flush-time failures never occur unless the test flushes or commits explicitly); "Spring Boot test loads the whole application anyway, so slices are pointless" (slice tests start only the web or the persistence layer and are much faster); "coverage percentage shows quality" (assert outcomes and failure paths, not lines executed).
+Common misconceptions: "an in-memory database is close enough to production" (dialect, constraint and locking differences hide real failures, which is why containerized tests of the production engine are worth the startup cost); "a test annotated as transactional proves commit behavior" (a rollback-by-default test can issue SQL during an automatic or explicit flush. On PostgreSQL, a foreign key declared DEFERRABLE INITIALLY DEFERRED can still pass that flush and fail at commit); "Spring Boot test loads the whole application anyway, so slices are pointless" (slice tests start only the web or the persistence layer and are much faster); "coverage percentage shows quality" (assert outcomes and failure paths, not lines executed).
 
 **Interview follow-up**
 
-Which tests should cross the whole stack? Keep a small set for critical workflows such as replay after a lost response. Verify both HTTP behavior and durable state. Put numerous validation combinations and domain edge cases in faster focused tests.
+Which tests should cross the whole stack? Keep a small set for critical workflows such as replay after a lost response. For a deferred foreign key, insert a child with a missing parent, flush, then assert that committing the transaction fails. Read from a fresh transaction and verify the child is absent. Keep validation combinations and domain edge cases in focused tests. [PostgreSQL constraint timing](https://www.postgresql.org/docs/current/sql-set-constraints.html)

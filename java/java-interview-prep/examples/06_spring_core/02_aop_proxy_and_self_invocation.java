@@ -30,7 +30,7 @@ class AopProxyAndSelfInvocation {
             audit("transfer done");                // THIS CALL IS this.audit(...): bypasses the proxy
         }
         @Transactional
-        public void audit(String msg) { LOG.add("  business: audit '" + msg + "'"); }
+        public final void audit(String msg) { LOG.add("  business: audit '" + msg + "'"); }
         @Transactional
         public void failing() { throw new IllegalStateException("insufficient funds"); }
     }
@@ -94,7 +94,7 @@ class AopProxyAndSelfInvocation {
         section("5. JDK proxy vs CGLIB");
         System.out.println("  JDK dynamic proxy : requires an interface; proxy implements the interface.");
         System.out.println("  CGLIB             : subclasses the class -> cannot proxy final classes/methods; Boot defaults to CGLIB (proxyTargetClass=true).");
-        System.out.println("  Consequence: private/final methods and direct field access on a proxied bean see the proxy, not the target.");
+        System.out.println("  Section 1 intercepted an interface call even though the target's audit implementation is final.");
         System.out.println("  proxy class is a JDK proxy: " + Proxy.isProxyClass(proxy.getClass()) + "  (" + proxy.getClass().getSimpleName().replaceAll("[0-9]+", "N") + ")");
     }
 }

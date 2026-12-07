@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Creates .venv at the workspace root with everything every Python check needs, then runs them all.
-# Same steps as CI (.github/workflows/ci.yml). Usage: ./dev-setup.sh [--no-checks]
+# Same Python checks as CI (.github/workflows/ci.yml). Usage: bash dev-setup.sh [--no-checks]
 cd "$(dirname "$0")" || exit 1
 if [ -x .venv/Scripts/python.exe ]; then PY="$PWD/.venv/Scripts/python.exe"      # Git Bash on Windows
 elif [ -x .venv/bin/python ]; then PY="$PWD/.venv/bin/python"
@@ -13,11 +13,14 @@ fi
 
 fail=0
 step() { echo "== $1"; shift; "$@" || fail=1; }
+run_suite() (
+  cd "$1" && "$PY" -m pytest -q
+)
 step ruff                  "$PY" -m ruff check .
-step prepkit               bash -c "cd shared/prepkit && '$PY' -m pytest -q"
-step interview-coach       bash -c "cd interview-coach && '$PY' -m pytest -q"
-step pyprep-live           bash -c "cd python/pyprep-live && '$PY' -m pytest -q"
-step python-interview-prep bash -c "cd python/python-interview-prep && '$PY' -m pytest -q"
+step prepkit               run_suite shared/prepkit
+step interview-coach       run_suite interview-coach
+step pyprep-live           run_suite python/pyprep-live
+step python-interview-prep run_suite python/python-interview-prep
 step examples              "$PY" scripts/verify_examples.py
 step "QUESTION_INDEX links" "$PY" scripts/check_content.py
 echo
