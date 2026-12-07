@@ -6,6 +6,18 @@ skill: leadership
 ---
 The scenarios and first-person answers below are rehearsal examples. For your interview, choose an event you experienced, identify the decision you owned, and describe the outcome you observed. Replace bracketed prompts with your own facts. If you lack a measurement, use a verifiable observation such as a successful recovery drill.
 
+## Choose a project for your leadership answer
+
+These five examples come from the [resume tech-stack questions](../topics/19-resume-tech-stack-deep-dive.md). Use a row that matches your experience. For a STAR answer, spend one sentence on the situation and your responsibility, explain your decision and its alternative, then finish with an outcome you can substantiate.
+
+| Project topic | Decision to explain | Evidence to recall |
+|---|---|---|
+| Court-file acquisition | Where did you put format-specific parsing, and who owned recovery when an input failed? | One input that failed validation and what happened when you replayed it. |
+| Third-party file submission | After a timeout, how did you distinguish an accepted file from one that needed resubmission? | One file's request, correlation ID, and final status. |
+| ConfStrMig dependency upgrades | Which version conflict did you tackle first, and how did you decide the upgrade was safe? | The dependency path, a test that exercised it, and the release outcome. |
+| Elasticsearch to OpenSearch | Which difference in search results would have delayed cutover? | One representative query, its expected results, and the decision made after comparison. |
+| Ops Master Agent hackathon | Which infrastructure action could the prototype propose, and who approved execution? | One demonstration run, your contribution, and a limitation you observed. |
+
 Levels: **fresher** (0-2 yrs) · **mid** (3-6) · **senior** (6-10) · **architect** (10+).
 
 ### Q1 [mid] How does Quarkus DI differ from Spring?
@@ -2362,7 +2374,7 @@ Judgement: you adopt with evidence and guardrails, not hype. Ownership: you pers
 2. State your playbook as ordered decisions:
    - Enable it on Java 21+ with `spring.threads.virtual.enabled=true` (Spring Boot 3.2+).
    - Load-test before and after.
-   - Watch pinning using `-Djdk.tracePinnedThreads` and JFR.
+   - On JDK 21, capture a pinned stack with `-Djdk.tracePinnedThreads=full` or record the JFR event `jdk.VirtualThreadPinned`. JDK 24 removed monitor-related pinning and the trace property. Use JFR to investigate remaining pinning on that release. [JDK 21 virtual threads](https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html) and [JEP 491](https://openjdk.org/jeps/491).
    - Limit concurrency with a semaphore or bulkhead to protect DB pools.
    - Move ThreadLocal-heavy code to scoped values where possible. Scoped values are a preview feature in Java 21.
    - Keep CPU-bound work on bounded platform pools.
@@ -2372,7 +2384,7 @@ Judgement: you adopt with evidence and guardrails, not hype. Ownership: you pers
 5. Close with one thing you would change.
 
 *Illustrative example (replace with your own story):*
-"The [service name] ran on Java 21 with Spring Boot and blocked on [downstream calls]. p99 was [X] ms at [Y] requests per second. I proposed virtual threads. First I load-tested before and after with [tool]. Then I enabled `spring.threads.virtual.enabled=true` in [environment]. I watched for pinning with `-Djdk.tracePinnedThreads` and JFR, and found [what you found]. Because far more threads could now reach the database, I put a semaphore in front of the DB pool. CPU-bound work stayed on a bounded platform pool. I reviewed ThreadLocal-heavy code and moved [what] to scoped values. After rollout I monitored carrier thread and pool saturation. Result: [measured change]. What I would do differently: [your learning]."
+"The [service name] ran on Java 21 with Spring Boot and blocked on [downstream calls]. p99 was [X] ms at [Y] requests per second. I proposed virtual threads. First I load-tested before and after with [tool]. Then I enabled `spring.threads.virtual.enabled=true` in [environment]. I watched for pinning with `-Djdk.tracePinnedThreads=full` and JFR, and found [what you found]. Because far more threads could now reach the database, I put a semaphore in front of the DB pool. CPU-bound work stayed on a bounded platform pool. I reviewed ThreadLocal-heavy code and moved [what] to scoped values. After rollout I monitored carrier thread and pool saturation. Result: [measured change]. What I would do differently: [your learning]."
 
 **Trade-offs and what can go wrong**
 - Weak answers:
@@ -2392,11 +2404,12 @@ Judgement: you adopt with evidence and guardrails, not hype. Ownership: you pers
 
 **Follow-ups to expect**
 - *Why add a semaphore if virtual threads are cheap?* -> The threads are cheap but the DB connections and downstream capacity are not. Bounding concurrency protects them.
-- *What is pinning?* -> A virtual thread cannot unmount from its carrier, for example when blocking inside `synchronized` on Java 21. You find it with `-Djdk.tracePinnedThreads` and JFR.
+- *What is pinning?* -> A virtual thread cannot unmount from its carrier, for example when blocking inside `synchronized` on Java 21. You find it with `-Djdk.tracePinnedThreads=full` and JFR.
 - *When would you not use virtual threads?* -> For CPU-bound or lock-heavy code. Use bounded platform pools there.
 
 **60-second answer**
-"At [company], the [service] was [problem, with numbers]. I owned the move to virtual threads on Java 21. I enabled `spring.threads.virtual.enabled=true`, but only after load-testing before and after. I watched for pinning with `-Djdk.tracePinnedThreads` and JFR, and I limited concurrency with a semaphore to protect the DB pool. I kept CPU-bound work on bounded platform pools and reviewed ThreadLocal usage. I monitored carrier thread and pool saturation, and the result was [metric]. It is not a free win for CPU-bound or lock-heavy code. Next time I would [learning]."
+
+I would pilot virtual threads on one service whose requests spend most of their time waiting for I/O. First I would record throughput, p99 latency and database connection wait at a repeatable load. Then I would enable virtual threads and repeat the test with the same downstream limits. If more requests finish within the latency target, I have a reason to expand the pilot. If requests simply move from the server queue to the database queue, I would cap concurrency there and repeat the test. I would take a JFR recording to investigate pinning and name the JDK version when interpreting the result.
 
 ### Q43 [senior] Event-driven architecture: what do interviewers probe?
 tags: event-driven, kafka, outbox, idempotency, saga, schema-evolution, behavioural, leadership

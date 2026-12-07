@@ -117,3 +117,13 @@ Review update (2026-12-07). All 425 foundation cards in the 14 topic files have 
 
 Principle agreed: the detailed answer is the product and works offline; AI ("Go deeper (optional AI)") is an
 optional extra the learner pays for.
+
+## 10. Current action report (2026-12-07)
+
+| Action | Result and remaining work |
+|---|---|
+| Foundation coverage | All 368 technical cards and 57 leadership cards passed the section checks. |
+| Technical accuracy | Targeted corrections cover Spring transactions and proxies, Java volatile publication, virtual-thread pinning diagnostics on JDK 21 and 24, and Kafka write availability after replica loss. A reviewer still needs to sign off on factual accuracy across the full set. |
+| Leadership personalization | Five project-specific prompts now connect the résumé preparation notes to decisions and evidence a candidate can describe. The virtual-thread adoption answer can be delivered as a proposed pilot. Personal STAR answers still need the candidate's account of what they did and what happened. [Leadership chapter](java/java-interview-prep/interview-scenarios/40_leadership_foundations.md) |
+| Publication | The user confirmed the GitHub destination and approved pushing the reviewed changes to `origin/main`. |
+| Python review | Resumed at the user's request. The concurrency chapter now distinguishes pure-Python CPU work in a GIL-enabled interpreter, optional free-threaded execution, and native operations that release the GIL. [Python concurrency chapter](python/python-interview-prep/deep_dive/07_concurrency.md) |

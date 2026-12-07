@@ -660,7 +660,7 @@ tags: kafka, replication, min-insync-replicas, acks, isr, durability, basics
 - **Replica**: a copy of a partition stored on a broker (a Kafka server). The **replication factor (RF)** is how many copies exist. RF=3 means three copies on three different brokers. Copies exist so a dead machine does not mean lost data.
 - **Leader and followers**: one replica is the leader. All producer writes go to it, and consumers read from it by default. Followers continuously fetch from the leader to stay identical.
 - **ISR (in-sync replicas)**: the leader plus the followers that are fully caught up. A follower that falls behind for longer than `replica.lag.time.max.ms` (30 seconds by default in recent versions) is removed from the ISR. It rejoins once it catches up.
-- **High watermark**: the offset up to which every ISR member has the data. Consumers only see messages up to this point, so they never read data that could vanish in a failover.
+- **High watermark**: the offset up to which every ISR member has the data. Consumer fetches return records below the high watermark. A clean failover preserves committed records. Electing a stale replica can lose them.
 - **`acks`** (producer setting): how many copies must confirm a write. `acks=1` waits for the leader only. `acks=all` waits for every replica currently in the ISR.
 - **`min.insync.replicas` (min ISR)**: the minimum ISR size (leader included) the broker needs before it accepts an `acks=all` write. Below that, it rejects the write.
 - **Unclean leader election**: promoting an out-of-sync replica to leader when the ISR is empty. This is controlled by `unclean.leader.election.enable`.
@@ -676,7 +676,7 @@ Whether you understand that durability comes from three settings working togethe
 2. **The ISR is the set of caught-up replicas.** It is dynamic. A slow or dead follower drops out so it cannot block writes forever.
 3. **With `acks=all`, the leader waits for every current ISR member.** A message is only acknowledged once all those copies have it. That means a new leader chosen from the ISR always has it.
 4. **`min.insync.replicas` sets the floor.** Without it, a shrunken ISR of just the leader would still satisfy `acks=all`, which then behaves like `acks=1`. With the floor, the write is rejected if the ISR size is below it.
-5. **Use RF=3 with min ISR=2.** One broker can fail or be restarted and writes still succeed with no data loss. Two copies always hold every acknowledged write, so at least one survives any single failure.
+5. **Check the current ISR before restarting a broker.** If all three replicas are in sync, two remain after one loss. If only two were in sync beforehand, losing one of those leaves the partition below the floor for acknowledged writes.
    ```properties
    # topic/broker: replication.factor=3, min.insync.replicas=2, unclean.leader.election.enable=false
    # producer:     acks=all, enable.idempotence=true
@@ -698,12 +698,12 @@ Whether you understand that durability comes from three settings working togethe
 - Follower fetch lag and disk or network health on the brokers.
 
 **Follow-ups to expect**
-- *What if RF=3 and min ISR=2 and two brokers die?* -> Writes with `acks=all` fail, because the ISR is 1. Reads continue from the remaining leader. You bring a broker back rather than relax the setting.
+- *What if RF=3 and min ISR=2 and two brokers die?* -> Writes with `acks=all` fail, because the ISR is 1. The surviving replica can serve committed reads if it is the leader or can be elected. You bring a broker back rather than relax the setting.
 - *Does `acks=all` mean all three replicas have the message?* -> No, it means all replicas currently in the ISR. That is why the min ISR floor is needed.
 - *Why is unclean leader election dangerous?* -> It can promote a replica that missed acknowledged messages. Those messages are lost and consumer offsets can become inconsistent.
 
 **60-second answer**
-Each partition has a leader that takes all writes and followers that copy it. The followers that are caught up form the ISR. With `acks=all` the leader waits for every replica in the ISR before acknowledging. `min.insync.replicas` sets the smallest ISR size allowed, and below that the broker rejects writes. Without that floor, `acks=all` could degrade to a single copy. The standard setup is RF=3, min ISR=2 and `acks=all`. It survives one broker loss with no data loss and no write outage, while two failures stop writes rather than risk data. I keep unclean leader election off so an out-of-date replica can never become leader. I alert on under-min-ISR partitions and ISR shrink rates.
+Each partition has a leader that takes all writes and followers that copy it. The followers that are caught up form the ISR. With `acks=all` the leader waits for every replica in the ISR before acknowledging. `min.insync.replicas` sets the smallest ISR size allowed, and below that the broker rejects writes. Without that floor, `acks=all` could degrade to a single copy. The standard setup is RF=3, min ISR=2 and `acks=all`. If all three replicas are in sync, losing one leaves two available for acknowledged writes after any leader election. Clients may see transient errors and need to retry. If the affected partition already has only two in-sync replicas and loses one of them, writes with `acks=all` fail until the ISR recovers. [Kafka topic configuration](https://kafka.apache.org/40/configuration/topic-level-configs/#min.insync.replicas) I keep unclean leader election off so an out-of-date replica can never become leader. I alert on under-min-ISR partitions and ISR shrink rates.
 
 ### Q14 [senior] Explain log compaction and retention.
 tags: kafka, log-compaction, retention, cleanup-policy, topics, tombstone, basics

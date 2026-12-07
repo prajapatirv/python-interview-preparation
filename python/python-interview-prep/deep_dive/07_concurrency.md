@@ -11,20 +11,21 @@ One central idea: **match the tool to the workload**. Threads for blocking I/O, 
 work, asyncio for high-concurrency I/O. Everything else — the GIL, race conditions, locks, executors,
 event loops — is scaffolding around that decision.
 
-Coming from Java, this is the area where the mental model genuinely differs. Java threads are real OS
-threads that run Python's equivalent of bytecode **in parallel**; CPython's do not, because of the
-GIL. If you answer "use threads for CPU-bound work" you've failed the round. Conversely, if you say
-"Python can't do parallelism" you've also failed — `multiprocessing` and C extensions both can.
+Coming from Java, start by asking what the worker actually executes. Java threads can run
+CPU-bound code on multiple cores. In a GIL-enabled CPython interpreter, threads can overlap
+socket waits, but two threads executing pure Python share interpreter execution time. A free-threaded
+build with the GIL disabled changes that constraint. [CPython free-threading guide](https://docs.python.org/3.14/howto/free-threading-python.html)
 
 ---
 
 ## Must-know points
 
-- **GIL**: in CPython only **one thread executes Python bytecode at a time, per process**. It exists
-  to make reference counting safe without per-object locks.
+- **GIL**: one thread at a time executes Python bytecode in an interpreter with its GIL enabled.
+  The lock protects interpreter internals, including reference counts.
 - **I/O-bound → `threading` or `asyncio`. CPU-bound → `multiprocessing` / `ProcessPoolExecutor`.**
-- The GIL **is released** during blocking I/O and inside many C extensions (NumPy, `hashlib`,
-  compression, `re` on large inputs), which is exactly why threads help I/O.
+- Blocking socket operations release the GIL. Native computations can release it too, depending
+  on the operation. For example, `hashlib` releases it when a constructor or an `update()` call
+  receives more than 2,047 bytes at once. [Python hashlib documentation](https://docs.python.org/3.14/library/hashlib.html)
 - **`concurrent.futures`** gives one API (`Executor`, `Future`, `map`, `submit`, `as_completed`) over
   both thread and process pools.
 - **asyncio** is single-threaded cooperative multitasking. **Never block the event loop.**
@@ -53,13 +54,13 @@ which is a large part of why the ecosystem grew so fast.
 
 **The consequences, precisely:**
 
-- **CPU-bound multithreading gives no speedup** — often a *slowdown*, because threads now contend for
-  the GIL and pay context-switch costs on top of doing the same total work.
+- For a **pure-Python CPU loop in one GIL-enabled interpreter**, worker threads take turns.
+  Scheduling overhead can make the threaded version slower.
 - **I/O-bound multithreading works well**, because a thread **releases the GIL** before a blocking
   syscall (socket read, file read, `time.sleep`) and reacquires it after. While thread A waits on the
   network, thread B runs.
-- **C extensions can release the GIL** around long computations. NumPy, `hashlib`, `zlib`, `lxml` and
-  parts of `re` all do, so a "CPU-bound" NumPy workload *can* parallelise across threads.
+- **C extensions can release the GIL** around long computations. Independent workers hashing large
+  buffers can therefore use multiple cores. Benchmark representative buffer sizes and worker counts.
 
 ```python
 import time, threading
