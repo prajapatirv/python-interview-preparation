@@ -141,6 +141,10 @@ def parse_index(text: str) -> list[dict]:
         if m := INDEX_A_RE.match(line):
             mode = "a"
             cur["answer"].append(m.group(1))
+        elif mode == "q" and (m := OBJECTIVE_RE.match(line.strip())) and m.group(1).lower() in OBJECTIVES:
+            cur["objective"] = m.group(1).lower()
+        elif mode == "q" and (m := ROLES_RE.match(line.strip())):
+            cur["roles"] = [role.strip().lower() for role in m.group(1).split(",") if role.strip()]
         elif line.startswith("**") or not line.strip():
             cur, mode = (None, None) if line.startswith("**") else (cur, mode)
         elif mode == "q":

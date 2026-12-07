@@ -42,6 +42,8 @@ def test_index_bullets():
 
 - **Q:** Why choose a tuple over a list,
   and when can it NOT be a key?
+  roles: Backend, Lead
+  objective: comparison
   **A:** Tuples are immutable.
   -> [link](x.py#L1)
 - **Q:** Second question?
@@ -50,6 +52,8 @@ def test_index_bullets():
     qs = bank.parse_index(text)
     assert [q["title"] for q in qs] == ["Why choose a tuple over a list, and when can it NOT be a key?", "Second question?"]
     assert qs[0]["section"] == "01 — Python Core"
+    assert qs[0]["roles"] == ["backend", "lead"]
+    assert qs[0]["objective"] == "comparison"
     assert qs[0]["body"].startswith("Tuples are immutable.")
 
 

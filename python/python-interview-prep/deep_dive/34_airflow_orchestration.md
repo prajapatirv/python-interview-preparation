@@ -65,6 +65,8 @@ transforming your 100GB file.
 ## Interview questions and full answers
 
 ### Q1. What is Airflow, and when is it the wrong tool?
+objective: concept
+roles: data engineer
 
 **Airflow is a scheduler and dependency engine for batch workflows.** You declare a DAG of tasks in
 Python; Airflow decides when each task instance runs, tracks its state in a metadata database,
@@ -109,6 +111,8 @@ job and waits.
 ---
 
 ### Q2. Walk me through a DAG file. (The keywords.)
+objective: concept
+roles: data engineer
 
 ```python
 with DAG(
@@ -149,6 +153,8 @@ edit.
 ---
 
 ### Q3. Operator vs Task vs Task Instance — and which operators have you used?
+objective: comparison
+roles: data engineer
 
 - **Operator** — a **class**; a template for a unit of work. `PythonOperator`, `BashOperator`.
 - **Task** — an **instance of an operator inside a DAG**; a node in the graph.
@@ -187,6 +193,8 @@ that shows you've worked on a recent version.
 ---
 
 ### Q4. `@daily`, `start_date=1 Jan`. When does the first run happen?
+objective: concept
+roles: data engineer
 
 **Just after midnight on 2 January, with `logical_date = 1 January.`**
 
@@ -227,6 +235,8 @@ If someone says "execution_date", they mean `logical_date`, and they have been d
 ---
 
 ### Q5. What is `catchup`, and why is it the biggest footgun?
+objective: concept
+roles: data engineer
 
 `catchup=True` tells the scheduler to create a run for **every missed interval since `start_date`**.
 Deploy a DAG with `start_date` a year ago and `schedule="@hourly"` and you get **8,760 runs queued
@@ -258,6 +268,8 @@ process.)
 ---
 
 ### Q6. Why must a task be idempotent, and what does that mean concretely?
+objective: design
+roles: data engineer
 
 **Because retries, catchup, backfills and manual clears all re-run the same task for the same
 interval — and all four will happen to you.** A task must therefore be a **pure function of its data
@@ -297,6 +309,8 @@ is one you hold, not one you memorised per tool.
 ---
 
 ### Q7. How do tasks share data? What are the XCom rules?
+objective: concept
+roles: data engineer
 
 **An XCom is a row in Airflow's metadata database**, keyed by
 `(dag_id, run_id, task_id, map_index, key)`. `xcom_push` INSERTs; `xcom_pull` SELECTs. A task's
@@ -330,6 +344,8 @@ automatic, which is the production answer when a team keeps passing big objects.
 ---
 
 ### Q8. Classic operators vs the TaskFlow API?
+objective: comparison
+roles: data engineer
 
 **Classic** wires operators together with `>>` and moves data with explicit `xcom_push`/`xcom_pull`:
 
@@ -370,6 +386,8 @@ The decorator family is worth naming: `@task_group`, `@task.bash`, `@task.branch
 ---
 
 ### Q9. You don't know how many files will arrive. How many tasks?
+objective: design
+roles: data engineer
 
 **Dynamic task mapping (`.expand()`, Airflow 2.3+): one task definition, N task instances created at
 run time.**
@@ -404,6 +422,8 @@ create two million task instances.
 ---
 
 ### Q10. Why is your Airflow slow? (The top-level code rule.)
+objective: debugging
+roles: data engineer
 
 **Because the scheduler re-parses every DAG file on a loop** —
 `min_file_process_interval`, default 30 seconds. Anything at module level therefore runs **every ~30
@@ -437,6 +457,8 @@ instead), and any `Variable.get()`/`Connection.get()`.
 ---
 
 ### Q11. Explain trigger rules. Why did the task after my branch get skipped?
+objective: debugging
+roles: data engineer
 
 A trigger rule decides **when a task may run given its upstream tasks' states**. The default is
 `all_success`, which is why a failure "cancels" everything downstream — **and why a *skip* does too.**
@@ -486,6 +508,8 @@ publish on top of a broken upstream.
 ---
 
 ### Q12. A task failed at 3am. Walk me through it.
+objective: debugging
+roles: data engineer
 
 **The operational answer, in order** — this is the question that most reveals experience:
 
@@ -523,6 +547,8 @@ never even happens.
 ---
 
 ### Q13. How do you alert, and how do SLAs actually behave?
+objective: design
+roles: data engineer
 
 **Callbacks**, usually in `default_args` so every task gets them:
 
@@ -555,6 +581,8 @@ symptoms-not-causes argument as [28](28_observability_distributed_systems.md).
 ---
 
 ### Q14. A sensor is blocking all your workers. Why, and what are the modes?
+objective: debugging
+roles: data engineer
 
 **Because `mode="poke"` — the default — holds a worker slot for the entire wait.** A 6-hour sensor
 occupies a slot for 6 hours. Ten of those on a 16-slot deployment and nothing else can run: the
@@ -581,6 +609,8 @@ data instead of polling for it.
 ---
 
 ### Q15. How do you coordinate two DAGs?
+objective: design
+roles: data engineer
 
 Three mechanisms, in the order you should prefer them:
 
@@ -616,6 +646,8 @@ stronger, rarer version.
 ---
 
 ### Q16. How do you stop Airflow overwhelming the database?
+objective: design
+roles: data engineer
 
 **A pool.** It's the only concurrency control that is **global across DAGs**:
 
@@ -644,6 +676,8 @@ connections and other services need 10, the pool is 10 — the same connection-c
 ---
 
 ### Q17. How do you test a DAG?
+objective: coding
+roles: data engineer
 
 **Four layers, cheapest first.**
 

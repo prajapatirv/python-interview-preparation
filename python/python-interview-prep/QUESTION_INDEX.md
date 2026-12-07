@@ -603,22 +603,32 @@ below, or `Ctrl+F` for a specific keyword.
 **`01_threading_demo.py`**
 
 - **Q:** Why isn't `counter += 1` safe across threads, and how do you fix it?
+  objective: debugging
+  roles: backend
   **A:** It's a read-modify-write, not atomic — another thread can interleave between the read
   and the write. Fix with `threading.Lock`.
   → [01_threading_demo.py:15](02_concurrency/01_threading_demo.py#L15) (fixed: [line 68](02_concurrency/01_threading_demo.py#L68))
 - **Q:** How much does a `ThreadPoolExecutor` actually help with 10 blocking I/O calls?
-  **A:** ~10x — the GIL is released during blocking I/O, so 10× 0.3s calls complete in ~0.3s
-  total instead of 3s.
+  objective: comparison
+  roles: backend
+  **A:** Ten independent waits of 0.3 s take about 3 s sequentially. With ten workers and enough
+  downstream capacity they can overlap and finish in roughly one wait plus overhead. A two-connection
+  limit adds queueing and makes that estimate unrealistic. Measure wall-clock time and downstream saturation together.
   → [01_threading_demo.py:101](02_concurrency/01_threading_demo.py#L101)
 
 **`02_multiprocessing_demo.py`**
 
 - **Q:** Why doesn't threading speed up CPU-bound work, and what does?
-  **A:** The GIL lets only one thread run Python bytecode at a time — genuine parallelism for
-  CPU-bound work needs separate processes (`ProcessPoolExecutor`), each with its own interpreter
-  and GIL.
+  objective: comparison
+  roles: backend
+  **A:** For pure Python on a GIL-enabled CPython interpreter, runnable threads compete to execute
+  bytecode. A process pool can parallelize independent chunks when the work justifies serialization
+  and process overhead. Native code that releases the GIL and free-threaded builds change the trade-off.
+  [CPython free-threading guide](https://docs.python.org/3.13/howto/free-threading-python.html)
   → [02_multiprocessing_demo.py:13](02_concurrency/02_multiprocessing_demo.py#L13)
 - **Q:** Why is the `if __name__ == "__main__":` guard mandatory with multiprocessing?
+  objective: concept
+  roles: backend
   **A:** The "spawn" start method (default on Windows/macOS) re-imports the module in each child
   process; without the guard, importing the file would recursively spawn more pools.
   → [02_multiprocessing_demo.py:37](02_concurrency/02_multiprocessing_demo.py#L37)
@@ -626,21 +636,35 @@ below, or `Ctrl+F` for a specific keyword.
 **`03_asyncio_demo.py`**
 
 - **Q:** What actually lets `asyncio.gather` run 20 "requests" concurrently on ONE thread?
-  **A:** Each `await` is the only point control can switch to another coroutine — the event loop
-  interleaves them cooperatively.
+  objective: concept
+  roles: backend
+  **A:** `gather` schedules the supplied coroutines. When one suspends waiting for I/O, the loop
+  can run another. Awaiting an already-completed operation can continue immediately, so an
+  `await` inside a CPU-heavy loop does not by itself guarantee fairness.
   → [03_asyncio_demo.py:20](02_concurrency/03_asyncio_demo.py#L20)
 - **Q:** How do you cap concurrency in asyncio (e.g. max 5 in-flight calls)?
+  objective: coding
+  roles: backend
   **A:** `asyncio.Semaphore(5)`, acquired via `async with` around the call.
   → [03_asyncio_demo.py:28](02_concurrency/03_asyncio_demo.py#L28)
 - **Q:** What happens if you call a blocking function (`time.sleep`, `requests.get`) inside `async def`?
+  objective: debugging
+  roles: backend
   **A:** It freezes the ENTIRE event loop — every other coroutine stalls. Offload it with
   `await asyncio.to_thread(fn)`.
   → [03_asyncio_demo.py:46](02_concurrency/03_asyncio_demo.py#L46)
 - **Q:** How do you time out and cancel a coroutine that's taking too long?
-  **A:** `async with asyncio.timeout(seconds): ...` — raises `TimeoutError` and cancels the inner
-  task.
+  objective: coding
+  roles: backend
+  **A:** In Python 3.11+, wrap the awaited operation in `async with asyncio.timeout(seconds)`.
+  On expiry the context cancels the current task and translates its own cancellation to
+  `TimeoutError` as the context exits. Catch it outside the block and release resources in
+  `finally`. A detached worker needs a separate ownership and shutdown policy.
+  [Python task timeout reference](https://docs.python.org/3.13/library/asyncio-task.html#timeouts)
   → [03_asyncio_demo.py:61](02_concurrency/03_asyncio_demo.py#L61)
 - **Q:** What's the producer/consumer shape with `asyncio.Queue`?
+  objective: design
+  roles: backend
   **A:** A bounded queue with a sentinel (`None`) signaling "no more work" — mirrors how a Kafka
   consumer might feed a worker pool.
   → [03_asyncio_demo.py:75](02_concurrency/03_asyncio_demo.py#L75)
@@ -648,12 +672,18 @@ below, or `Ctrl+F` for a specific keyword.
 **`04_sync_primitives.py`**
 
 - **Q:** How do you make one thread wait for a signal from another?
+  objective: coding
+  roles: backend
   **A:** `threading.Event` — `.wait()` blocks until another thread calls `.set()`.
   → [04_sync_primitives.py:14](02_concurrency/04_sync_primitives.py#L14)
 - **Q:** How do you cap concurrent access to a limited resource (e.g. max 3 DB connections)?
+  objective: coding
+  roles: backend
   **A:** `threading.Semaphore(3)`.
   → [04_sync_primitives.py:37](02_concurrency/04_sync_primitives.py#L37)
 - **Q:** How does a deadlock actually happen, and what's the simplest fix?
+  objective: debugging
+  roles: backend
   **A:** Two threads acquire the same two locks in OPPOSITE order and each waits on what the
   other holds. Fix: always acquire locks in the SAME global order everywhere.
   → [04_sync_primitives.py:60](02_concurrency/04_sync_primitives.py#L60) (fixed: [line 98](02_concurrency/04_sync_primitives.py#L98))
@@ -661,37 +691,54 @@ below, or `Ctrl+F` for a specific keyword.
 **`05_deadlock_detection_and_fix.py`**
 
 - **Q:** A Python service has hung. How do you find out whether it is a deadlock?
-  **A:** Take a thread dump without restarting it: `py-spy dump --pid <pid>`, or have
-  `faulthandler` dump all threads on a timer or a signal. Take three dumps about ten seconds apart;
-  threads parked on the same `acquire()` line every time are the deadlock.
+  objective: debugging
+  roles: backend
+  **A:** Capture repeated thread dumps with `faulthandler` or `py-spy`. Persistent waits on
+  `acquire()` identify likely participants. To confirm a deadlock, establish which thread owns
+  each requested lock and trace the cycle. A slow owner doing I/O can produce similar stacks.
   → [05_deadlock_detection_and_fix.py:66](02_concurrency/05_deadlock_detection_and_fix.py#L66)
 - **Q:** How would you detect a deadlock programmatically?
+  objective: design
+  roles: backend
   **A:** Build a wait-for graph: an edge from each waiting thread to the thread that owns the lock it
   wants. A cycle is a deadlock. Java's `ThreadMXBean.findDeadlockedThreads()` does this for you;
   in Python you track lock owners and waiters yourself.
   → [05_deadlock_detection_and_fix.py:53](02_concurrency/05_deadlock_detection_and_fix.py#L53)
 - **Q:** What are the four conditions for a deadlock?
-  **A:** Mutual exclusion, hold and wait, no preemption, circular wait (Coffman). Break any one and a
-  deadlock cannot happen: lock ordering breaks circular wait, a timeout breaks hold-and-wait.
+  objective: concept
+  roles: backend
+  **A:** The four conditions are mutual exclusion, hold and wait, no preemption, and circular wait.
+  Enforcing one global acquisition order prevents circular wait. A timed-out acquisition only
+  helps recovery if the failure path releases the locks already held and retries or aborts.
   → [05_deadlock_detection_and_fix.py:183](02_concurrency/05_deadlock_detection_and_fix.py#L183)
 - **Q:** What is the standard fix for two transfers that lock two accounts in opposite order?
+  objective: design
+  roles: backend
   **A:** One global lock order, such as by account id, used by every code path. No cycle can form.
   → [05_deadlock_detection_and_fix.py:101](02_concurrency/05_deadlock_detection_and_fix.py#L101)
 - **Q:** What if you cannot impose a lock order?
+  objective: design
+  roles: backend
   **A:** Acquire the second lock with a timeout (`lock.acquire(timeout=...)`, Java's `tryLock`),
   release the first on failure, and retry after a random delay. Without the jitter both threads can
   retry in step forever, which is a livelock.
   → [05_deadlock_detection_and_fix.py:114](02_concurrency/05_deadlock_detection_and_fix.py#L114)
 - **Q:** Can a single thread deadlock itself in Python?
+  objective: debugging
+  roles: backend
   **A:** Yes: `threading.Lock` is not reentrant, so acquiring it twice in the same thread blocks
   forever. Use `threading.RLock` when a method holding the lock calls another that takes it. Java's
   `synchronized` and `ReentrantLock` are reentrant, so this one surprises Java developers.
   → [05_deadlock_detection_and_fix.py:206](02_concurrency/05_deadlock_detection_and_fix.py#L206)
 - **Q:** Can asyncio code deadlock if it has only one thread?
+  objective: debugging
+  roles: backend
   **A:** Yes. Two tasks taking two `asyncio.Lock`s in opposite order wait on each other forever while
   the loop keeps running. `asyncio.wait_for` exposes it as a timeout, and lock ordering fixes it.
   → [05_deadlock_detection_and_fix.py:154](02_concurrency/05_deadlock_detection_and_fix.py#L154)
 - **Q:** What are livelock and starvation?
+  objective: comparison
+  roles: backend
   **A:** Livelock: threads keep reacting to each other and make no progress (fix: random back-off).
   Starvation: a thread never gets the lock; `threading.Lock` makes no FIFO promise. Keep critical
   sections short and never hold a lock across I/O.
@@ -700,9 +747,12 @@ below, or `Ctrl+F` for a specific keyword.
 **`benchmark_concurrency_models.py`**
 
 - **Q:** For pure I/O-bound work, how do sequential, threaded, and asyncio approaches actually compare?
-  **A:** Threads and asyncio land at roughly the same wall-clock time for I/O wait; the real gap
-  shows up at scale — asyncio's ~1KB-per-coroutine footprint scales to tens of thousands of
-  concurrent operations where an equally large thread pool would exhaust OS resources.
+  objective: comparison
+  roles: backend
+  **A:** Compare at the same in-flight limit. With independent waits and enough downstream capacity,
+  threads and asyncio can both overlap I/O. Asyncio uses cooperatively scheduled tasks and needs
+  nonblocking clients. Measure throughput, tail latency and memory at the target concurrency before
+  choosing a model. Per-task memory also includes buffers and application state.
   → [benchmark_concurrency_models.py:10](02_concurrency/benchmark_concurrency_models.py#L10)
 
 ### 03 — Pandas for Data Handling

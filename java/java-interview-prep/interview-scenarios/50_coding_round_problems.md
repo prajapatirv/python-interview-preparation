@@ -9,6 +9,8 @@ One classic problem per question: approach (brute force, then better), complexit
 Levels: **fresher** (0-2 yrs) · **mid** (3-6) · **senior** (6-10) · **architect** (10+).
 
 ### Q1 [fresher] Reverse a string without using library shortcuts
+objective: coding
+roles: backend
 tags: string, two-pointers, char-array, immutability, stringbuilder, big-o, coding, basics
 
 **Start here: the concepts**
@@ -117,6 +119,8 @@ class Solution {
 "First I would check the contract: if the input is null I return null, and an empty or one-character string is returned as is. A Java `String` is immutable, so I have to build a new one. The naive way is `+=` in a loop, which copies the string every time and costs O(n^2). Instead I copy the string into a `char[]`, put one pointer at the start and one at the end, swap and move inward until they meet, then build a new `String` from the array. That is O(n) time and O(n) space, and the space is needed anyway because of immutability. I would test it with a normal word, an even and an odd length, empty, null, one character, a palindrome and a million-character input. I would also mention that reversing by `char` does not handle emoji, which would need code points."
 
 ### Q2 [fresher] Check whether a string is a palindrome
+objective: coding
+roles: backend
 tags: string, two-pointers, palindrome, char-handling, edge-cases, coding, basics
 
 **Start here: the concepts**
@@ -224,6 +228,8 @@ Common mistakes:
 "First I'd confirm the rules: ignore case, skip non-alphanumerics, and I'd treat empty as true and null as false. The simple idea is to clean the string, reverse it and compare, which is O(n) time but O(n) extra space. A better way is two pointers: one at the start, one at the end. I move each inward past characters that are not letters or digits, compare them in lowercase, and return false at the first mismatch. If the pointers meet, it is a palindrome. This is O(n) time because each pointer moves at most n steps, and O(1) space since I only keep two indexes. The main edge cases are an empty string, a punctuation-only string, a single character and digits mixed with letters. I'd also mention that emoji need code points rather than chars."
 
 ### Q3 [fresher] Check whether two strings are anagrams
+objective: coding
+roles: backend
 tags: strings, anagram, frequency-array, hashmap, sorting, big-o, coding, basics
 
 **Start here: the concepts**
@@ -337,6 +343,8 @@ Common mistakes:
 "First I would clarify: is it case-sensitive, can the input be null or contain spaces? I'd assume case-sensitive, null returns false and two empty strings are anagrams. The simplest idea is to remove each character of one string from the other, which is O(n^2). A better idea is to sort both strings and compare them, which is O(n log n). The best idea is to count characters. I check the lengths first, then walk both strings once, adding one for each character of the first and subtracting one for the second in a 128-slot array. If every counter ends at zero, they are anagrams. That is O(n) time and O(1) space for ASCII. For non-ASCII characters I fall back to a small HashMap. I'd test empty, null, single character, duplicates and different-length inputs."
 
 ### Q4 [fresher] Count the frequency of each character in a string
+objective: coding
+roles: backend
 tags: string, hashmap, linkedhashmap, frequency-count, streams, coding, basics
 
 **Start here: the concepts**
@@ -466,6 +474,8 @@ Common mistakes:
 "First I would clarify: is it case-sensitive, do spaces count, and what should null return? I assume every character counts and null gives an empty map. The brute-force idea is to scan the whole string for each character, which is O(n squared). The better way is one pass with a `LinkedHashMap` from character to count, using `merge(ch, 1, Integer::sum)`. Each update is O(1) on average, so total time is O(n), and space is O(k) for k distinct characters. I choose `LinkedHashMap` so the output keeps first-appearance order. If the input is known to be ASCII, an `int[128]` is faster with constant space, and a stream with `groupingBy` and `counting` is a readable alternative. I would test with empty, null, one character, repeated characters, spaces and mixed case."
 
 ### Q5 [mid] Find the first non-repeating character in a string
+objective: coding
+roles: backend
 tags: string, hash-map, frequency-count, linkedhashmap, big-o, coding, basics
 
 **Start here: the concepts**
@@ -584,6 +594,8 @@ Common mistakes:
 "First I'd confirm the details: is it case-sensitive, what to return for empty or null input, and whether I return the index or the character. I'd assume the index, with -1 when there is none. The brute force checks each character against every other one, which is O(n^2) time and O(1) space. That is too slow for large inputs, so I'd count first. Pass 1 builds a `HashMap` of character -> count using `merge`. Pass 2 walks the original string left to right and returns the first index whose count is 1. Walking the string, not the map, is what guarantees the first one, because a `HashMap` has no order. That's O(n) time, and space bounded by the number of distinct characters, so effectively O(1) for ASCII. I'd cover null, empty, all-duplicates, single character and a large input. If asked, I'd mention an `int[256]` for speed with ASCII and code points for full Unicode."
 
 ### Q6 [mid] Longest substring without repeating characters
+objective: coding
+roles: backend
 tags: sliding-window, hashmap, two-pointers, strings, java, coding, basics
 
 **Start here: the concepts**
@@ -728,6 +740,8 @@ Common mistakes:
 "First I would clarify the input: whether it is ASCII or Unicode, what to return for null or empty, and that I return the length. The brute force tries every start index and extends until a duplicate appears, which is O(n^2). To improve it I keep a sliding window with two pointers, `left` and `right`, where all characters in the window are unique. I store each character's last-seen index in a hash map. When `s[right]` was last seen at an index at or after `left`, I jump `left` to that index plus one. The 'at or after `left`' check ignores stale entries, as in 'abba'. After each step I update the maximum with `right - left + 1`. Each pointer only moves forward, so time is O(n). Space is O(min(n, k)), where k is the alphabet size, which is constant for ASCII. I would then test with 'abcabcbb', 'abba', empty, null and a single character."
 
 ### Q7 [mid] Valid parentheses
+objective: coding
+roles: backend
 tags: stack, string, deque, lifo, parsing, o(n), coding, basics
 
 **Start here: the concepts**
@@ -848,6 +862,8 @@ class Solution {
 "First I'd confirm the input is only the six bracket characters, that an empty string is valid, and how to treat null. The brute force is to keep deleting adjacent matching pairs until nothing changes. That is correct but O(n^2). The better way is a stack, because brackets nest and the most recent opener must be closed first. I scan once: for each opener I push the closer I expect, and for each closer I check the stack is not empty and the top equals it, otherwise I return false. At the end the stack must be empty, or there were unclosed openers. Time is O(n), since each character is pushed and popped at most once, and space is O(n) in the worst case. I use a `char[]` as the stack to avoid boxing and an odd-length shortcut to exit early, and I'd test empty, a single character, wrong order like `([)]`, and leftover openers like `((`."
 
 ### Q8 [fresher] Two sum: find two indices whose values add up to a target
+objective: coding
+roles: backend
 tags: two-sum, hashmap, arrays, complement, time-complexity, space-tradeoff, coding, basics
 
 **Start here: the concepts**
@@ -984,6 +1000,8 @@ class Solution {
 First I would clarify: do I return indices, can numbers repeat, and what if there is no answer? The brute force checks every pair with two nested loops, which is O(n^2) time and O(1) space. That is too slow for 100,000 items. The better way is a HashMap from number to index. For each number I compute the complement, which is target minus the number, and look it up in the map. If it is there, I return its stored index and the current index. If not, I store the current number and continue. I check before inserting so I never reuse the same element. This is one pass, so time is O(n) and space is O(n), trading memory for speed. I would also handle null or short arrays, duplicates such as `[3,3]`, and use `long` for the subtraction to avoid overflow.
 
 ### Q9 [fresher] Find the missing number in an array of 1 to n
+objective: coding
+roles: backend
 tags: arrays, math, xor, sum-formula, overflow, o-n-time, coding, basics
 
 **Start here: the concepts**
@@ -1112,6 +1130,8 @@ Common mistakes:
 "First I would confirm the input: n-1 distinct numbers from 1 to n, unsorted, one missing. I would also ask how to handle null. The brute force checks each number from 1 to n against the whole array, which is O(n^2). The better idea is that 1 to n always adds up to n*(n+1)/2. So I subtract the array's sum from that, and the difference is the missing number. In Java I would compute this in `long`, because `n*(n+1)` overflows `int` once n passes about 46,000. An alternative is XOR of 1..n with every array value, where pairs cancel and the missing number is left, with no overflow risk. Both are one pass, so O(n) time and O(1) space. I would test the missing-first, missing-last, empty, single-element and large-n cases."
 
 ### Q10 [mid] Maximum subarray sum (Kadane's algorithm)
+objective: coding
+roles: backend
 tags: array, subarray, kadane, dynamic-programming, single-pass, coding, basics
 
 **Start here: the concepts**
@@ -1237,6 +1257,8 @@ Common mistakes:
 "First I'd confirm the subarray must be contiguous and non-empty, and ask what to do for empty input. I'd say the brute force is trying every start and end with a running sum, which is O(n^2) time and O(1) space. The better idea is Kadane's algorithm. Going left to right, at each element I either extend the best subarray ending at the previous element or start fresh at this one, whichever is larger, and I keep a global maximum. If the running sum is negative, carrying it forward can only hurt, so I drop it. I initialise with the first element rather than 0, so all-negative arrays return the largest single element. I'd use a `long` accumulator to avoid int overflow. The result is O(n) time and O(1) space. I'd test it on the classic example, all negatives, a single element and empty input, and compare it against brute force on random arrays."
 
 ### Q11 [fresher] Move all zeroes to the end of an array, keeping order
+objective: coding
+roles: backend
 tags: arrays, two-pointers, in-place, stable-order, complexity, coding, basics
 
 **Start here: the concepts**
@@ -1359,6 +1381,8 @@ Common mistakes:
 "First I'd confirm the array is `int[]`, the work must be in place, the order of non-zeros must be kept, and null or empty input should be handled safely. The brute force shifts all later elements left every time I see a zero, which is O(n^2), or copies into a new array, which costs O(n) extra space. A better way is two pointers. `read` scans the array once, and `write` marks the next slot for a non-zero value. Each time `read` finds a non-zero, I swap it into `write` and move `write` forward. This keeps everything before `write` non-zero and in original order, so the result is stable. It runs in O(n) time with O(1) extra space, and I skip the swap when both pointers are on the same index. I'd test with empty, null, all zeros, no zeros, and negatives with duplicates."
 
 ### Q12 [fresher] Merge two sorted arrays into one sorted array
+objective: coding
+roles: backend
 tags: arrays, two-pointers, merge, sorting, in-place, complexity, coding, basics
 
 **Start here: the concepts**
@@ -1490,6 +1514,8 @@ class Solution {
 "First I would confirm both arrays are sorted ascending, that duplicates are kept, and that null or empty inputs should still work. The simple solution is to concatenate the arrays and sort, which costs O((m+n) log(m+n)). But the inputs are already sorted, so I use two pointers, one on each array. I compare the two current elements, copy the smaller into the output, and advance that pointer. When one array runs out I copy the rest of the other. Each element is copied once, so time is O(m+n) and space is O(m+n) for the output. If the first array has spare room at the end, I can merge in place by filling from the back with the larger value each time. That keeps the time at O(m+n) and the extra space at O(1)."
 
 ### Q13 [fresher] Binary search on a sorted array
+objective: coding
+roles: backend
 tags: binary-search, arrays, sorting, two-pointers, overflow, first-last-occurrence, coding, basics
 
 **Start here: the concepts**
@@ -1611,6 +1637,8 @@ class Solution {
 "First I'd confirm the array is sorted ascending and ask about duplicates and null or empty input. The brute force is a linear scan, which is O(n). Since the data is sorted, I can do better. I keep two indexes, `lo` and `hi`, and look at the middle element. If it's smaller than the target I discard the left half, and if it's bigger I discard the right half, so each step halves the search space. That gives O(log n) time and O(1) space, because it is iterative. I compute the middle as `lo + (hi - lo) / 2` to avoid integer overflow. For the first or last occurrence, when I find the target I record the index and keep searching left or right instead of returning. I'd test it with empty, single-element, missing, duplicate and large inputs."
 
 ### Q14 [mid] Rotate an array by k positions
+objective: coding
+roles: backend
 tags: arrays, in-place, reversal, modulo, two-pointers, coding, basics
 
 **Start here: the concepts**
@@ -1741,6 +1769,8 @@ Common mistakes:
 "First I'd confirm it's a right rotation, in place, and that k can be larger than n or negative, and that the array can be null or empty. The naive approach shifts by one k times, which is O(n times k), so I'd skip it. Rotating by n changes nothing, so I reduce k to `((k % n) + n) % n`. Then I reverse the whole array, reverse the first `shift` elements, and reverse the remaining ones. The whole-array reverse moves the last `shift` elements to the front but backwards, and the two smaller reverses put each block back in order. Each element moves at most twice, so it's O(n) time and O(1) extra space. I'd test it with k=0, k=n, k>n, a negative k, a single element, an empty array and null."
 
 ### Q15 [fresher] Remove duplicates from a sorted array in place
+objective: coding
+roles: backend
 tags: arrays, two-pointers, in-place, sorted-array, coding, basics
 
 **Start here: the concepts**
@@ -1859,6 +1889,8 @@ class Solution {
 "First I'd confirm the array is sorted, that I should return the count of unique values, and that anything after that count is ignored. The naive way is to shift elements left on every duplicate, which is O(n^2), or to copy into a set, which uses O(n) extra memory. Because the array is sorted, duplicates are always neighbours, so I use two pointers. `write` points to the next free slot and starts at 1, and `read` scans from index 1. When `nums[read]` differs from `nums[write - 1]`, I copy it to `nums[write]` and advance `write`. At the end `write` is the new length. It makes one pass, so time is O(n), and it uses only two integers, so space is O(1). I'd handle null and empty by returning 0, and I'd test single-element, all-equal and no-duplicate arrays."
 
 ### Q16 [fresher] Find the second highest number in an array without sorting
+objective: coding
+roles: backend
 tags: arrays, single-pass, duplicates, edge-cases, coding, basics
 
 **Start here: the concepts**
@@ -1961,6 +1993,8 @@ Common mistakes:
 "First I'd confirm what happens with duplicates and with arrays that have fewer than two distinct values. I'd assume the second highest *distinct* value and return an `OptionalInt`. The easy solution is to sort and pick the next different value, which is O(n log n). Instead I walk the array once and keep two variables, `first` and `second`. If an element is bigger than `first`, the old `first` becomes `second`. If it is smaller than `first` but bigger than `second`, it becomes `second`. If it equals `first`, I skip it, which handles duplicates. I start both as `long` minimum values so that `Integer.MIN_VALUE` in the input still works. This is O(n) time and O(1) space, and I'd test null, empty, single element, all equal and negative numbers."
 
 ### Q17 [mid] Find duplicate elements in an array
+objective: coding
+roles: backend
 tags: arrays, hashset, hashing, sorting, floyd-cycle, duplicates, coding, basics
 
 **Start here: the concepts**
@@ -2090,6 +2124,8 @@ Common mistakes:
 First I would clarify: should each duplicate be returned once, can the input be null or empty, and may I modify the array? The brute-force idea is two nested loops, which costs O(n^2) time and O(1) space. A better approach is to scan once with a `HashSet`: if `add` returns false, I have seen the value before, so I put it into a `LinkedHashSet` for the result. This is O(n) time and O(n) space, and it keeps first-seen order. I would test null, empty, no duplicates, all duplicates and a large array.
 
 ### Q18 [mid] Java 8 streams: group employees by department and find the highest paid in each
+objective: coding
+roles: backend
 tags: java8, streams, collectors, groupingby, maxby, hashmap, coding, basics
 
 **Start here: the concepts**
@@ -2227,6 +2263,8 @@ Common mistakes:
 "First I would confirm the input is a list of employees with a department and salary, and ask about ties and nulls. The brute force is to loop over each department and scan the whole list, which is O(n times d). The better idea is a single pass: `Collectors.groupingBy` on department, with `maxBy` on salary as the downstream collector. That keeps one running best per department in a hash map. Because `maxBy` returns an `Optional`, I wrap it in `collectingAndThen` with `Optional::get`, which is safe since no group is ever empty. I would filter out null employees and null departments first and use `Comparator.comparingLong` to avoid overflow. Time is O(n) and extra space is O(d), where d is the number of departments."
 
 ### Q19 [mid] Java 8 streams: find the second highest salary
+objective: coding
+roles: backend
 tags: java8, streams, optional, distinct, sorting, single-pass, coding, basics
 
 **Start here: the concepts**
@@ -2370,6 +2408,8 @@ Common mistakes:
 "First I would clarify whether duplicates count once and what to return when there is no second value. I would assume distinct values and return an `Optional`. My stream solution maps employees to salaries, calls `distinct()`, sorts in reverse order, does `skip(1)` and `findFirst()`. That gives `Optional.empty()` for empty, single-element and all-equal input, and I guard against a null list. It runs in O(n log n) time and O(n) space because of the sort. If the interviewer wants better, I do one pass with two boxed variables, `first` and `second`. Equal values are ignored, so duplicates are handled. That is O(n) time and O(1) space. For a typical report on tens of thousands of rows I would keep the stream version for readability, and for a huge dataset I would push the ranking into the database."
 
 ### Q20 [mid] Java 8 streams: why does Collectors.toMap throw on duplicate keys and how do you handle it
+objective: debugging
+roles: backend
 tags: java8, streams, collectors, hashmap, tomap, coding, basics
 
 **Start here: the concepts**
@@ -2504,6 +2544,8 @@ Common mistakes:
 `Collectors.toMap` with two arguments throws `IllegalStateException` on a duplicate key, because overwriting silently would hide data loss. To handle it, I first ask what the business rule is: keep first, keep last, sum, or keep everything. For the first three I use the four-argument overload, `toMap(key, value, mergeFunction, LinkedHashMap::new)`. The merge function, such as `(a, b) -> a`, decides which value survives, and `LinkedHashMap::new` keeps encounter order. To keep everything, I use `groupingBy` instead. I also watch for null values, because `toMap` throws a `NullPointerException` on them.
 
 ### Q21 [mid] Java 8 streams: word frequency count and top 3 words
+objective: coding
+roles: backend
 tags: java8, streams, groupingby, hashmap, sorting, word-frequency, coding, basics
 
 **Start here: the concepts**
@@ -2633,6 +2675,8 @@ class Solution {
 "First I'd confirm the rules: is it case-insensitive, what separates words, how to break ties, and what to return if there are fewer than 3 words. The naive way is to rescan the text for every word, which is O(n squared). Instead I count in one pass with a hash map, using `groupingBy(identity(), counting())`, which is O(n) because each lookup and update is about constant time. Then I sort only the distinct entries by count descending and by word ascending for ties, and take the first 3 with `limit`. That gives O(n + d log d) time, where d is the number of distinct words, and O(d) space. I would lowercase with `Locale.ROOT`, split on `\W+` or whatever rule we agreed, and drop empty tokens. I would test empty text, ties and fewer than 3 distinct words."
 
 ### Q22 [mid] Reverse a linked list iteratively and recursively
+objective: coding
+roles: backend
 tags: linked-list, reverse, pointers, recursion, iteration, in-place, coding, basics
 
 **Start here: the concepts**
@@ -2779,6 +2823,8 @@ Common mistakes:
 "First I'd confirm the list is singly linked, that I can change it in place, and that it may be empty. The brute force copies values into a stack or list and writes them back reversed. That is O(n) time but O(n) extra space. The better way is to flip the links in one pass with three pointers: `prev`, `curr` and `next`. For each node I save `next`, point `curr.next` at `prev`, then advance both pointers. When `curr` is null, `prev` is the new head. That is O(n) time and O(1) space. The recursive version reverses the rest of the list first, then sets `head.next.next = head` and `head.next = null`. It is also O(n) time, but O(n) stack space, so a very long list could throw `StackOverflowError`. I'd use the iterative version in production, and I'd test null, one node, two nodes and duplicates."
 
 ### Q23 [mid] Detect a cycle in a linked list and find its start
+objective: coding
+roles: backend
 tags: linked-list, two-pointers, floyd-cycle, hashset, coding, basics
 
 **Start here: the concepts**
@@ -2917,6 +2963,8 @@ class Solution {
 "First I'd confirm the input is a singly linked list head, that I return the start node or null, and that I compare nodes by reference. The brute force is a HashSet of visited nodes: the first repeat is the cycle start. That is O(n) time but O(n) space. To get O(1) space I use Floyd's tortoise and hare: slow moves 1 and fast moves 2. If fast reaches null there is no cycle. Otherwise they meet inside the cycle, because the gap closes by 1 each step. Then I put one pointer at head and keep one at the meeting point, and move both one step at a time. They meet at the cycle start, because the distance from head to the start equals the distance from the meeting point to the start, plus some whole number of laps around the cycle. That is O(n) time and O(1) space. I would test an empty list, a single node with and without a self-loop, no cycle, and a cycle back to the head."
 
 ### Q24 [mid] Find the middle element of a linked list in one pass
+objective: coding
+roles: backend
 tags: linked-list, two-pointers, fast-slow-pointers, singly-linked-list, java, coding, basics
 
 **Start here: the concepts**
@@ -3051,6 +3099,8 @@ class Solution {
 "First I would confirm it is a singly linked list with no size field, that I return the node and not the value, and that for even length I return the second middle. A null head returns null. The simple way is to count the nodes and then walk n/2 steps. That is O(n) time and O(1) space, but it takes two passes. The better way is slow and fast pointers. Both start at the head, slow moves one step and fast moves two, and I loop while fast and fast.next are not null. When fast reaches the end, slow has covered half the distance, so it sits on the middle. For even length it lands on the second middle. That is O(n) time and O(1) space, with a single traversal. I would test odd, even, one node, two nodes, null and a million-node list."
 
 ### Q25 [senior] Validate a binary search tree
+objective: coding
+roles: backend
 tags: binary-search-tree, recursion, tree-traversal, inorder, bounds, validation, coding, basics
 
 **Start here: the concepts**
@@ -3181,6 +3231,8 @@ class Solution {
 "First I would confirm the definition: left subtree strictly smaller, right subtree strictly larger, duplicates invalid, and an empty tree valid. Checking each node only against its children misses violations deeper down, so I pass an allowed range down the tree. Each node must be strictly between `lo` and `hi`. Going left sets `hi` to the node's value, and going right sets `lo`. I use `long` bounds so nodes holding `Integer.MIN_VALUE` or `MAX_VALUE` still work. Every node is visited once, so time is O(n) and space is O(h). On very deep trees I use an iterative in-order walk and check that values strictly increase, which avoids a stack overflow. I would test an empty tree, a single node, duplicates, a deep violation and the integer extremes."
 
 ### Q26 [senior] Level-order (breadth-first) traversal of a binary tree
+objective: coding
+roles: backend
 tags: binary-tree, bfs, queue, level-order, traversal, java-collections, coding, basics
 
 **Start here: the concepts**
@@ -3320,6 +3372,8 @@ class Solution {
 "First I'd confirm that a null root returns an empty list and that the output is a list of lists, one per level. The brute force finds the height and runs a separate traversal for each depth, which is O(n^2) on a skewed tree. Instead I use a queue, because BFS naturally visits nodes level by level. At the start of each round I record the queue size, which is exactly the number of nodes in that level. I pop that many nodes, record their values, and push their non-null children for the next round. Each node is enqueued and dequeued once, so time is O(n). Space is O(w) for the queue, where w is the widest level, plus the output. I'd use `ArrayDeque` because it is faster than `LinkedList` and does not accept nulls, so I only add non-null children. Being iterative, it also avoids stack overflow on a very deep tree. I'd test a null root, a single node, a skewed tree and missing children."
 
 ### Q27 [senior] Implement an LRU cache
+objective: coding
+roles: backend
 tags: lru-cache, hashmap, doubly-linked-list, linkedhashmap, o1, coding, basics
 
 **Start here: the concepts**
@@ -3474,6 +3528,8 @@ class Solution {
 "An LRU cache needs two things fast: finding an entry by key, and finding or reordering the least recently used one. A list ordered by recency is O(n) per operation. So I combine a HashMap from key to node with a doubly linked list. The head side holds the most recent entry and the tail side the oldest, with sentinel nodes so there are no null edge cases. On `get` I look up the node, unlink it, and re-insert it after the head. On `put` I update and move an existing key, or evict the node before the tail and remove its key from the map when full, then insert the new node. Both operations are O(1) average time with O(capacity) space. In production I would usually use `LinkedHashMap` with access order, or Caffeine if I need thread safety and TTL, and I would monitor hit rate and evictions."
 
 ### Q28 [senior] Implement a thread-safe singleton
+objective: coding
+roles: backend
 tags: singleton, thread-safety, volatile, double-checked-locking, class-initialization, enum, coding, basics
 
 **Start here: the concepts**
@@ -3621,6 +3677,8 @@ Common mistakes:
 "First I clarify: lazy or eager, any serialization or reflection concerns, and whether DI could own this. The naive lazy version is racy because two threads can both see null, and a `synchronized` getter is correct but locks on every call. My default is the holder idiom: a private static nested class holds the instance, and the JVM's class-initialisation lock makes it lazy and thread-safe with no explicit locking. If I need constructor arguments I use double-checked locking: read a `volatile` field, lock only if it is null, re-check inside the lock, then create. `volatile` is essential because without it the reference can be published before the constructor finishes. If the interviewer cares about reflection or serialization attacks, I use an enum singleton. All of these are O(1) time and space per call, and I test them by releasing 64 threads from a latch and checking one distinct instance and one constructor run."
 
 ### Q29 [senior] Implement producer-consumer with BlockingQueue
+objective: coding
+roles: backend
 tags: blockingqueue, producer-consumer, concurrency, poison-pill, backpressure, executorservice, coding, basics
 
 **Start here: the concepts**
@@ -3743,6 +3801,8 @@ class Solution {
 "I'd first clarify that it's multiple producers and consumers, that I want backpressure, and that shutdown must drain everything. I'd use a bounded `ArrayBlockingQueue`: `put` blocks when full, `take` blocks when empty, so no `wait/notify` and memory stays bounded. For shutdown I use poison pills. I wait for every producer to finish, then enqueue one sentinel per consumer, so FIFO order guarantees all real items are consumed first. I compare the sentinel by identity. The pool must have at least producers plus consumers threads, and a `finally` with `shutdownNow()` prevents hangs if something fails. Time is O(n) overall and extra space is O(capacity). My test checks count and sum for several thread mixes, the empty case, invalid arguments, and uses `offer` with a timeout on a full queue to prove backpressure without relying on sleeps."
 
 ### Q30 [senior] Implement a simple rate limiter (token bucket)
+objective: coding
+roles: backend
 tags: rate-limiter, token-bucket, injectable-clock, concurrency, refill-math, coding, basics
 
 **Start here: the concepts**
@@ -3866,6 +3926,8 @@ class Solution {
 "I would first clarify whether bursts are allowed and whether it must be thread-safe. The brute force is a sliding log of timestamps, which costs memory proportional to the limit. Instead I keep two values, the token count and the last refill time. On each call I add `elapsed * rate` tokens, cap at capacity, and spend if enough remain. That is O(1) time and space, with no background thread. I inject a `LongSupplier` nanosecond clock so tests can advance time deterministically instead of sleeping. I use `nanoTime` for monotonic time, clamp negative elapsed to zero, and make `tryAcquire` synchronized so refill and spend are atomic. Edge cases I handle are permits larger than capacity, invalid arguments, and long idle periods. For scale-out I would move the state to Redis with a Lua script."
 
 ### Q31 [senior] Implement retry with exponential backoff
+objective: coding
+roles: backend
 tags: retry, exponential-backoff, resilience, jitter, dependency-injection, coding, basics
 
 **Start here: the concepts**

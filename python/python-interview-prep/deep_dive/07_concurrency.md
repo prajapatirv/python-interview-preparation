@@ -102,6 +102,8 @@ clearly that the default CPython build you'll deploy still has the GIL.
 ---
 
 ### Q2. Concurrency vs parallelism?
+objective: comparison
+roles: backend
 
 **Concurrency** is *dealing with* many tasks by interleaving them — structure. One cook switching
 between four dishes. **Parallelism** is *doing* many tasks literally simultaneously on multiple
@@ -116,6 +118,8 @@ Parallelism helps when tasks **compute**, because computation is genuinely split
 ---
 
 ### Q3. How do you choose between threading, multiprocessing and asyncio?
+objective: comparison
+roles: backend
 
 The decision tree that should come out automatically:
 
@@ -141,6 +145,8 @@ reservation and brutal context switching; 10,000 coroutines is a few tens of MB.
 ---
 
 ### Q4. Show `ThreadPoolExecutor` for concurrent HTTP calls.
+objective: coding
+roles: backend
 
 `concurrent.futures` gives a uniform API. `map` preserves input order and re-raises on iteration;
 `submit` + `as_completed` processes results **as they finish**, which is what you usually want.
@@ -182,6 +188,8 @@ print(f"{time.perf_counter() - start:.1f}s")    # ~1s, not 10s
 ---
 
 ### Q5. Show multiprocessing for CPU-bound work. Why the `__main__` guard?
+objective: coding
+roles: backend
 
 ```python
 from concurrent.futures import ProcessPoolExecutor
@@ -220,6 +228,8 @@ mp.set_start_method("spawn")            # explicit and portable; call once, at s
 ---
 
 ### Q6. What is a race condition? Show one and fix it.
+objective: debugging
+roles: backend
 
 A race condition is when the result depends on the **interleaving** of threads accessing shared
 mutable state.
@@ -287,6 +297,8 @@ Three fixes, in order of preference:
 ---
 
 ### Q7. Name the threading synchronisation primitives.
+objective: concept
+roles: backend
 
 | Primitive | What it does | When |
 |---|---|---|
@@ -327,6 +339,8 @@ thread reacts to shutdown immediately instead of after a full second.
 ---
 
 ### Q8. What is a deadlock and how do you avoid it?
+objective: concept
+roles: backend
 
 Two or more threads each hold a lock the other needs, and both wait forever.
 
@@ -373,6 +387,8 @@ two Python-specific cases (a re-acquired `Lock`, and two asyncio tasks).
 ---
 
 ### Q9. How does asyncio work? Explain event loop, coroutine, task.
+objective: concept
+roles: backend
 
 - A **coroutine** is what `async def` produces. Calling it runs nothing — it returns a coroutine
   object that must be awaited or scheduled. It can **suspend at `await`**.
@@ -424,6 +440,8 @@ new code; it makes orphaned tasks impossible.
 ---
 
 ### Q10. What happens if you call `time.sleep()` inside async code?
+objective: debugging
+roles: backend
 
 **It blocks the entire event loop thread**, so every other coroutine freezes — including health
 checks, other requests, and background heartbeats. In a FastAPI service, one such call in one
@@ -479,6 +497,8 @@ worst case is `async def` calling `requests.get()`. See
 ---
 
 ### Q11. How do you limit concurrency in asyncio?
+objective: coding
+roles: backend
 
 With `asyncio.Semaphore`. Launching 10,000 tasks against an API that tolerates 10 concurrent requests
 will get you rate-limited or will exhaust file descriptors.
@@ -524,6 +544,8 @@ loop.
 ---
 
 ### Q12. How do you share data between processes?
+objective: comparison
+roles: backend
 
 Processes don't share memory. The options, cheapest to most expensive:
 
@@ -561,6 +583,8 @@ too — you need `get_lock()`.
 ---
 
 ### Q13. How do you handle timeouts and cancellation in asyncio?
+objective: coding
+roles: backend
 
 Use `asyncio.timeout(seconds)` (3.11+) or `asyncio.wait_for`. On timeout, the inner task is
 **cancelled** by raising `CancelledError` at its current `await` point.
@@ -612,6 +636,8 @@ async def worker():
 ---
 
 ### Q14. What is the producer-consumer pattern? Implement it with `asyncio.Queue`.
+objective: coding
+roles: backend
 
 Producers put work on a queue, consumers take it off. This **decouples their rates** and — with
 `maxsize` — gives **backpressure**: when consumers fall behind, `put()` blocks and the producer
