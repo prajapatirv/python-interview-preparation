@@ -113,5 +113,7 @@ reuse the `basics` and `depth` features already built (they are stack-neutral).
 | J11 human review of drafts | **Open** - drafts are model output; read each topic file for wrong claims and fill `[placeholders]` in leadership answers with your own facts |
 | Python | **On hold** at your request |
 
+Review update (2026-12-07). All 425 foundation cards in the 14 topic files have populated concept, scenario, interviewer focus, answer, trade-off, follow-up and spoken-answer sections. Each technical card also has monitoring guidance, and each leadership card has a story prompt. The Java memory-model explanation now describes volatile publication, and the functional-interface examples appear inside the concept section. J11 still requires human factual sign-off and the candidate's own leadership evidence.
+
 Principle agreed: the detailed answer is the product and works offline; AI ("Go deeper (optional AI)") is an
 optional extra the learner pays for.

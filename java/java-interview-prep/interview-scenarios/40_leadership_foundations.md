@@ -4,7 +4,7 @@ title: Leadership, behavioural & your projects: from the basics (drafted)
 stack: java
 skill: leadership
 ---
-Concepts-first answers for questions whose crib-sheet answer was too short. Each starts with the concepts in plain words, then a real scenario, then the answer. Review before relying on them.
+The scenarios and first-person answers below are rehearsal examples. For your interview, choose an event you experienced, identify the decision you owned, and describe the outcome you observed. Replace bracketed prompts with your own facts. If you lack a measurement, use a verifiable observation such as a successful recovery drill.
 
 Levels: **fresher** (0-2 yrs) · **mid** (3-6) · **senior** (6-10) · **architect** (10+).
 

@@ -428,7 +428,7 @@ tags: java8, functional-interface, lambda, method-reference, predicate, streams,
 - **Effectively final:** a local variable that is never reassigned after it is first set. Lambdas may only capture local variables of this kind.
 - **Why it exists:** before Java 8, passing behaviour meant writing a whole anonymous class. Functional interfaces let streams, `Optional` and `CompletableFuture` accept behaviour as a short lambda.
 
-**The common ones (java.util.function and friends)**
+Common functional interfaces in `java.util.function` and related packages include the following.
 - `Function<T,R>`: takes T, returns R.
 - `Predicate<T>`: takes T, returns boolean.
 - `Consumer<T>`: takes T, returns nothing.
@@ -1650,8 +1650,8 @@ Whether you know that visibility and atomicity are separate problems, and that `
 **How I answer it**
 1. **Name the two problems.** Threads can see stale values (visibility), and compound operations can interleave (atomicity). I start here because every keyword is a fix for one or both.
 2. **`synchronized` fixes both.** Only one thread at a time holds the lock, so the block runs as one unit. When a thread releases the lock, its changes become visible to the next thread that acquires the same lock. The reason is that both threads must use the same lock object, otherwise there is no protection.
-3. **`volatile` fixes visibility and ordering for one variable.** A write goes straight to main memory and a read always sees the latest write. The compiler and CPU also may not reorder around it. It takes no lock, so threads never wait.
-4. **`volatile` gives no atomicity.** `count++` is read, add, write, so two threads can still interleave. Single reads and writes of a volatile variable are fine, but compound actions are not.
+3. **Use a volatile flag to publish earlier writes.** Suppose a producer fills a result and then sets a volatile `ready` flag. A consumer that reads that flag as true can see the result written before the flag was set. The guarantee comes from the happens-before relationship between threads. [Java Language Specification §17.4.5](https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5)
+4. **A volatile read and a volatile write are individually atomic.** A compound update such as `count++` reads, adds and writes. Two threads can read the same value and lose one increment.
 5. **Pick by use case.** For a simple flag one thread writes and others read, such as `running`, use `volatile`. For several related fields that must change together, use `synchronized`. For a simple counter, use `AtomicInteger`, or `LongAdder` when many threads update it heavily.
 ```java
 private final AtomicInteger processed = new AtomicInteger();
