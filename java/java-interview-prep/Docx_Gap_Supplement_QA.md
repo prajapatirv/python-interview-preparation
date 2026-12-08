@@ -63,10 +63,13 @@ Also listed in the docx's priority section but absent from the guide: **Timeout 
 
 ## Q97. Process vs thread?
 
+**Start here: the concepts**
 - **Process:** an independent program with its **own memory space** and OS resources. Crashing one does not
   crash another. Communication needs IPC (sockets, pipes).
 - **Thread:** a unit of execution **inside** a process. Threads **share the heap**, so they are cheap to create
   and talk to each other easily, but shared mutable state needs synchronization.
+
+**How I answer it**
 
 ```java
 // One JVM = one process. These two threads share `counter` (same heap).
@@ -83,6 +86,11 @@ beans are shared by all those threads, so they must be stateless or thread-safe.
 ---
 
 ## Q98. HashMap vs ConcurrentHashMap?
+
+**Start here: the concepts**
+HashMap needs external coordination when threads modify it concurrently. ConcurrentHashMap provides atomic key operations such as compute, which keeps a read-modify-write update together.
+
+**How I answer it**
 
 | | `HashMap` | `ConcurrentHashMap` |
 |---|---|---|
@@ -110,6 +118,11 @@ state. `Collections.synchronizedMap` locks the whole map on every call and scale
 ---
 
 ## Q99. synchronized vs ReentrantLock?
+
+**Start here: the concepts**
+Both mechanisms provide mutual exclusion. A synchronized block releases its monitor on exit, while ReentrantLock supports timed or interruptible acquisition and requires explicit release.
+
+**How I answer it**
 
 | | `synchronized` | `ReentrantLock` |
 |---|---|---|
@@ -167,6 +180,7 @@ public class ShopApplication {
 
 ## Q101. Explain the Spring bean lifecycle.
 
+**Start here: the concepts**
 Order for a singleton bean:
 
 1. Instantiate (constructor)
@@ -177,6 +191,8 @@ Order for a singleton bean:
 6. `BeanPostProcessor.postProcessAfter...` (**AOP proxies are created here**)
 7. Bean ready, in use
 8. **`@PreDestroy`** on context shutdown
+
+**How I answer it**
 
 ```java
 @Component
@@ -195,9 +211,12 @@ class PriceCache {
 
 ## Q102. PUT vs PATCH?
 
+**Start here: the concepts**
 - **PUT** = **replace** the whole resource. Idempotent. Missing fields are reset/cleared.
 - **PATCH** = **partial** update of only the fields sent. Idempotent only if the patch is (e.g. "set status =
   SHIPPED" yes, "add 1 to quantity" no).
+
+**How I answer it**
 
 ```http
 GET /users/7        ->  {"name":"Asha","city":"Pune","phone":"111"}
@@ -216,6 +235,7 @@ PATCH /users/7      {"city":"Mumbai"}
 
 ## Q103. Retry vs circuit breaker?
 
+**Start here: the concepts**
 They solve **different** problems and are used together.
 
 | | Retry | Circuit breaker |
@@ -224,6 +244,8 @@ They solve **different** problems and are used together.
 | Does | tries the same call again | **stops calling** for a while |
 | Protects | the caller's success rate | the dependency **and** the caller's threads |
 | Risk if alone | **retry storm** hammers a sick service | needs a sensible fallback |
+
+**How I answer it**
 
 States: **CLOSED** (normal) -> failures cross threshold -> **OPEN** (fail fast, no calls) -> after wait ->
 **HALF-OPEN** (let a few probes through) -> success => CLOSED, failure => OPEN.
@@ -246,10 +268,13 @@ Receipt pending(Order o, Throwable t) {       // fallback: degrade, do not crash
 
 ## Q104. Timeout and bulkhead - why do they matter?
 
+**Start here: the concepts**
 - **Timeout:** without one, a slow dependency holds your threads forever -> thread pool exhaustion -> your
   service looks "down" though only a dependency is slow. Set connect + read timeouts on every outbound call.
 - **Bulkhead:** give each dependency its **own small pool/semaphore** so one slow dependency cannot consume all
   threads (like ship compartments).
+
+**How I answer it**
 
 ```java
 // Payments may use at most 10 concurrent calls; the rest fail fast
@@ -264,8 +289,11 @@ Reports and **Orders stops working too**. With a 20-call bulkhead on Reports, 18
 
 ## Q105. What is a Kafka retry topic and how does it work?
 
+**Start here: the concepts**
 Retrying inside the consumer **blocks the partition** (head-of-line blocking) and risks `max.poll.interval.ms`
 timeouts. A retry topic moves the failed record **aside** so the main flow keeps moving.
+
+**How I answer it**
 
 ```
 orders  --fail-->  orders.retry.1 (wait 1 min)  --fail-->  orders.retry.2 (wait 10 min)
@@ -292,6 +320,7 @@ keep original headers (attempt count, original topic, error); alert on DLT depth
 
 ## Q106. What happens when a Kafka consumer dies?
 
+**Start here: the concepts**
 Timeline (consumer group `billing`, 3 consumers, 6 partitions, 2 each):
 
 1. Consumer C2 crashes (or is OOM-killed / loses network).
@@ -299,6 +328,8 @@ Timeline (consumer group `billing`, 3 consumers, 6 partitions, 2 each):
    calling `poll()` within `max.poll.interval.ms`, it is kicked out.
 3. Group coordinator triggers a **rebalance**; C2's partitions go to C1 and C3 (now 3 each).
 4. New owners resume from the **last committed offset** of each partition.
+
+**How I answer it**
 
 ```
 Before: C1[P0,P1]  C2[P2,P3]  C3[P4,P5]
@@ -313,8 +344,11 @@ the moved partitions pause. Fix a crash loop by finding the poison message, not 
 
 ## Q107. Traffic jumps from 100 TPS to 600 TPS. What do you do?
 
+**Start here: the concepts**
 **Step 1 - measure, do not guess:** find the bottleneck (CPU, DB connections, a slow downstream, thread pool,
 partition count). **Step 2 - do the math:**
+
+**How I answer it**
 
 ```
 Little's Law:  concurrency = TPS x latency
@@ -339,8 +373,11 @@ Each instance handles ~40 concurrently  ->  120 / 40 = 3 instances (+ headroom =
 
 ## Q108. Aggregate 3-5 downstream APIs and answer in under 10 seconds?
 
+**Start here: the concepts**
 Call them **in parallel**, give each its **own timeout**, and return a **partial result** if one is slow.
 Total time ~ the slowest call, not the sum.
+
+**How I answer it**
 
 ```java
 ExecutorService pool = Executors.newFixedThreadPool(10);   // bounded, not the common pool
@@ -368,7 +405,10 @@ or precompute/cache the aggregate.
 
 ## Q109. How do you achieve zero-downtime deployment?
 
+**Start here: the concepts**
 Goal: users never see errors while the new version replaces the old.
+
+**How I answer it**
 
 | Technique | How |
 |---|---|
@@ -400,8 +440,11 @@ schemas (add optional fields only).
 
 ## Q110. What is distributed tracing and how does it work?
 
+**Start here: the concepts**
 A request crosses many services; tracing **links all its logs and timings** with one **trace ID**; each
 service hop is a **span**.
+
+**How I answer it**
 
 ```
 Client -> Gateway -> Order -> Payment -> Kafka -> Notification
@@ -425,8 +468,11 @@ log.info("Charging order {}", orderId);
 
 ## Q111. Payment service is slow and Kafka lag is increasing. What do you do?
 
+**Start here: the concepts**
 **1. Confirm the symptom** - which consumer group/topic; is lag growing or just a spike; since when (what
 changed - deploy, traffic, dependency)?
+
+**How I answer it**
 
 **2. Find the bottleneck** - check Payment's p95/p99 latency, error rate, thread/connection pool, DB or
 downstream calls; check consumer `poll` time vs processing time.
@@ -458,8 +504,11 @@ Mention idempotency: retries and rebalances will re-deliver, so a payment must b
 
 ## Q112. What is an API Gateway and why use one?
 
+**Start here: the concepts**
 A single entry point in front of microservices. It handles **cross-cutting concerns** so each service does not
 re-implement them.
+
+**How I answer it**
 
 | Concern | Example |
 |---|---|
@@ -485,9 +534,12 @@ keep business logic **out** of it, and still secure the services behind it (do n
 
 ## Q113. Explain the CAP theorem.
 
+**Start here: the concepts**
 During a **network Partition**, a distributed store must choose between **Consistency** (every read sees
 the latest write) and **Availability** (every request gets a response). Partition tolerance is not optional in
 a real network, so the real choice is **CP vs AP**.
+
+**How I answer it**
 
 | Choice | Behaviour during a partition | Typical |
 |---|---|---|
@@ -507,8 +559,11 @@ conflict resolution).
 
 ## Q114. Why use `ExecutorService` instead of `new Thread()`, and how do you size it?
 
+**Start here: the concepts**
 `new Thread()` per task is unbounded (memory + context switching) and has no reuse, queueing or shutdown
 control. A **thread pool** reuses threads and gives back-pressure.
+
+**How I answer it**
 
 ```java
 ExecutorService pool = new ThreadPoolExecutor(
@@ -539,6 +594,7 @@ On Java 21, virtual threads (`Executors.newVirtualThreadPerTaskExecutor()`) suit
 
 ## Q115. Producer `acks=0 / 1 / all`?
 
+**Start here: the concepts**
 `acks` = how many brokers must confirm a write.
 
 | acks | Confirmed by | Risk | Use for |
@@ -546,6 +602,8 @@ On Java 21, virtual threads (`Executors.newVirtualThreadPerTaskExecutor()`) suit
 | `0` | nobody | lost silently, even on a network blip | logs/metrics you can drop |
 | `1` | leader only | lost if leader dies before followers copy | speed over safety |
 | `all` | leader + all in-sync replicas | almost none (needs ISR to fail) | orders, payments |
+
+**How I answer it**
 
 ```properties
 acks=all
@@ -560,8 +618,11 @@ broker loss without losing an acknowledged message.
 
 ## Q116. A Kafka consumer is slow. What do you do?
 
+**Start here: the concepts**
 Slow consumer -> lag grows -> if one poll takes longer than `max.poll.interval.ms` the consumer is kicked out and
 the group rebalances (it gets worse).
+
+**How I answer it**
 
 1. **Measure where time goes:** your processing code (DB / HTTP call) vs poll vs commit vs rebalances.
 2. **Fix the slow part:** timeout + batch DB writes + cache; lower `max.poll.records` so a batch fits in the time budget.
@@ -576,6 +637,11 @@ void handle(Order o) { service.process(o); }           // keep it fast and idemp
 ---
 
 ## Q117. How do you tune Kafka performance?
+
+**Start here: the concepts**
+Batching amortizes network overhead across records. Waiting to fill a batch can improve throughput while increasing latency at low traffic.
+
+**How I answer it**
 
 | Where | Setting | Effect |
 |---|---|---|
@@ -593,10 +659,13 @@ tolerance.
 
 ## Q118. Exactly-once semantics - what is it really?
 
+**Start here: the concepts**
 - **Idempotent producer** (`enable.idempotence=true`): retries do not create duplicates.
 - **Transactions** (`transactional.id`): write to several topics + commit consumer offsets **atomically**;
   consumers use `isolation.level=read_committed`.
 - Works **inside Kafka** (read-process-write). It does **not** make an HTTP call or DB update exactly once.
+
+**How I answer it**
 
 ```java
 producer.beginTransaction();
@@ -611,8 +680,11 @@ producer.commitTransaction();
 
 ## Q119. Distributed transactions - why not 2PC?
 
+**Start here: the concepts**
 2PC (two-phase commit) = coordinator asks all to *prepare*, then *commit*. It holds locks, has a single point of
 failure, is as slow as the slowest participant, and Kafka / most NoSQL / REST do not support it.
+
+**How I answer it**
 
 Use instead: **Saga** (local transactions + compensations) + **outbox** (event published atomically) +
 **idempotent consumers**.

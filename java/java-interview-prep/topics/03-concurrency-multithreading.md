@@ -64,11 +64,13 @@ Per-thread storage (user context, MDC). In pooled threads values leak to the nex
 JVM locks don't cross processes. Use a DB constraint/optimistic lock (`@Version`), `SELECT ... FOR UPDATE`, an atomic Redis `SET NX PX` lease, or serialize by partition key in Kafka. Always combine with **idempotency keys** so a retry is harmless.
 
 ### Q17 [design] Design a rate limiter for an API (single node, then distributed).
+**Start here: the concepts**
 - Single node: token bucket (`tokens`, `refillRate`, `lastRefill`) guarded by a lock or `AtomicLong`; per-key map with eviction (Caffeine).
 - Distributed: Redis Lua script doing the token-bucket math atomically, or a gateway (Kong / Spring Cloud Gateway `RequestRateLimiter` / Resilience4j `RateLimiter`).
 - Decide: fail-open or fail-closed if Redis is down; return `429` + `Retry-After`; limit by API key, not IP only; export "rejected" metrics.
 
 ### Q18 [design] Design a bulk-processing job that calls a slow partner API 1 million times with a limit of 50 calls/second.
+**Start here: the concepts**
 Producer reads work in pages -> bounded queue -> N workers (virtual threads or a pool of 50) guarded by a rate limiter (token bucket) -> results written in batches -> failures to a retry/DLQ table with attempt count. Make each call idempotent, store a checkpoint so a restart resumes, add a circuit breaker, and track progress (processed / failed / ETA) as metrics.
 
 ### Q19 [intermediate] A service's CPU is at 100%. How do you find the busy thread?
@@ -78,6 +80,7 @@ Producer reads work in pages -> bounded queue -> N workers (virtual threads or a
 Two threads update different variables that sit on the same CPU cache line, so the cores keep invalidating each other. `LongAdder` spreads increments over several cells and sums them on read - far faster than `AtomicLong` under heavy contention, but `sum()` is not an atomic snapshot.
 
 ### Q21 [design] Design an in-process job scheduler with priorities, retries and graceful shutdown.
+**Start here: the concepts**
 - **Components:** `PriorityBlockingQueue` of tasks, a bounded `ThreadPoolExecutor`, a `ScheduledExecutorService` for delayed retries with exponential backoff and jitter, a status store.
 - **Rules:** cap attempts, make tasks idempotent, give each task a timeout (`Future.get(timeout)` / structured concurrency).
 - **Shutdown:** stop accepting, drain with `awaitTermination`, then `shutdownNow()` and persist unfinished work.

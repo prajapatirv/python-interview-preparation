@@ -22,6 +22,7 @@ PK: unique + not null, one per table. Unique: allows NULL (Oracle allows multipl
 A B-tree index keeps keys sorted so lookups are O(log n). Not used when: you wrap the column in a function (`WHERE TRUNC(date_col)=...` -> use a function-based index or a range), leading wildcard `LIKE '%abc'`, implicit type conversion, low selectivity on a big share of rows, or stale statistics. Composite index order matters: **leftmost prefix** rule.
 
 ### Q6 [intermediate] How do you read an execution plan? (Oracle)
+**Start here: the concepts**
 `EXPLAIN PLAN FOR ...; SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);` or `DBMS_XPLAN.DISPLAY_CURSOR` for the real plan with runtime stats. Look for full table scans on big tables, wrong join order/method (nested loops vs hash join), big difference between estimated and actual rows (stale stats), `TABLE ACCESS BY INDEX ROWID` repeated millions of times. Fix with indexes, stats (`DBMS_STATS`), rewriting the query, or hints as a last resort. PostgreSQL: `EXPLAIN (ANALYZE, BUFFERS)`.
 
 ### Q7 [intermediate] A query that was fast is now slow. What do you check?
@@ -81,4 +82,5 @@ Options: shared tables with `tenant_id` (cheapest, needs row-level security and 
 Read replica or standby for reports, summary/materialized tables refreshed incrementally, CDC to a warehouse, caching of dashboards, query timeouts and resource limits (Oracle Resource Manager), and scheduled heavy jobs off-peak.
 
 ### Q21 [design] Design the indexing and partitioning strategy for a table that grows by 100 million rows a month.
+**Start here: the concepts**
 Start from the query patterns: index the filters and sort columns (composite index, equality columns first), partition by date (range/interval partitioning) so old partitions are dropped or archived cheaply and queries prune. Keep indexes lean because each one slows writes. Plan retention, statistics gathering and partition-local vs global indexes. Failure modes: global index invalidated on partition drop, skewed partitions, plans that stop pruning because of a function on the partition key.

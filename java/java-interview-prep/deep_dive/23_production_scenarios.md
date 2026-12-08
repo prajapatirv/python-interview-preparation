@@ -52,11 +52,14 @@ The scoring pattern, in order:
 
 ### Q1. Core 10, max 50, unbounded queue. Traffic goes up 10x. How many threads run? **[run: 01]**
 
+**Start here: the concepts**
 **10.** `ThreadPoolExecutor` follows a fixed order: *fewer than core threads -> start a thread; otherwise
 offer to the queue; only if the queue **rejects** the offer, start a thread up to max; otherwise reject.*
 An unbounded `LinkedBlockingQueue` always accepts, so the pool never grows past core and `maximumPoolSize`
 is dead configuration. The extra load becomes queue depth, which is latency and heap, and eventually an
 `OutOfMemoryError` because nothing pushes back.
+
+**How I answer it**
 
 The runnable file submits 1,000 blocked tasks: 10 run, 990 wait. With `ArrayBlockingQueue(20)` and 100
 tasks you get 10 core + 20 queued + 40 extra = 70 accepted, **30 rejected**, and the pool reaches 50 only
@@ -72,11 +75,14 @@ cores. Use `ReentrantLock` there, or Java 24+ (JEP 491 removes the pinning).
 
 ### Q2. Two transfers, A->B and B->A, hang forever. How do you prove it from a thread dump? **[run: 01]**
 
+**Start here: the concepts**
 Take a dump (`jstack <pid>`, `jcmd <pid> Thread.print`, or `kill -3`). The JVM does the cycle detection for
 you and prints `Found one Java-level deadlock:` at the end, naming each thread, the monitor it is waiting
 for and the thread that owns it. Both threads show `BLOCKED` (monitors) or `WAITING` (`ReentrantLock`),
 at **0% CPU**, which also separates a deadlock from a livelock (spinning, high CPU) and from a slow
 dependency (threads in `RUNNABLE` inside socket read).
+
+**How I answer it**
 
 Cause: thread 1 locks A then waits for B, thread 2 locks B then waits for A. Fix: acquire locks in one
 global order, e.g. lower account id first. Alternatives: `tryLock(timeout)` with back-off, or a single
@@ -88,9 +94,12 @@ The runnable file creates the deadlock, finds it with `ThreadMXBean.findDeadlock
 
 ### Q3. A `@Transactional` method catches the exception and logs it. The half-finished writes still commit. Why? **[run: 03]**
 
+**Start here: the concepts**
 `@Transactional` is applied by a **proxy** around your bean. The proxy can only observe what the method
 throws or returns. If you catch the exception inside, the method returns normally, and the proxy commits
 everything written so far.
+
+**How I answer it**
 
 Fixes, in order of preference:
 
@@ -105,6 +114,7 @@ no transaction at all (the runnable file shows this too).
 
 ### Q4. A `@Transactional` method throws a checked exception. Does it roll back? **[run: 03]**
 
+**Start here: the concepts**
 **No.** By default Spring rolls back only on `RuntimeException` and `Error`; a checked exception commits
 (an EJB-era rule: a checked exception is a "business" outcome). Use
 `@Transactional(rollbackFor = Exception.class)` (or a specific type), or make the exception unchecked.
@@ -112,9 +122,12 @@ no transaction at all (the runnable file shows this too).
 
 ### Q5. You scale from 5 pods to 20 and Postgres starts refusing connections. Why? **[run: 04]**
 
+**Start here: the concepts**
 Every pod owns its own Hikari pool. HikariCP defaults to 10, so 20 pods x 10 = **200** against Postgres's
 default `max_connections = 100` (3 of which are reserved for superusers). 5 pods x 10 = 50 fit; 20 do not,
 and the error is `FATAL: sorry, too many clients already`.
+
+**How I answer it**
 
 Budget it as `(max_connections - reserved - admin/batch headroom) / max pods`, where *max pods* includes
 rolling-update surge and HPA ceiling, not today's count. Then either shrink pools (a DB can usefully run
@@ -124,11 +137,14 @@ and usually makes the database slower, not faster.
 
 ### Q6. You add partitions to a Kafka topic and per-customer ordering breaks. Why? **[run: 04]**
 
+**Start here: the concepts**
 The default partitioner for a keyed record is `murmur2(key) % numPartitions`. Change the partition count
 and most keys map to a **different** partition. A customer's older events are in partition 2, their new
 ones in partition 5, and Kafka guarantees order only **within** a partition, so two consumers process them
 in parallel with no ordering. The runnable file uses the real murmur2 and shows over half of 1,000 keys
 move going from 6 to 8 partitions.
+
+**How I answer it**
 
 Prevention: choose partition count for the future load up front (partitions cannot be reduced). If you
 must grow: create a new topic, stop producers, drain the old topic, then switch; or make consumers
@@ -137,6 +153,7 @@ sits idle, so partitions are your parallelism ceiling.
 
 ### Q7. Redis hits its memory limit and writes start failing. Which setting decides that? **[run: 04]**
 
+**Start here: the concepts**
 `maxmemory-policy`. The default is **`noeviction`**: once `maxmemory` is reached, writes fail with
 `OOM command not allowed when used memory > 'maxmemory'` while reads still work. `allkeys-lru` /
 `allkeys-lfu` evict across all keys (right for a pure cache); `volatile-lru` / `volatile-ttl` evict only
@@ -146,8 +163,11 @@ lock or a job is worse than a failed write. Also set TTLs on cache keys and watc
 
 ### Q8. A user logs out, but their JWT keeps working for 30 more minutes. Why, and what do you change? **[run: 03]**
 
+**Start here: the concepts**
 A JWT is self-contained and stateless: the server verifies signature and `exp` and nothing else. "Logout"
 only deletes it on the client, so a copy (a stolen token, a second tab) is valid until `exp`.
+
+**How I answer it**
 
 Options, with the trade-off for each: **short-lived access tokens** (5-15 min) plus a **refresh token**
 that the server *can* revoke (smaller window, extra refresh traffic); a **deny-list of the token's
@@ -156,10 +176,13 @@ or opaque tokens with introspection. Rotate refresh tokens and revoke the whole 
 
 ### Q9. Spring Boot takes 90 s to start and Kubernetes keeps restarting it. What's wrong? **[run: 03]**
 
+**Start here: the concepts**
 The **liveness probe** starts failing before the app is up, and after `failureThreshold` consecutive
 failures kubelet kills the container, so it restarts and gets killed again (`CrashLoopBackOff`). With
 `initialDelaySeconds: 30`, `periodSeconds: 10`, `failureThreshold: 3` the container is killed at
 **second 50**, well before the 90 s start.
+
+**How I answer it**
 
 Fix: add a **`startupProbe`** (for example period 5 s x failureThreshold 30 = 150 s budget); liveness and
 readiness are suspended until it succeeds. Use **readiness** to decide when the pod receives traffic and
@@ -168,6 +191,7 @@ migrations at boot, a blocking remote call in a `@PostConstruct`, or CPU limits 
 
 ### Q10. `CompletableFuture.supplyAsync()` with no executor. Which threads run your task? **[run: 01]**
 
+**Start here: the concepts**
 `ForkJoinPool.commonPool()`: daemon threads named `ForkJoinPool.commonPool-worker-N`, parallelism =
 cores - 1, **shared with parallel streams** and every other default async stage in the JVM. If that
 parallelism is 1 or less (a 1- or 2-core container) the JDK uses a new thread per task instead. Blocking
@@ -177,6 +201,7 @@ dedicated, named, bounded executor for blocking work.
 
 ### Q11. A shared static `SimpleDateFormat` starts returning wrong dates under load. Why? **[run: 02]**
 
+**Start here: the concepts**
 `SimpleDateFormat` keeps parse state (an internal `Calendar`) in the instance. Two threads calling
 `parse()` or `format()` overwrite each other's fields, giving wrong dates or random
 `NumberFormatException`/`ArrayIndexOutOfBoundsException`, and only under concurrency, so it passes in
@@ -185,6 +210,7 @@ tests. Fix: `java.time.format.DateTimeFormatter` (immutable, thread-safe, share 
 
 ### Q12. You switch to `Stream.toList()` and a later `list.add()` throws. Why? **[run: 02]**
 
+**Start here: the concepts**
 `Stream.toList()` (Java 16+) returns an **unmodifiable** list: `add`, `set` and `remove` throw
 `UnsupportedOperationException`. `Collectors.toList()` happens to return an `ArrayList`, but the spec makes
 no promise, so code relied on it by accident. Two other differences: `Stream.toList()` allows `null`
@@ -193,6 +219,7 @@ list say so: `collect(Collectors.toCollection(ArrayList::new))`.
 
 ### Q13. Two `Long` ids compare equal with `==` in tests and not in production. Why? **[run: 02]**
 
+**Start here: the concepts**
 `==` on boxed types compares **references**. `Long.valueOf` caches -128..127, so test ids 1, 2, 3 are
 the same cached object; production ids from a sequence are above 127 and are distinct objects. Same trap
 for `Integer`, `Short`, `Byte` and `Character`. Use `equals()` or `Objects.equals` (null-safe), or unbox to
@@ -200,6 +227,7 @@ for `Integer`, `Short`, `Byte` and `Character`. Use `equals()` or `Objects.equal
 
 ### Q14. After a Spring Boot upgrade, startup fails on a circular dependency that worked before. What changed?
 
+**Start here: the concepts**
 **Spring Boot 2.6** set `spring.main.allow-circular-references=false` by default. Before that the container
 silently resolved bean cycles with early references for setter/field injection; now it fails fast with
 `BeanCurrentlyInCreationException` and prints the cycle. The real fix is to break it: extract the shared
@@ -209,6 +237,7 @@ injection cannot form a cycle at all, which is one reason to prefer it.
 
 ### Q15. Your `@Value` field is null inside the constructor. Why? **[run: 03]**
 
+**Start here: the concepts**
 The container instantiates the bean first (constructor runs) and **then** populates annotated fields, so
 during construction the field is still `null`. Take the value as a constructor parameter:
 `MyService(@Value("${x}") String x)`. Alternatives: `@PostConstruct` or `InitializingBean`, which run after
@@ -216,6 +245,7 @@ injection. This is also why constructor injection makes the class testable witho
 
 ### Q16. `list.remove()` inside a for-each loop throws `ConcurrentModificationException` on one thread. How? **[run: 02]**
 
+**Start here: the concepts**
 for-each compiles to an `Iterator`. `ArrayList.remove` bumps `modCount`; the iterator's next `next()`
 compares it with the `expectedModCount` it captured and throws. No second thread is involved; the name is
 misleading. The famous exception: removing the **second-to-last** element does *not* throw, because
@@ -225,6 +255,7 @@ expensive for writes).
 
 ### Q17. In try-with-resources, the body throws and `close()` throws too. Which exception do you get? **[run: 02]**
 
+**Start here: the concepts**
 The **body's** exception. The `close()` exception is added to it with `addSuppressed`, and you read it
 through `getSuppressed()`. Old `try/finally` did the opposite: the exception thrown in `finally` replaced
 the original and the root cause was lost. Resources close in **reverse** order of declaration; when there is
@@ -232,6 +263,7 @@ no body exception, the first `close()` failure is thrown and later ones are supp
 
 ### Q18. `saveAll()` on 10,000 entities sends 10,000 separate INSERTs. Why? **[run: 03]**
 
+**Start here: the concepts**
 Two independent reasons. (1) Hibernate sends no JDBC batches until
 `hibernate.jdbc.batch_size` is set. (2) With `GenerationType.IDENTITY` the database assigns the id, so
 Hibernate must execute each INSERT immediately to learn the id, which **disables insert batching
@@ -244,6 +276,7 @@ persistence context does not hold every entity. For truly bulk loads use `JdbcTe
 
 ### Q19. You turn off open-in-view and get `LazyInitializationException`. Why, and what's the fix? **[run: 03]**
 
+**Start here: the concepts**
 With open-in-view the Hibernate session stays open for the whole HTTP request, so lazy associations
 loaded in the controller or in JSON serialization still work (while holding a DB connection through view
 rendering and hiding N+1 queries). Turn it off and the session closes when the `@Transactional` service
@@ -253,11 +286,14 @@ Do not "fix" it with `FetchType.EAGER` (it makes every query pay) or by putting 
 
 ### Q20. One Redis Cluster node sits at 100% CPU while the others are idle. What's going on? **[run: 04]**
 
+**Start here: the concepts**
 The key space is split into 16,384 slots, `slot = CRC16(key) % 16384`, and each slot belongs to exactly one
 master. So skew has two usual causes: (1) a **hot key**: every request for it goes to the one node that
 owns its slot, however many nodes you add; (2) **hash tags**: keys with `{tenant}` hash only the tag, so a
 big tenant's keys all land in one slot. Also check for one huge value or an O(N) command
 (`HGETALL`, `KEYS`, `SMEMBERS` on a large set).
+
+**How I answer it**
 
 Prove it: `redis-cli --hotkeys` (needs an LFU policy), `--bigkeys`, `INFO commandstats`, `MONITOR` briefly.
 Fix: an in-process cache (Caffeine) in front of the hot key, split it into N sub-keys (`feed:global#0..15`)

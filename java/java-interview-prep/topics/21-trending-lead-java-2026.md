@@ -29,6 +29,7 @@ Instrument with Micrometer/OTel, propagate `traceparent` through HTTP and Kafka 
 Know ordering and when each backfires (retry storms, retries on non-idempotent calls), deadline propagation, fallback design, chaos testing, and capacity limits. Know both Resilience4j and the new Spring Framework 7 core resilience annotations and when to use which.
 
 ### Q8 [advanced] GenAI in Java backends: what should a Lead say?
+**Start here: the concepts**
 Use **Spring AI** or LangChain4j for model calls, prompt templates, structured output, RAG (embeddings + vector store such as pgvector/OpenSearch), tool calling, and MCP integration. Design concerns: latency and cost, caching, streaming responses, evaluation and guardrails, PII redaction, rate limits and fallbacks, observability of prompts/tokens, and keeping the model behind a port/adapter. Your Bedrock (Claude) and agentic-workflow experience is a strong story.
 
 ### Q9 [advanced] How is AI-assisted development changing engineering practice?
@@ -62,6 +63,7 @@ AppCDS/AOT cache (Leyden), Spring AOT + native image for short-lived workloads, 
 Testcontainers for all external dependencies, contract tests, mutation testing, property-based testing (jqwik), ArchUnit, performance tests in CI, and AI-assisted test generation reviewed by humans. Boot 4 introduces `RestTestClient`.
 
 ### Q19 [design] A common 2026 design question: "Design an AI-assisted support/ops assistant for an enterprise platform."
+**Start here: the concepts**
 Gateway service in Spring Boot calling an LLM (Bedrock/Azure OpenAI) via a port; retrieval from runbooks/tickets (vector store + keyword search); tool calling to read-only ops APIs; guardrails (PII masking, allow-listed tools, human approval for actions); caching and rate limits; async processing for long tasks; audit log of prompts/responses; evaluation sets and feedback loop; metrics for latency, cost per request, answer quality.
 
 ### Q20 [design] "Design a high-throughput event pipeline with exactly-once-like behaviour and replay."
@@ -71,4 +73,5 @@ Kafka topics keyed by entity, producers with idempotence, outbox from the source
 Prepare 6 stories (incident, conflict, mentoring, migration, failure, improvement); two system designs you can draw (file ingestion pipeline, order saga); a 2-minute explanation of each project on your resume; honest "gap" answers for NoSQL, Azure, OpenShift, Splunk/Grafana/Prometheus, each paired with your nearest equivalent; and 5 questions to ask them.
 
 ### Q22 [design] Design the guard rails for using AI coding assistants across a 30-engineer team.
+**Start here: the concepts**
 Define what data may leave the company (no secrets, customer data or proprietary code unless an approved enterprise tool), require human review and the same test and quality gates for generated code, track licensing and provenance concerns, and measure outcomes (cycle time, defect rate), not usage. Add training on prompt hygiene and verification. Trade-off: speed gains versus subtle defects and skill atrophy - keep code review and design ownership human. Failure mode: unreviewed generated code merged because the tests it wrote also pass.

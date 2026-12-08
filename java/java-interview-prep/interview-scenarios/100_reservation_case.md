@@ -9,6 +9,9 @@ roles: architect, backend
 objective: design
 tags: transactions, idempotency, scalability, REST
 
+**Start here: the concepts**
+Route authenticated POST /holds requests to an inventory service. Store holds(id, tenant, request_key, seat, expires_at, state) with a unique tenant/request key. Store one inventory row per seat with its current hold ID. In one transaction lock the seat, check the previous hold against database time, assign the seat and insert the hold. Resolve retried keys to the original result and reject a different payload under the same key. GET /holds/{id} checks tenant access. Confirmation checks the hold ID and expiry under the same lock and emits a payment event through a transactional outbox. A late capture enters reconciliation.
+
 **The live scenario**
 
 Two sales channels sell from one inventory. A hold lasts five minutes. Clients need a definite booking status even if the first response is lost.

@@ -13,6 +13,11 @@ Levels: **fresher** (0–2 yrs) · **mid** (3–6) · **senior** (6–10) · **a
 ### Q1 [mid] How do you tune a Kafka producer for high throughput?
 tags: producer, batch.size, linger.ms, compression, throughput, tuning
 
+**Start here: the concepts**
+**Batching is everything.** The producer groups records per partition into batches; bigger batches mean fewer requests, better compression and less broker CPU.
+   - `batch.size` (default 16 KB): raise to 64–256 KB for high volume.
+   - `linger.ms`: how long to wait for a batch to fill. Default 0 before Kafka 4.0 and 5 ms from 4.0; 5–20 ms is typical for throughput.
+
 **The live scenario**
 A clickstream producer sent 40k small events/s (about 500 bytes each). Producer CPU was high, broker request rate was enormous, and throughput plateaued well below target.
 
@@ -53,6 +58,12 @@ compression.type=lz4
 ### Q2 [mid] How do acks, idempotence and min.insync.replicas trade durability against latency?
 tags: acks, idempotence, min.insync.replicas, durability, latency
 
+**Start here: the concepts**
+acks:
+   - `acks=0`: fire and forget — fastest, can lose anything;
+   - `acks=1`: the leader wrote it — loses data if the leader dies before followers copy;
+   - `acks=all`: all in-sync replicas have it — the default since Kafka 3.0, together with `enable.idempotence=true`.
+
 **The live scenario**
 A team set `acks=1` "for performance" on a payments topic. A broker crashed right after acknowledging; the follower hadn't copied the data yet, and 1,200 payment events were lost.
 
@@ -80,6 +91,9 @@ acks=all with idempotence is the default since Kafka 3.0 and should stay for any
 
 ### Q3 [senior] How do you tune Kafka consumers for high throughput?
 tags: consumer, fetch.min.bytes, max.poll.records, batch-listener, concurrency, spring-kafka
+
+**Start here: the concepts**
+**Find the limit:** is it fetching (network, broker) or processing (our code, the database)? Almost always processing. Measure time per record versus time per poll.
 
 **The live scenario**
 An audit consumer writing to a database processed 3k msg/s while producers sent 12k msg/s. Lag grew all day and drained only overnight.
@@ -120,6 +134,9 @@ spring.kafka.listener.concurrency=4
 ### Q4 [senior] How many partitions does a high-traffic topic need?
 tags: partitions, capacity, scaling, partition-count, throughput
 
+**Start here: the concepts**
+**Consumer side usually decides:** partitions ≥ target throughput ÷ per-consumer throughput = 200 ÷ 10 = 20 active consumers needed, so at least 20 partitions.
+
 **The live scenario**
 A new events topic must handle 200 MB/s at peak, with consumers that each process about 10 MB/s. The team proposed 1,000 partitions "to be safe".
 
@@ -152,6 +169,13 @@ I size partitions from the consumer side first — peak throughput divided by wh
 ### Q5 [senior] How do you handle large messages in Kafka?
 tags: large-messages, message.max.bytes, claim-check, compression, s3
 
+**Start here: the concepts**
+Limits that must agree:
+   - producer `max.request.size` (default 1 MB);
+   - broker `message.max.bytes` or topic `max.message.bytes` (about 1 MB by default);
+   - replica `replica.fetch.max.bytes`;
+   - consumer `max.partition.fetch.bytes` and `fetch.max.bytes`.
+
 **The live scenario**
 A document service started publishing events with embedded PDFs of up to 8 MB. Producers got `RecordTooLargeException`; someone raised every size limit, and broker memory and replication lag spiked.
 
@@ -183,6 +207,9 @@ Kafka's limits default to about 1 MB across producer, broker, replication and co
 ### Q6 [senior] Which broker-side settings matter for high traffic?
 tags: broker, num.io.threads, num.network.threads, page-cache, replication, rack-awareness
 
+**Start here: the concepts**
+**Read the request path metrics first:** `RequestQueueTimeMs`, `LocalTimeMs`, `RemoteTimeMs` (waiting for followers with acks=all) and `ResponseQueueTimeMs` show where requests wait.
+
 **The live scenario**
 At peak, produce latency p99 on a 6-broker cluster rose from 15 ms to 400 ms. Broker CPU was moderate, but request queues were growing.
 
@@ -212,6 +239,9 @@ I start from the request-path metrics to see where produce requests wait: reques
 ### Q7 [senior] You need low end-to-end latency rather than maximum throughput. What changes?
 tags: latency, linger.ms, fetch.min.bytes, end-to-end-latency, tuning
 
+**Start here: the concepts**
+**Map the latency path:** producer wait (linger) → send → leader write → replication (acks=all) → consumer fetch wait → processing.
+
 **The live scenario**
 A fraud-scoring pipeline needed card events scored within 50 ms end to end. It used settings copied from a bulk analytics pipeline (`linger.ms=50`, `fetch.min.bytes=1MB`), and p99 was 600 ms.
 
@@ -238,6 +268,12 @@ Throughput settings add latency, so for a latency-critical pipeline I tune the o
 
 ### Q8 [architect] Traffic must grow from 10,000 to 1 million messages per second. How do you plan the Kafka side?
 tags: capacity-planning, scaling, brokers, partitions, throughput, architecture
+
+**Start here: the concepts**
+Do the arithmetic:
+   - ingress 1 GB/s; with replication factor 3, the cluster writes 3 GB/s to disk and moves 2 GB/s between brokers;
+   - egress = ingress × number of consumer groups (3 groups → 3 GB/s out);
+   - retention 3 days ≈ 1 GB/s × 259,200 s × 3 replicas ≈ 780 TB, before compression (zstd might bring that to roughly 200–250 TB).
 
 **The live scenario**
 An IoT platform onboarding a large customer expected events to grow 100x within a year: about 1M msg/s at 1 KB each — roughly 1 GB/s in.
@@ -270,6 +306,11 @@ I start with arithmetic: 1 million 1 KB messages is about 1 GB/s in, which becom
 ### Q9 [senior] Under heavy traffic some partitions are overloaded while others are idle. How do you fix the distribution?
 tags: partitioner, hot-partition, sticky-partitioner, key-distribution, skew
 
+**Start here: the concepts**
+How records land on partitions:
+   - with a key: `murmur2(key) % partitions` — same key, same partition, always;
+   - without a key: the **sticky partitioner** fills a batch for one partition before switching (Kafka 2.4+, improved uniform sticky behaviour in 3.3), which balances well and keeps batches large.
+
 **The live scenario**
 A metrics topic with 24 partitions showed 3 partitions receiving 60% of traffic, because producers keyed by `tenantId` and three tenants dominated.
 
@@ -296,6 +337,11 @@ Keyed records go to the hash of the key modulo the partition count, so skewed ke
 
 ### Q10 [mid] Which metrics tell you whether Kafka is keeping up with traffic?
 tags: monitoring, metrics, lag, under-replicated-partitions, jmx
+
+**Start here: the concepts**
+Consumers:
+   - **lag** per group and partition, in messages and in time — the single most important metric;
+   - `records-consumed-rate`, processing time, rebalance rate.
 
 **The live scenario**
 A cluster "looked fine" — brokers up, no errors — while a critical consumer was 40 minutes behind and two brokers had under-replicated partitions.
@@ -332,6 +378,12 @@ For consumers I watch lag per partition, in messages and in time — the most im
 ### Q11 [senior] How do you load-test Kafka and prove a configuration change?
 tags: perf-test, kafka-producer-perf-test, benchmarking, load-testing
 
+**Start here: the concepts**
+Built-in tools:
+   - `kafka-producer-perf-test.sh --topic t --num-records 5000000 --record-size 1000 --throughput -1 --producer-props acks=all batch.size=131072 linger.ms=10 compression.type=zstd`, which reports records/s, MB/s and latency percentiles;
+   - `kafka-consumer-perf-test.sh` for the consuming side;
+   - for bigger studies, the OpenMessaging Benchmark.
+
 **The live scenario**
 The team wanted to switch from `snappy` to `zstd` and raise `batch.size` before a peak season, and needed evidence, not opinions.
 
@@ -360,6 +412,11 @@ I benchmark with kafka-producer-perf-test and consumer-perf-test, or the OpenMes
 
 ### Q12 [architect] Many teams share one Kafka cluster and one team's traffic spike hurts everyone. What do you do?
 tags: quotas, multi-tenancy, noisy-neighbour, governance, isolation
+
+**Start here: the concepts**
+**Client quotas** per user or client id:
+   - `producer_byte_rate` and `consumer_byte_rate` cap bandwidth;
+   - `request_percentage` caps broker thread time.
 
 **The live scenario**
 A data-science team backfilled a year of events at full speed. Broker network saturated, produce latency for the payments team jumped to seconds, and consumer lag grew everywhere.

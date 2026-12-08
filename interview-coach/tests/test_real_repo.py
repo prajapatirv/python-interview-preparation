@@ -37,6 +37,32 @@ def test_existing_banks_load_completely(lib):
     assert by_kind["python"]["index"] >= 300
 
 
+def test_every_java_card_has_an_offline_concept(lib):
+    for question in lib.questions("java"):
+        opening = bank.section(question, "concepts")
+        assert opening.strip(), question["id"]
+        assert opening.count("```") % 2 == 0, question["id"]
+
+
+def test_genai_path_resolves_original_cards_and_covers_both_topic_packs(lib):
+    stages = lib.genai_path()
+    questions = [q for stage in stages for q in stage["questions"]]
+    ids = {q["id"] for q in questions}
+    manifest = Path(__file__).resolve().parents[1] / "app/services/genai_path.json"
+    expected = [qid for stage in json.loads(manifest.read_text()) for qid in stage["ids"]]
+    assert [q["id"] for q in questions] == expected
+    assert len(ids) == len(expected)
+    assert len(stages) == 7
+    for stage in stages:
+        assert {q["stack"] for q in stage["questions"]} == {"java", "python"}
+    for q in questions:
+        original = lib.question(q["id"])
+        assert all(original[k] == v for k, v in q.items())
+        assert bank.section(original, "concepts"), q["id"]
+    for stack, topic in [("java", "genai"), ("python", "python-genai")]:
+        assert {q["id"] for q in lib.questions(stack, topic)} <= ids
+
+
 def test_every_python_index_entry_has_a_foundation_and_a_quick_answer(lib):
     cards = [q for q in lib.questions("python") if q["kind"] == "index"]
     assert len(cards) >= 345

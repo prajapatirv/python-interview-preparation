@@ -13,6 +13,9 @@ Levels: **fresher** (0–2 yrs) · **mid** (3–6) · **senior** (6–10) · **a
 ### Q1 [mid] A service is at near 100% CPU with normal traffic and pods fail health checks. How do you find the cause?
 tags: high-cpu, thread-dump, top, jstack, flame-graph, troubleshooting
 
+**Start here: the concepts**
+**Stabilise without losing evidence:** keep one affected pod out of rotation if I can, or capture dumps before any restart.
+
 **The live scenario**
 The order service is pinned at 100% CPU on every pod. Traffic is the same as yesterday, and Kubernetes is restarting pods because the health endpoint times out.
 
@@ -42,6 +45,9 @@ Normal traffic with high CPU means each request is doing more work or something 
 
 ### Q2 [mid] A Java 17 service crashes with heap exhaustion every three to four days. Restarting fixes it. What do you do?
 tags: memory-leak, heap-dump, mat, gc-logs, soak-test, troubleshooting
+
+**Start here: the concepts**
+**Confirm it is retention:** heap *after* full GC trends upward over days; a healthy heap sawtooths with a flat floor.
 
 **The live scenario**
 The payments service runs fine after a restart, then its memory climbs for days and it dies with `OutOfMemoryError: Java heap space`.
@@ -77,6 +83,9 @@ That pattern is a leak: heap-after-GC rises until it hits the limit. I confirm w
 ### Q3 [mid] Database connections are exhausted. What could be wrong?
 tags: connection-pool, hikari, database, transactions, pg-stat-activity
 
+**Start here: the concepts**
+**Look at the pool:** Hikari `active` at max and `pending` above zero confirms saturation.
+
 **The live scenario**
 Users get 500s with "Connection is not available, request timed out after 30000 ms". Traffic is normal.
 
@@ -106,6 +115,9 @@ The pool is empty because connections are held too long or never returned. I che
 ### Q4 [senior] Kafka consumer lag keeps growing although the consumers and heartbeats look healthy. What next?
 tags: kafka, consumer-lag, poison-message, rebalance, dlq, troubleshooting
 
+**Start here: the concepts**
+**Per partition, not the total:** `kafka-consumer-groups.sh --describe --group <g>`. Offset stalled while log-end moves means stuck; both moving with a widening gap means too slow.
+
 **The live scenario**
 The lag dashboard for the orders topic climbs steadily; producers are fine and the consumer pods are up.
 
@@ -130,6 +142,9 @@ I look at lag per partition. One stuck partition means a poison message, a block
 
 ### Q5 [mid] What is the difference between liveness and readiness, and how do you design health checks?
 tags: actuator, kubernetes, liveness, readiness, health-checks
+
+**Start here: the concepts**
+**Liveness:** cheap, process-only; never depend on the database or downstream services.
 
 **The live scenario**
 A brief database blip makes every pod restart at once and a small hiccup becomes a full outage.
@@ -156,6 +171,9 @@ Liveness decides whether to restart the container and must be cheap and independ
 ### Q6 [mid] Which Actuator endpoints do you expose in production, and how do you secure them?
 tags: actuator, security, prometheus, endpoints, management-port
 
+**Start here: the concepts**
+**Expose only what is needed:** `health`, `info` and `prometheus` (and `metrics` if useful).
+
 **The live scenario**
 A security review finds `/actuator/env` and `/actuator/heapdump` reachable from the internet.
 
@@ -180,6 +198,9 @@ I expose health, info and prometheus only, on a separate internal management por
 
 ### Q7 [senior] How do you avoid high-cardinality metrics, and how do you get correct percentiles across instances?
 tags: micrometer, prometheus, cardinality, histograms, percentiles
+
+**Start here: the concepts**
+**Bounded tags only:** route template, method, status class — never user id, order id, raw URL or exception message.
 
 **The live scenario**
 Prometheus runs out of memory after someone tagged a latency metric with the user id.
@@ -206,6 +227,9 @@ Each unique tag combination is a new time series, so I only tag with bounded val
 ### Q8 [mid] How do you trace one request across microservices and in the logs?
 tags: tracing, correlation-id, mdc, opentelemetry, splunk
 
+**Start here: the concepts**
+**Create a trace id at the edge** and propagate it with the W3C `traceparent` header.
+
 **The live scenario**
 A customer says "my order failed at 14:03" and the request touched five services and a Kafka topic.
 
@@ -231,6 +255,9 @@ A trace id is created at the edge, propagated in headers and Kafka message heade
 
 ### Q9 [senior] How do you handle a P1 production incident and do the root-cause analysis?
 tags: incident-management, rca, p1, on-call, postmortem
+
+**Start here: the concepts**
+**Triage:** confirm via monitoring, severity, blast radius.
 
 **The live scenario**
 Checkout is failing for 30% of users and you are the on-call owner.
@@ -259,6 +286,9 @@ I stabilise first — roll back or mitigate — while communicating on a fixed c
 ### Q10 [senior] What do you alert on, and how do you reduce alert noise?
 tags: alerting, slo, burn-rate, monitoring, on-call
 
+**Start here: the concepts**
+**Page on symptoms:** error rate, latency percentiles against an SLO, saturation that predicts an outage.
+
 **The live scenario**
 The on-call engineer gets 60 pages a week and most need no action.
 
@@ -285,6 +315,9 @@ I page on symptoms users feel: errors, latency against the SLO and predictive sa
 ### Q11 [mid] "Tell me about a production issue you solved." How do you structure the answer?
 tags: behavioural, star, incident, storytelling, managerial-round
 
+**Start here: the concepts**
+**Situation:** the service, the scale and the impact, with numbers.
+
 **The live scenario**
 In the managerial round the interviewer says: "Walk me through a production issue you handled."
 
@@ -310,6 +343,9 @@ I use STAR with numbers. For example: order API p95 rose from 200 ms to 1 second
 
 ### Q12 [mid] What do you check after a production deployment?
 tags: deployment, canary, rollback, post-release, golden-signals
+
+**Start here: the concepts**
+A deployment can pass readiness probes and still harm users. Compare error rates, latency and business outcomes with the pre-release baseline before increasing traffic.
 
 **The live scenario**
 A release just went out at 09:10 and you are asked "is it healthy?".

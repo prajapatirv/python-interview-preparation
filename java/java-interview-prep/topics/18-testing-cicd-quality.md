@@ -64,10 +64,13 @@ Checkstyle/Spotless (format), SpotBugs/Error Prone/PMD (bugs), SonarQube (qualit
 Pinned and verified dependencies, private artifact repository, signed images (cosign) and provenance (SLSA), least-privilege pipeline credentials via OIDC (no long-lived secrets), protected branches with required reviews, secret scanning, and isolated build runners.
 
 ### Q20 [intermediate] How are you using AI assistants (Copilot / Claude Code / Amazon Q) in engineering - and what are the guardrails?
+**Start here: the concepts**
 Use them for boilerplate, tests, refactors, code review hints and documentation, and for exploring unfamiliar code. Guardrails: humans own the code (review everything), never paste secrets/customer data, run the full test and security pipeline, keep prompts/context scoped (e.g. via Amazon Bedrock inside the company boundary), measure impact (cycle time, defect rate), and teach the team good prompting. Relevant to your Claude-via-Bedrock and Amazon Q rollout.
 
 ### Q21 [design] Design a CI/CD pipeline for a microservice with security and quality gates and fast feedback.
+**Start here: the concepts**
 Stages: build + unit tests (minutes) -> static analysis, dependency and secret scanning -> build image and scan it -> deploy to ephemeral/test environment -> contract and integration tests (Testcontainers) -> smoke test -> progressive prod rollout with automated rollback. Fail fast, cache dependencies, run slow suites in parallel or nightly, keep pipelines as code, and sign artifacts. Trade-off: every gate adds time - measure lead time and prune low-value checks.
 
 ### Q22 [design] Design a strategy for eliminating flaky tests in a large suite.
+**Start here: the concepts**
 Measure first: track failure rate per test over many runs and quarantine anything above a threshold into a non-blocking job with an owner and a deadline. Fix root causes: shared state, time and randomness (inject a `Clock`), async waits (use `Awaitility` not `sleep`), test-order dependence, and shared external environments (Testcontainers per run). Fail the build on new flaky tests. Failure mode: a retry-everything policy that hides real race conditions.

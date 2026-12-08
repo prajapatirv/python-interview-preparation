@@ -50,6 +50,7 @@ Detect via per-partition metrics; add a salt to the key or split by sub-key when
 Return `202` + status endpoint, optimistic UI updates, show "processing" states, read-your-writes via reading from the primary for a short window or passing a version token, and make the UI tolerant of reordering/duplicates.
 
 ### Q15 [design] Design a URL shortener.
+**Start here: the concepts**
 Requirements: 100M new URLs/month, 10:1 read:write, <50 ms redirects, no collisions. API: `POST /urls`, `GET /{code}` -> 301/302. Code generation: base62 of a distributed counter/ID range per node (no collisions) or hash + collision check. Storage: key-value (code -> url, owner, expiry). Reads: cache hot codes (Redis/CDN), replicas. Analytics: async click events to Kafka. Trade-offs: 301 (cacheable, less analytics) vs 302; custom aliases; expiry cleanup; abuse/rate limiting.
 
 ### Q16 [design] Design a notification service (email/SMS/push).
@@ -59,6 +60,7 @@ Producers publish `NotificationRequested` events (Kafka) -> router resolves user
 Auth (API keys/OAuth2 client credentials) -> per-partner token bucket in Redis (Lua for atomicity) -> quotas per plan (daily/monthly) -> `429` with `Retry-After` -> async usage metering to Kafka for billing -> dashboards and alerts. Decide behaviour when Redis is down (fail-open for low risk, fail-closed for abuse-sensitive).
 
 ### Q18 [design] Design a file processing platform (bulk files from many sources to a database/Kafka).
+**Start here: the concepts**
 Ingestion adapters (SFTP, email attachments, web download, upload) -> object storage (S3) with metadata record -> event triggers a parser by file type/source (plugin per format) -> normalise to a canonical schema -> validate -> publish to Kafka/DB with idempotent keys -> orchestration with Airflow (retry, schedule, SLAs) -> notifications (SES) -> audit trail and replay. Handle huge files with streaming/multipart, checksum dedupe, quarantine for bad files, and per-source metrics.
 
 ### Q19 [design] Design a payment/wallet transfer system (strong correctness).

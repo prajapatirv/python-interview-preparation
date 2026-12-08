@@ -21,6 +21,11 @@ Judgement, not memorisation: "which patterns have you *used* and why", "where do
 
 ### Q1. Implement a thread-safe singleton and discuss alternatives.
 
+**Start here: the concepts**
+Class initialization can safely publish a singleton to all threads using that class loader. Its mutable fields still need their own concurrency policy.
+
+**How I answer it**
+
 ```java
 enum AppConfig { INSTANCE; ... }                       // simplest; safe against reflection/serialization
 
@@ -35,25 +40,30 @@ Double-checked locking needs the field to be `volatile` (otherwise another threa
 
 ### Q2. When do you use Builder, and what does it give over constructors?
 
+**Start here: the concepts**
 When a type has many optional parameters or needs validation before construction: readable call sites, immutability, and the invariants enforced in `build()` (example 17 section 2). Records with compact constructors cover simple cases; Lombok `@Builder` is common.
 Avoid telescoping constructors and JavaBean setters on objects that must be valid at all times.
 
 ### Q3. Strategy and Factory in modern Java?
 
+**Start here: the concepts**
 **Strategy**: interchangeable algorithm behind an interface — in Java 8+ usually a lambda or method reference, or a `Map<String, Strategy>` injected by Spring (`Map<String, Notifier>` keyed by bean name) so adding a case is adding a bean. **Factory**: centralises creation and hides concrete types (`List.of`, `Optional.of`, `BeanFactory`); a `switch` returning lambdas is often enough.
 
 ### Q4. Decorator vs Proxy vs Adapter?
 
+**Start here: the concepts**
 All wrap an object. **Decorator** adds behaviour with the same interface (caching/logging repository). **Proxy** controls access (lazy loading, security, transactions — Spring AOP). **Adapter** converts one interface to another (wrapping a third-party SDK behind your port).
 Spring's `@Transactional`, `@Cacheable`, `@Async` are proxies/decorators created in a `BeanPostProcessor`.
 
 ### Q5. Observer and domain events?
 
+**Start here: the concepts**
 Publishers notify subscribers without knowing them. In Spring: `ApplicationEventPublisher` + `@EventListener`; use `@TransactionalEventListener(phase = AFTER_COMMIT)` so listeners run only after the data is committed.
 Across services this becomes domain events on Kafka. Keep listeners idempotent and don't rely on in-process event ordering for correctness.
 
 ### Q6. Explain each SOLID principle with a concrete violation.
 
+**Start here: the concepts**
 - **S**: a `UserService` that validates, persists, sends email and renders reports → split by reason to change.
 - **O**: `if (type.equals("csv")) … else if (type.equals("json"))` — add a format by *adding* a class/bean, not editing the chain (example 17 section 8).
 - **L**: `Square extends Rectangle` where `setWidth` also changes height breaks callers' expectations; subtypes must honour the base contract (preconditions not stronger, postconditions not weaker).
@@ -62,6 +72,7 @@ Across services this becomes domain events on Kafka. Keep listeners idempotent a
 
 ### Q7. What is hexagonal / clean architecture and how does it map to Spring?
 
+**Start here: the concepts**
 Domain at the centre (entities, rules, no framework imports); **ports** (interfaces the domain needs: `OrderRepository`, `PaymentGateway`) and **adapters** (JPA repository, REST client, Kafka publisher) at the edge; dependencies point **inward**.
 Spring wires adapters to ports. Benefit: domain tests run without Spring/DB; swapping infrastructure is local; ArchUnit can enforce "domain must not depend on infrastructure".
 
@@ -72,22 +83,27 @@ Use DDD tactically: aggregates around transactional consistency boundaries, valu
 
 ### Q9. Template method vs Strategy?
 
+**Start here: the concepts**
 Template method fixes the algorithm skeleton in a base class with overridable steps (inheritance; `JdbcTemplate`-style callbacks are the functional version). Strategy swaps the whole algorithm via composition. Prefer composition/callbacks; use template method when the skeleton must be enforced.
 
 ### Q10. Chain of responsibility and where you've seen it?
 
+**Start here: the concepts**
 A request passes through handlers that may act or pass on: servlet filters, Spring Security's filter chain, `HandlerInterceptor`s, Netty pipelines, validation rule pipelines. Good for cross-cutting steps with independent ordering; hard to debug if the order is implicit — make it explicit and log it.
 
 ### Q11. How do you handle exceptions as part of design?
 
+**Start here: the concepts**
 Domain exceptions that carry meaning and a stable code; translate at the boundary (one `@RestControllerAdvice`); don't use exceptions for control flow; don't catch `Exception` broadly; wrap with cause, log once at the boundary; checked exceptions for recoverable conditions the caller can act on (a judgement call; most Spring code uses unchecked).
 
 ### Q12. Immutability and value objects — why prioritise them?
 
+**Start here: the concepts**
 Immutable objects are thread-safe, safe as map keys, easy to reason about and cache. Use `record`s, `final` fields, defensive copies (`List.copyOf`), and builders/withers. Model money, ids, ranges as value objects (`Money(BigDecimal, Currency)`) — never pass raw `double` and `String` everywhere ("primitive obsession").
 
 ### Q13. What are design patterns, and how many types are there?
 
+**Start here: the concepts**
 Named, reusable solutions to recurring design problems; their main value is a shared vocabulary ("it's a decorator") and a known set of trade-offs.
 The Gang-of-Four catalogue has **23 patterns** in three categories:
 
@@ -97,11 +113,14 @@ The Gang-of-Four catalogue has **23 patterns** in three categories:
 | Structural | 7 | Adapter, Bridge, Composite, Decorator, Facade, Flyweight, Proxy |
 | Behavioural | 11 | Chain of Responsibility, Command, Interpreter, Iterator, Mediator, Memento, Observer, State, Strategy, Template Method, Visitor |
 
+**How I answer it**
+
 Outside GoF you will be asked about enterprise patterns (DAO, DTO, Front Controller, Service Locator), concurrency patterns (producer-consumer, thread pool, future) and architectural patterns (Q15).
 A good answer closes with the three you have really used and what the alternative was.
 
 ### Q14. When should you not use a design pattern?
 
+**Start here: the concepts**
 When there is no problem yet. Patterns trade simplicity for flexibility, and that trade only pays off when the variation is real:
 a factory with one implementation, a strategy interface with one class, a singleton that is just global mutable state, a visitor over a type hierarchy that never changes.
 Guidance: YAGNI, the rule of three (abstract on the third variation), use the language first (lambda instead of Strategy classes, `enum` instead of Singleton, DI instead of Service Locator), and refactor *towards* a pattern when the pain shows up.
@@ -109,11 +128,17 @@ The cost is indirection: more types, harder navigation, and a debugging session 
 
 ### Q15. Design pattern vs architectural pattern?
 
+**Start here: the concepts**
 A **design pattern** solves a problem inside a component at class/object level (Strategy, Observer, Builder) and is cheap to change. An **architectural pattern** defines the structure and responsibilities of a whole system or layer
 (layered, MVC, hexagonal, event-driven, CQRS, microservices) and is expensive to change because teams, deployments and data stores are built around it. Architectures are composed of design patterns:
 MVC uses Observer (view updates), Strategy (controller selection) and Front Controller. Say which level a problem lives at before you propose a solution.
 
 ### Q16. Which design patterns does Spring use, and where?
+
+**Start here: the concepts**
+Spring uses familiar patterns at framework boundaries. A proxy wraps a call to apply transactions, while a template owns a resource lifecycle and delegates the operation to a callback.
+
+**How I answer it**
 
 | Pattern | Where |
 |---|---|
@@ -133,6 +158,7 @@ Trap: Spring's "singleton" is one instance per container per bean definition, so
 
 ### Q17. Is Spring MVC a design pattern? If yes, which?
 
+**Start here: the concepts**
 Precisely: **MVC is an architectural pattern** for the presentation layer; **Spring MVC** is a framework module that implements it, built from design patterns. The flow:
 
 1. `DispatcherServlet` receives every request - the **Front Controller** pattern.
@@ -141,9 +167,16 @@ Precisely: **MVC is an architectural pattern** for the presentation layer; **Spr
 4. The `@Controller` returns a model (and a view name).
 5. `ViewResolver` (Strategy) renders the view; in a `@RestController` an `HttpMessageConverter` writes JSON instead.
 
+**How I answer it**
+
 Run section 12 of the example for a 20-line version of this loop.
 
 ### Q18. How many ways can you create a Singleton, and how is each one broken?
+
+**Start here: the concepts**
+Singleton implementations differ in when they initialize and how they publish the instance. Check what happens during concurrent first access and across class loaders.
+
+**How I answer it**
 
 | Approach | Thread-safe | Lazy | Notes |
 |---|---|---|---|
@@ -161,6 +194,7 @@ Section 10 of the example demonstrates the reflection and serialization failures
 
 ### Q19. Which pattern removes boilerplate such as cleanly closing connections?
 
+**Start here: the concepts**
 **Template Method**, in the callback ("execute-around") form: the template owns the lifecycle - acquire, use, release, translate exceptions - and the caller passes only the variable step.
 `JdbcTemplate.query(sql, rowMapper)` never exposes a `Connection`, so a leak is impossible by construction; `TransactionTemplate` does the same for commit/rollback.
 At language level the equivalent is **try-with-resources** over `AutoCloseable` (closes in reverse order, keeps the primary exception and records close failures as *suppressed*).
@@ -168,6 +202,7 @@ Distractors in a multiple-choice question: Strategy swaps an algorithm, Decorato
 
 ### Q20. How many design patterns are there in microservices?
 
+**Start here: the concepts**
 There is no fixed number; it is a catalogue, and the honest answer is the groups plus examples (see Chris Richardson's catalogue at microservices.io):
 
 | Concern | Patterns |
@@ -180,10 +215,13 @@ There is no fixed number; it is a catalogue, and the honest answer is the groups
 | Deployment and config | sidecar, externalised configuration, blue-green, canary |
 | Security | access token (JWT/OAuth2), mTLS between services |
 
+**How I answer it**
+
 Tie each to a failure mode: "saga because there is no distributed transaction; outbox because the DB write and the Kafka publish are not atomic" (see [11 microservices](11_microservices.md)).
 
 ### Q21. Tell me about a use case where you applied a design pattern.
 
+**Start here: the concepts**
 Use **problem -> pattern -> alternative rejected -> measurable outcome**, and only claim what you can defend.
 Example: *"Court-record files came in 100+ formats and each new source meant editing a growing `if/else` in the import service. I defined a `FileParser` Strategy with a registry of Spring beans, so a source became a new bean (open/closed);
 a Template Method base class owned streaming, validation and quarantine; and an Adapter mapped each vendor's schema into our canonical record, which acted as an anti-corruption layer.
@@ -191,6 +229,11 @@ I rejected one class per format with inheritance because the variation was in pa
 Follow-ups to prepare: how you tested it (contract tests with sample files), what went wrong (registry ordering, duplicate `supports()` matches) and when you would not do it again.
 
 ### Q22. Factory Method vs Abstract Factory vs Builder vs Prototype; Singleton vs a static class?
+
+**Start here: the concepts**
+Choose a creation pattern by what varies. A builder collects construction steps, a factory selects a product, and a prototype creates a new object from an existing instance.
+
+**How I answer it**
 
 | Pattern | Creates | Use when |
 |---|---|---|
@@ -203,6 +246,11 @@ Follow-ups to prepare: how you tested it (contract tests with sample files), wha
 Use static only for pure, stateless helpers.
 
 ### Q23. Structural and behavioural patterns that are easy to confuse
+
+**Start here: the concepts**
+Patterns can have similar class diagrams and different purposes. A proxy controls access to a target, while a decorator adds behavior around it.
+
+**How I answer it**
 
 | Pair | Distinguishing question |
 |---|---|
@@ -219,8 +267,11 @@ Also know: **Composite** (leaf and group behind one interface; trees), **Flyweig
 
 ### Q24. Patterns inside the JDK and Hibernate; DAO vs Repository vs Service; DI vs Service Locator
 
+**Start here: the concepts**
 **JDK:** `Runtime.getRuntime()` (Singleton), `List.of`/`Calendar.getInstance` (Factory), `Integer.valueOf` cache (Flyweight), `BufferedReader` and `Collections.unmodifiableList` (Decorator), `Arrays.asList` and `InputStreamReader` (Adapter),
 `Comparator` (Strategy), `Iterator`, `StringBuilder` / `HttpClient.newBuilder()` (Builder). **Hibernate:** `SessionFactory` (Factory), lazy-loading proxies, persistence context = Unit of Work + Identity Map.
+
+**How I answer it**
 
 **DAO vs Repository vs Service:** DAO is persistence-centric CRUD around a table; a Repository is a domain-centric collection of aggregates (Spring Data); the service layer holds business rules and the transaction boundary.
 DTOs cross boundaries without behaviour; value objects are immutable and compared by value.

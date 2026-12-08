@@ -39,6 +39,15 @@ Say that sentence early. Every answer below is an expansion of it.
 
 ### Q1. How do you tune a backend API for response time and throughput?
 
+**Start here: the concepts**
+I baseline p50/p95/p99, throughput, errors and utilisation, then use metrics, traces
+and profiling to find the one bottleneck. For response time I shorten the critical path (fewer sync
+calls, better queries, caching, smaller payloads, timeouts); for throughput I remove saturation (pools,
+DB capacity, batching, async, Kafka partitions). I validate with the same load test and release
+gradually.
+
+**How I answer it**
+
 **Short answer.** I baseline p50/p95/p99, throughput, errors and utilisation, then use metrics, traces
 and profiling to find the one bottleneck. For response time I shorten the critical path (fewer sync
 calls, better queries, caching, smaller payloads, timeouts); for throughput I remove saturation (pools,
@@ -207,6 +216,15 @@ Validate with the identical load test and release gradually.
 ---
 
 ### Q2. How do you use CPU and memory efficiently in a Java application?
+
+**Start here: the concepts**
+I measure CPU, heap, allocation rate and GC first to see whether the problem is
+computation, GC, contention or retention. For CPU I profile with JFR or async-profiler and use thread
+dumps; for memory I use GC logs and heap dumps. I remove unnecessary computation, allocation and
+retention, bound caches and queues, stream large data, size pools from workload, and validate with load
+and soak tests.
+
+**How I answer it**
 
 **Short answer.** I measure CPU, heap, allocation rate and GC first to see whether the problem is
 computation, GC, contention or retention. For CPU I profile with JFR or async-profiler and use thread
@@ -379,6 +397,15 @@ from workload, pick the collector last, and validate with load and soak tests.
 ---
 
 ### Q3. Which tools and techniques do you use to measure application performance?
+
+**Start here: the concepts**
+I measure at four levels: application metrics (Actuator, Micrometer, Prometheus,
+Grafana), distributed traces (OpenTelemetry), JVM profiling (JFR, async-profiler, thread and heap
+dumps), and infrastructure metrics (DB, Kafka, pools), with Splunk for log correlation. I baseline
+first, locate with traces, explain with the profiler, and validate with load, stress, spike and soak
+tests.
+
+**How I answer it**
 
 **Short answer.** I measure at four levels: application metrics (Actuator, Micrometer, Prometheus,
 Grafana), distributed traces (OpenTelemetry), JVM profiling (JFR, async-profiler, thread and heap
@@ -553,6 +580,15 @@ with the profiler, validate with load, stress, spike and soak tests, and release
 ---
 
 ### Q4. How do you measure Kafka performance? What do you watch on producers, consumers and brokers?
+
+**Start here: the concepts**
+I watch three stages. Producer: send rate, request latency, errors and retries,
+batch size and buffer pressure. Broker: bytes in/out, IO and network thread idle percent,
+under-replicated partitions, disk and CPU, balance. Consumer: lag per partition and its trend, consume
+rate, poll interval and rebalances. The pattern of lag (all partitions, one, or saw-tooth) tells me
+which stage is the limit.
+
+**How I answer it**
 
 **Short answer.** I watch three stages. Producer: send rate, request latency, errors and retries,
 batch size and buffer pressure. Broker: bytes in/out, IO and network thread idle percent,
@@ -829,6 +865,15 @@ systems, not just configuration.
 ---
 
 ### Q6. Your API handled 500 TPS yesterday, but today p95 went from 200 ms to 1 second. How do you investigate?
+
+**Start here: the concepts**
+Mitigate first if users are hurting (roll back or scale), preserving evidence. Then
+establish what changed (traffic, release, data, dependency), compare golden signals with yesterday,
+find the slow span with a trace, and drill in with the right tool: slow-query log for DB, JFR for CPU,
+GC logs and heap dump for memory, thread dumps for contention. Confirm the cause, make one fix,
+reproduce the load, compare with baseline and release by canary.
+
+**How I answer it**
 
 **Short answer.** Mitigate first if users are hurting (roll back or scale), preserving evidence. Then
 establish what changed (traffic, release, data, dependency), compare golden signals with yesterday,

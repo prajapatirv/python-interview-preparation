@@ -67,4 +67,5 @@ Belongs: TLS termination, authentication, coarse authorization, rate limiting, r
 Announce with a date, add `Deprecation`/`Sunset` headers, log which clients still call it (by API key), contact heavy users, run both versions, and remove only when usage is ~zero. Metrics decide the removal date.
 
 ### Q21 [design] Design the versioning and deprecation strategy for an API with 200 external consumers.
+**Start here: the concepts**
 Prefer additive, backward-compatible changes (new optional fields, new endpoints) so most changes need no new version. For breaking changes use a URI or header version, publish an OpenAPI contract, run consumer-driven contract tests, and announce deprecation with `Deprecation`/`Sunset` headers and usage metrics per consumer. Keep at most two live versions and give a dated sunset. Failure mode: silently removing a field a consumer relies on - detect with traffic analysis before cutting off.

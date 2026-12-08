@@ -22,10 +22,16 @@ REST questions reveal whether you design APIs or merely write controllers. They 
 
 ### Q1. What is REST, and what makes an API "RESTful" in practice?
 
+**Start here: the concepts**
 An architectural style: **client–server, stateless, cacheable, uniform interface, layered**. In practice: resource-oriented URLs, standard HTTP semantics (methods, status codes, headers), representations (JSON), no server-side session state,
 and cacheability through headers. HATEOAS (hypermedia links) is the part most teams skip; say that honestly and explain what you do instead (documented contracts, OpenAPI).
 
 ### Q2. Which methods are safe and idempotent, and why does it matter?
+
+**Start here: the concepts**
+A safe method asks to read a resource. An idempotent method can be repeated with the same intended effect on server state, even when the response changes.
+
+**How I answer it**
 
 | Method | Safe | Idempotent | Typical use |
 |---|---|---|---|
@@ -39,11 +45,13 @@ Idempotency matters because networks fail and clients/gateways **retry**; only i
 
 ### Q3. How do you make a POST safe to retry?
 
+**Start here: the concepts**
 Client sends an **`Idempotency-Key`** header (UUID). The server stores `key → (request hash, response)` in a table with a unique constraint **in the same transaction** as the side effect; a repeat returns the stored response (example 08 section 5 returns the same `Location` and an `Idempotent-Replay` header).
 Return `409`/`422` if the same key arrives with a different payload. Expire keys (24–48 h). The alternative is a natural idempotent design: client-generated resource id and `PUT /orders/{id}`.
 
 ### Q4. 400 vs 401 vs 403 vs 404 vs 409 vs 412 vs 422 vs 429: which and when?
 
+**Start here: the concepts**
 - **400** malformed request (unparseable JSON, wrong type). 
 - **422** syntactically fine but fails business/validation rules (many teams also use 400; be consistent and document it).
 - **401** not authenticated / bad credentials. **403** authenticated but not allowed (don't leak existence: sometimes 404).
@@ -53,27 +61,32 @@ Return `409`/`422` if the same key arrives with a different payload. Expire keys
 
 ### Q5. How would you design `POST /orders`?
 
+**Start here: the concepts**
 Request: `Content-Type: application/json`, body validated (`@Valid`), `Idempotency-Key`. Response: **201 Created**, `Location: /orders/{id}`, body = created representation (or minimal), `ETag`.
 If processing is asynchronous: **202 Accepted** with a status resource (`/orders/{id}/status`). Errors: 400/422 with `ProblemDetail`, 409 on duplicates, 401/403, 429. Document in OpenAPI with examples.
 Don't do work in the controller: validate → call an application service → map to DTO.
 
 ### Q6. PUT vs PATCH?
 
+**Start here: the concepts**
 `PUT` replaces the **entire** representation and is idempotent. `PATCH` applies a partial change; use JSON Merge Patch (RFC 7396) for simple cases or JSON Patch (RFC 6902) for operations. PATCH is only idempotent if designed so (`set status = SHIPPED` yes; `increment` no).
 Avoid "PUT with missing fields means keep" — that is a PATCH.
 
 ### Q7. How do you prevent lost updates in a REST API?
 
+**Start here: the concepts**
 **Optimistic concurrency with ETags**: GET returns `ETag: "v7"`; the client sends `If-Match: "v7"` on PUT; the server compares to the current version (`@Version` column) and returns **412** if it changed, **428** if the header is missing (example 08 section 4).
 This maps one-to-one onto JPA `@Version`. Pessimistic locking over HTTP is almost never right.
 
 ### Q8. Pagination, sorting and filtering — what is your approach?
 
+**Start here: the concepts**
 `GET /orders?status=PAID&sort=createdAt,desc&page=0&size=20`. Spring Data gives `Pageable`/`Page<T>`. Cap `size`, whitelist sortable fields, return total/next links.
 **Offset** pagination (`LIMIT 20 OFFSET 100000`) gets slower with depth and skips/duplicates rows when data changes. **Keyset/cursor** (`WHERE (created_at, id) < (?, ?) ORDER BY ... LIMIT 20` and an opaque `next` token) is stable and index-friendly. Prefer cursor for feeds and exports.
 
 ### Q9. How do you version an API without breaking clients?
 
+**Start here: the concepts**
 Prefer **additive, backward-compatible** change (new optional fields, new endpoints; clients ignore unknown fields — Jackson `FAIL_ON_UNKNOWN_PROPERTIES=false`). When you must break: URI (`/v2/orders`), header (`Accept: application/vnd.company.v2+json`) or Spring 7's built-in API versioning.
 Run old and new versions side by side, publish a **deprecation policy** (`Deprecation`/`Sunset` headers), monitor who still calls v1, and use **consumer-driven contract tests** to know what breaks.
 
@@ -84,16 +97,19 @@ validate input; rate limit and throttle; avoid exposing internal ids and stack t
 
 ### Q11. How do you make REST calls between services reliable?
 
+**Start here: the concepts**
 Timeouts (connect + read) on every client; retries only for idempotent calls with exponential backoff + jitter; circuit breaker and bulkhead; propagate correlation/trace headers; idempotency keys for POST; bounded connection pools; deadlines that shrink down the call chain.
 In Spring: `RestClient`/`WebClient` with Resilience4j, or Spring Cloud OpenFeign with a resilience wrapper (chapter 11).
 
 ### Q12. REST vs gRPC vs GraphQL vs messaging?
 
+**Start here: the concepts**
 REST/JSON: universal, cacheable, human friendly — public and partner APIs. gRPC: binary, schema-first, streaming, low latency — internal service-to-service. GraphQL: client-driven shape, aggregation for UIs, but caching/authorisation/N+1 need care.
 Messaging (Kafka): asynchronous, decoupled in time, replayable — events and workflows. Choose per interaction, not per company.
 
 ### Q13. How do you document and contract-test an API?
 
+**Start here: the concepts**
 OpenAPI 3 (springdoc-openapi generates from code, or design-first and generate stubs). Contract tests (Spring Cloud Contract/Pact) verify provider and consumer against a shared contract in CI; combine with schema-compatibility checks so a PR cannot silently break a field.
 
 ## A worked example

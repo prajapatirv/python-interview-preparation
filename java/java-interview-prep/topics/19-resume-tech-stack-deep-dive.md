@@ -8,6 +8,7 @@ examples: 11_microservices,12_kafka
 Interviewers pick 2-3 resume items and drill down. For each, prepare: what the system did, your decision, a trade-off, a number, and a failure you handled. Replace placeholders in answers with your real figures.
 
 ### Q1 [basic] Quarkus vs Spring Boot - why would you choose Quarkus?
+**Start here: the concepts**
 Quarkus does work at **build time** (CDI wiring, config, reflection hints) so it starts fast with low memory and supports native images well; it has live coding dev mode, a Dev Services feature (auto-starts DB/Kafka containers) and a Spring-compat layer. Spring Boot has the bigger ecosystem and hiring pool. Quarkus fits CLI tools, serverless and many small services; use what the team can support.
 
 ### Q2 [intermediate] How does Quarkus DI differ from Spring?
@@ -17,6 +18,7 @@ Quarkus uses **ArC**, a build-time CDI-lite implementation (`@ApplicationScoped`
 A Java library for building command-line tools with annotations (`@Command`, `@Option`, `@Parameters`), generating help, validation, subcommands and shell completion; the Quarkus Picocli extension integrates DI and can build a native executable. Good for batch utilities: each parser runs as `parse --format csv --input file --output out.json`, easy to run in Airflow/ECS/Lambda or locally.
 
 ### Q4 [intermediate] How did you design the multi-format file parsers (CSV, XLS/XLSX, XML, PDF, ZIP -> standard JSON)?
+**Start here: the concepts**
 Strategy per format behind one `Parser` interface; streaming readers (SAX/StAX for XML, streaming CSV, Apache POI streaming reader for big XLSX, PDFBox for text extraction) to bound memory; ZIP handled by iterating entries and delegating by extension; court-specific mapping config to the canonical JSON schema; validation + a quarantine path for malformed rows; unit tests with sample files per court. Mention numbers (files/day, max size).
 > Follow-up: how do you avoid zip bombs (limit entries, size, nesting)?
 
@@ -24,6 +26,7 @@ Strategy per format behind one `Parser` interface; streaming readers (SAX/StAX f
 Use **multipart upload** (parts of 8-100 MB uploaded in parallel, retry a failed part, complete at the end; abort incomplete uploads with a lifecycle rule), a transfer manager/async client, streaming from source so memory stays flat, checksum verification, and pre-signed URLs when clients upload directly. Track progress and make the step idempotent (same key + checksum).
 
 ### Q6 [intermediate] Explain the end-to-end data-acquisition workflow architecture.
+**Start here: the concepts**
 Sources (SFTP/FTP, email attachments/links, portals, physical media) -> ingestion -> S3 landing -> orchestrated by an Airflow DAG (MWAA) with retries/SLAs -> court-specific parser (Java/Quarkus) -> canonical JSON -> database or Kafka for downstream consumers -> SES notifications on success/failure -> audit and replay. Be ready to draw it and to say where it can fail and how it recovers.
 
 ### Q7 [intermediate] Why Airflow for orchestration, and what are its limits for a Java engineer?
@@ -36,6 +39,7 @@ SES for transactional email (success/failure alerts): verified identities (SPF/D
 An opinionated Java framework bundling Jetty, Jersey (JAX-RS), Jackson, Hibernate Validator, metrics, health checks and Logback with a YAML config class and a simple `Application`/`Resource` model. Lightweight and explicit (little "magic"), fast to understand; smaller ecosystem than Spring. You ran Dropwizard 4.0.10 at Cvent: be ready to talk about `Managed` lifecycle, health checks, bundles, Jersey filters and metrics.
 
 ### Q10 [intermediate] How did you do the Elasticsearch -> OpenSearch migration?
+**Start here: the concepts**
 OpenSearch is the AWS-led fork of Elasticsearch 7.10. Steps: check client compatibility (switch to the OpenSearch Java client or REST client), verify mappings/analyzers and queries, test plugins, snapshot/restore or reindex into the new domain, run dual-write or shadow reads and compare results, cut over, monitor latency and relevance, keep rollback. Risks: version-specific APIs, auth changes (IAM/fine-grained access), index lifecycle policies.
 
 ### Q11 [intermediate] How do you design search with OpenSearch/Elasticsearch in a Java service?
@@ -45,6 +49,7 @@ Source-of-truth DB + an index populated by events/CDC; explicit mappings (keywor
 Durable exchanges/queues, persistent messages, publisher confirms, manual acks after processing, prefetch tuning, dead-letter exchange with retry delay queues, idempotent consumers, and monitoring queue depth/consumer count. Compare honestly with Kafka (see the Kafka topic).
 
 ### Q13 [intermediate] Spring Batch - chunk processing, restart and scaling?
+**Start here: the concepts**
 Job -> Steps; a chunk step reads N items, processes, writes in one transaction (`chunk(100)`); `JobRepository` stores execution state so a failed job **restarts** from the last committed chunk; skip/retry policies, listeners, partitioning and remote chunking for scale; idempotent writers; Spring Batch 5/6 uses `JobBuilder`/`StepBuilder` (no `JobBuilderFactory`). You used 3.0 for batch submission to a vendor REST service - describe retries and status polling.
 
 ### Q14 [intermediate] How did you handle submitting files in batches to a third-party REST service and tracking status?
@@ -75,4 +80,5 @@ Make ingestion event-driven (object-created events), parsers as stateless contai
 Seven-stage workflow: plain-English request -> LLM (Claude on Bedrock) plans -> Terraform generated -> validation + human approval gate -> apply to AWS (ECS Fargate, RDS PostgreSQL, ALB) -> verification checks -> second approval and audit trail. Highlight guardrails: approval gates, least-privilege credentials, plan-before-apply, verification, full audit log, rollback.
 
 ### Q23 [design] Design how you would present one project from your resume as a story with measurable outcomes.
+**Start here: the concepts**
 Use Situation -> Decision -> Trade-off -> Result: the business problem and constraint, the options you compared and why you chose one, what you gave up, and numbers (throughput, latency, cost, incident count, delivery time). Prepare two failure moments and what you changed afterwards, and be clear about your own contribution versus the team's. Failure modes: describing tools instead of decisions, and claiming production experience you cannot defend with details.

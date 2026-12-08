@@ -20,6 +20,7 @@ Incident = service disruption (restore ASAP). Problem = the underlying cause of 
 Trace which hop is slow (APM/trace) -> check saturation: CPU, memory/GC, thread pools, DB/HTTP connection pools, queue depth -> check dependencies (DB slow queries/locks, downstream latency) -> check traffic (spike, bot, retry storm) -> check recent deploys -> reproduce with a profile (JFR/flame graph). Mitigate with scale-out, cache, shed load, or rollback.
 
 ### Q5 [intermediate] OutOfMemoryError - how do you handle each type?
+**Start here: the concepts**
 - `Java heap space`: heap dump -> MAT -> find the retainer (cache/list/session); fix leak or size.
 - `Metaspace`: classloader leak / dynamic proxies / many redeploys.
 - `unable to create native thread`: too many threads or low OS/container limit; reduce pools, check `ulimit`, use virtual threads wisely.
@@ -79,4 +80,5 @@ Correlation ids in every line, one log per event at the right level, include ide
 Degrade: serve cached/partial data or disable non-critical features (recommendations) so the core path (checkout) keeps working. Fail fast: when a dependency is down and no useful fallback exists, return a quick clear error instead of holding resources. Decide per feature and document it.
 
 ### Q23 [design] Design a game-day / chaos exercise to prove a service survives a dependency outage.
+**Start here: the concepts**
 Pick a hypothesis ('orders still accepted when the payment provider is down for 10 minutes'), define the steady-state metrics, inject the fault in a staging or limited-blast-radius prod slice (latency, errors, pod kill, DNS), and watch circuit breakers, timeouts, queue depth and alerts. Have an abort condition and a rollback owner. Record findings as tickets with owners. Failure modes: running it without a hypothesis, or without observability so you learn nothing.

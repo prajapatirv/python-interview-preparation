@@ -24,6 +24,7 @@ index      the Python QUESTION_INDEX.md                         folder number, e
 ``coverage()`` lists every Markdown file under each content root that contains questions and says
 whether it is wired in — the guarantee that no existing question is silently left out.
 """
+import json
 import re
 import threading
 from dataclasses import dataclass, field
@@ -298,6 +299,20 @@ class Library:
         if not s:
             return []
         return [q for t in s.topics if topic_id in (None, "", t.id) for q in t.questions]
+
+    def genai_path(self) -> list[dict]:
+        """Resolve curated objectives against the current library, retaining original question IDs."""
+        manifest = Path(__file__).with_name("genai_path.json")
+        stages = []
+        for stage in json.loads(manifest.read_text(encoding="utf-8")):
+            questions = []
+            for qid in stage["ids"]:
+                card = self.question(qid)
+                if card is not None:
+                    questions.append({k: card[k] for k in ("id", "stack", "title", "source", "label")})
+            if questions:
+                stages.append({"title": stage["title"], "objective": stage["objective"], "questions": questions})
+        return stages
 
     def summary(self) -> list[dict]:
         out = []

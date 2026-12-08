@@ -77,6 +77,7 @@ Datadog agent/APM ~ OTel + Prometheus + Tempo; Datadog dashboards/monitors ~ Gra
 Receives alerts from Prometheus, then deduplicates, groups, silences, inhibits and routes them to Slack, PagerDuty or email by label. Configuration controls who is paged and avoids alert storms.
 
 ### Q18 [design] Design the observability platform for a 30-service Kubernetes estate.
+**Start here: the concepts**
 Micrometer/OTel in every service -> OTel Collector DaemonSet -> metrics to Prometheus (long-term in Mimir/Thanos), logs to Loki/Splunk/OpenSearch, traces to Tempo/Jaeger -> Grafana as the single pane with data-source links by `traceId` -> Alertmanager to PagerDuty/Slack -> SLO dashboards per team -> cost controls (sampling, retention tiers, label limits) -> standard library/starter that adds all of it to a new service.
 
 ### Q19 [design] A latency spike is reported at 2 a.m. - walk through the investigation using these tools.
@@ -86,4 +87,5 @@ Check the SLO dashboard (which service/endpoint, since when) -> compare with dep
 "Not hands-on. My production monitoring has been Datadog and CloudWatch - dashboards, monitors, log search and APM traces. Prometheus/Grafana/Splunk use the same ideas - metrics with labels and PromQL, SPL for logs - so the difference is syntax and operating the stack. I've set up Micrometer metrics and structured logging, and I'd pick up PromQL/SPL quickly."
 
 ### Q21 [design] Design an alerting strategy that pages on user impact and avoids alert fatigue.
+**Start here: the concepts**
 Define SLIs and SLOs (availability, latency), alert on **error-budget burn rate** (multi-window, for example 5 min and 1 h) rather than on raw CPU or single errors, route by severity (page vs ticket vs dashboard), and attach a runbook link to every alert. Review alert quality monthly: delete alerts nobody acted on. Failure modes: alerting on causes not symptoms, missing 'no data' alerts, and flapping thresholds without a `for:` duration.

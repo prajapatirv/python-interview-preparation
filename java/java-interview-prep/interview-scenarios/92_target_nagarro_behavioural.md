@@ -18,6 +18,9 @@ How to use these answers:
 ### Q1 [mid] Tell me about a challenging client delivery you owned
 tags: behavioural, star, client-delivery, ownership, deadline, scope, stakeholder, nagarro
 
+**Start here: the concepts**
+Identify a delivery decision you personally owned. Explain the client constraint, the alternative you considered and the observed effect of your choice.
+
 **The live scenario (functional requirement)**
 *Situation:* a client in retail needed an order-tracking API live before a festival sale, 6 weeks away. Two weeks in, the
 client's legacy inventory system turned out to have no API, only a nightly batch file. *Task:* I was the backend lead
@@ -53,6 +56,9 @@ integration in the first sprint."
 
 ### Q2 [mid] Describe a conflict with a teammate and how you resolved it
 tags: behavioural, star, conflict, teamwork, collaboration, code-review, disagreement, nagarro
+
+**Start here: the concepts**
+Separate the shared engineering goal from the disputed implementation. Explain how you and the teammate chose evidence that could settle the disagreement.
 
 **The live scenario (functional requirement)**
 *Situation:* a senior colleague wanted every service call to be synchronous REST "to keep it simple"; I believed order
@@ -90,6 +96,9 @@ technical conflicts are usually about unstated risks, so I name the criteria fir
 ### Q3 [fresher] Why Nagarro?
 tags: hr, why-company, motivation, culture-fit, client-facing, nagarro
 
+**Start here: the concepts**
+Connect one verified feature of the role to work you want to do and an example from your experience. Use details you can substantiate in a follow-up.
+
 **The live scenario (functional requirement)**
 The HR or managerial round asks "Why Nagarro?" and often "Why are you leaving your current company?" in the same
 breath. They want to know whether you understand the company and will stay.
@@ -123,6 +132,9 @@ backend design, performance and production support."
 
 ### Q4 [mid] How do you handle tight deadlines and changing priorities?
 tags: behavioural, star, deadlines, prioritisation, scope, agile, communication, nagarro
+
+**Start here: the concepts**
+A deadline decision makes a trade-off visible. Explain who agreed to change scope, what depended on the decision and how you checked the revised plan.
 
 **The live scenario (functional requirement)**
 *Situation:* three days before a release, the client added a regulatory change (masking card numbers in all logs and
@@ -158,6 +170,9 @@ negotiable, and the trade-off is always made explicit."
 ### Q5 [mid] Tell me about a time you learned a new technology quickly to deliver
 tags: behavioural, star, learning, new-technology, upskilling, ownership, nagarro
 
+**Start here: the concepts**
+Describe the smallest experiment that answered your delivery question. Connect what you learned to a change you personally made and an outcome you observed.
+
 **The live scenario (functional requirement)**
 *Situation:* our project moved from VMs to Kubernetes on AWS, and I had never written a Helm chart or configured HPA.
 *Task:* migrate our three services in one sprint with no downtime.
@@ -189,6 +204,9 @@ then I get an expert review."
 
 ### Q6 [senior] Tell me about a production issue you handled and what you changed afterwards
 tags: behavioural, star, production-incident, rca, ownership, postmortem, client-facing, nagarro
+
+**Start here: the concepts**
+Separate service restoration from prevention. Describe the signal that guided your immediate action and the later change that reduced recurrence.
 
 **The live scenario (functional requirement)**
 *Situation:* on a Monday morning the client's checkout API p99 went from 300 ms to 8 s and orders dropped by 30%.

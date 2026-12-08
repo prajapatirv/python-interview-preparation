@@ -67,7 +67,9 @@ Namespace per environment, Helm/Kustomize per service, Deployments with 3 replic
 "I've worked with Kubernetes - deployments, services, probes, config, troubleshooting. I haven't operated OpenShift directly. I know it's Kubernetes plus Routes, SCC-based security, Operators and integrated CI/CD, so the main adjustments are building non-root images and using `oc`/Routes. I'd be productive quickly."
 
 ### Q21 [design] Design a safe rollout and rollback strategy for a risky release on Kubernetes.
+**Start here: the concepts**
 Use readiness/liveness/startup probes and `maxUnavailable: 0` rolling updates for routine releases; for risky ones use canary (Argo Rollouts or a service-mesh traffic split) with automatic analysis on error rate and p95, then promote. Keep database changes backward compatible (expand/contract) so rollback is just redeploying the previous image. Add PodDisruptionBudgets and keep the previous ReplicaSet. Failure mode: a probe that passes before the app can really serve, sending traffic to cold pods.
 
 ### Q22 [design] Design multi-tenant isolation on a shared Kubernetes/OpenShift cluster for several teams.
+**Start here: the concepts**
 One namespace (project) per team/environment with `ResourceQuota` and `LimitRange`, RBAC scoped to namespaces, `NetworkPolicy` default-deny, Pod Security Standards (OpenShift: SCCs), separate node pools for noisy or sensitive workloads, and per-team image registries with scanning. Trade-off: namespaces are a soft boundary - stronger isolation (regulated data) needs separate clusters. Failure mode: one team without limits starving the node and evicting neighbours.

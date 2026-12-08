@@ -67,4 +67,5 @@ Encrypt at rest (TDE / disk), encrypt specific columns (PII) with envelope encry
 Repository interfaces in the domain layer, implementations in infrastructure; avoid vendor SQL in the service; keep SQL in one place; use Flyway per vendor if dialects differ; contract tests that run against both DBs with Testcontainers; map entities <-> domain objects so the model does not depend on JPA annotations.
 
 ### Q21 [design] Design a safe approach for a long-running batch update of 50 million rows without locking users out.
+**Start here: the concepts**
 Process in small keyset-paginated chunks (1-5k rows) per transaction, commit between chunks, run off-peak, use a checkpoint table so restarts resume, and throttle based on replication lag or lock waits. Avoid loading entities into the persistence context - use JDBC batch or a bulk `UPDATE ... WHERE id BETWEEN`. Add idempotency so a re-run is harmless. Failure modes: huge undo/redo, long transactions blocking vacuum or purge, deadlocks with online traffic.

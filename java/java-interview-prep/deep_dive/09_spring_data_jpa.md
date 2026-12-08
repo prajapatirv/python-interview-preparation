@@ -24,6 +24,7 @@ and "how does `save()` decide insert vs update".
 
 ### Q1. What is the N+1 problem and how do you detect and fix it?
 
+**Start here: the concepts**
 Loading `N` parents and then touching a lazy association on each issues `1 + N` queries (example 09/01 section 1: 101 queries for 100 authors).
 **Detect**: `spring.jpa.show-sql`/`logging.level.org.hibernate.SQL=DEBUG`, Hibernate statistics, `datasource-proxy`/`p6spy`, or a test that asserts the statement count.
 **Fix**: `JOIN FETCH`/`@EntityGraph` for the specific use case (1 query, but beware cartesian products and pagination in memory); `@BatchSize(25)` or `hibernate.default_batch_fetch_size` (1 + N/25 queries, works with paging);
@@ -31,16 +32,23 @@ or a **DTO projection** for read models. Don't "fix" it by switching to EAGER �
 
 ### Q2. What is `LazyInitializationException`?
 
+**Start here: the concepts**
 You touched a lazy association after the persistence context closed (outside the transaction or after the session ended).
 Fixes: fetch what you need inside the transaction (fetch join/entity graph), map to a DTO inside the service, or use a projection. Avoid `open-in-view=true`, which keeps the session open through the view layer and hides N+1/long connection holds.
 
 ### Q3. How do `save()`, `persist`, `merge`, `flush` and `saveAndFlush` behave?
 
+**Start here: the concepts**
 `SimpleJpaRepository.save()` calls `persist` if the entity `isNew()` (null id or null `@Version`) else `merge` (which may SELECT first, returning a *managed copy*).
 Changes to managed entities are flushed automatically before queries and on commit, so calling `save()` on an already-managed entity is redundant. `flush()` forces SQL now (useful to surface constraint violations inside a method); it does not commit.
 Gotcha: assigned ids with no `@Version` make `save` do a SELECT + INSERT; implement `Persistable` or use generated ids.
 
 ### Q4. Explain the transaction isolation levels and the anomalies.
+
+**Start here: the concepts**
+Isolation controls which concurrent changes a transaction can observe. For example, a reader at read committed can see a different committed value when it repeats a query.
+
+**How I answer it**
 
 | Level | Dirty read | Non-repeatable read | Phantom |
 |---|---|---|---|
@@ -54,41 +62,49 @@ Say that **lost update** is not fixed by READ COMMITTED; it needs `@Version`, `S
 
 ### Q5. Optimistic versus pessimistic locking?
 
+**Start here: the concepts**
 **Optimistic** (`@Version`): no DB lock; the `UPDATE … WHERE id=? AND version=?` fails (0 rows → `OptimisticLockException`) if someone else changed it; retry the use case. Best when conflicts are rare — most web workloads.
 **Pessimistic** (`@Lock(PESSIMISTIC_WRITE)`, `FOR UPDATE`, `SKIP LOCKED` for queues): blocks others; best when conflicts are common (hot inventory row) and retries are expensive. Keep the transaction tiny, lock in a consistent order, set lock timeouts.
 
 ### Q6. Explain transaction propagation and a real use for `REQUIRES_NEW`.
 
+**Start here: the concepts**
 `REQUIRED` joins or starts; `REQUIRES_NEW` suspends the current and starts an independent transaction (commits/rolls back separately); `NESTED` uses a savepoint; `SUPPORTS/NOT_SUPPORTED/MANDATORY/NEVER` control presence.
 Use `REQUIRES_NEW` for an **audit/outbox record that must persist even if the business transaction rolls back**. Danger: it needs a second connection; with a small pool all threads can end up waiting for a second connection while holding the first → deadlock under load.
 
 ### Q7. Why did my transaction not roll back?
 
+**Start here: the concepts**
 Checked exception (default commit; use `rollbackFor`); exception swallowed by a `try/catch`; self-invocation/proxy bypass; method not `public`; `@Transactional` on a non-bean; the failure happened in another thread; or a `REQUIRES_NEW` inner transaction committed already.
 `TransactionAspectSupport.currentTransactionStatus().setRollbackOnly()` is the explicit lever when you catch but still want rollback.
 
 ### Q8. Entity design: `equals`/`hashCode`, ids, and `@Entity` pitfalls?
 
+**Start here: the concepts**
 Don't use Lombok `@Data` on entities (it includes lazy collections in `toString/hashCode`, causing loads and recursion). Base `equals/hashCode` on a business key or on the id with a constant hash (`getClass().hashCode()`) when the id is generated.
 Keep a no-arg constructor (protected), avoid `final` classes (proxies), prefer `Long` + sequence (`SEQUENCE` + `allocationSize` for batching; `IDENTITY` disables JDBC insert batching), and `Instant` for timestamps. Use DTOs at the API boundary.
 
 ### Q9. What is the second-level cache and when do you use it?
 
+**Start here: the concepts**
 L1 is per persistence context (automatic). **L2** (Ehcache/Infinispan/Hazelcast/Redis via provider) is shared across sessions; opt in per entity (`@Cache`). It suits read-mostly reference data; it needs an invalidation strategy and doesn't see out-of-band DB changes.
 Often an application-level cache (`@Cacheable` with Caffeine/Redis) on service results is simpler and more explicit.
 
 ### Q10. Spring Data repositories: derived queries, `@Query`, specifications, projections?
 
+**Start here: the concepts**
 Derived (`findByStatusAndCreatedAtAfter`) for simple cases; `@Query` (JPQL/native) for control; `Specification`/Querydsl for dynamic filters; **projections** (interfaces/records) to select only needed columns; `Slice` vs `Page` (Page runs a COUNT).
 Use `@Modifying` bulk updates carefully: they bypass the persistence context (`clearAutomatically=true`).
 
 ### Q11. How do you do schema migrations safely?
 
+**Start here: the concepts**
 Flyway/Liquibase versioned scripts run at startup or as a pipeline step; **expand → migrate → contract** so old and new app versions both work during a rolling deploy (add nullable column, backfill, switch reads, then drop).
 Never let `ddl-auto=update` manage production schemas; use `validate`.
 
 ### Q12. Connection pool sizing (HikariCP) — how and why?
 
+**Start here: the concepts**
 Pool size is a DB-capacity decision, not a thread-count one: a small pool (often `(cores × 2) + effective spindles` per DB, e.g. 10–20 per service instance) outperforms a huge one because the DB serialises work anyway.
 Watch `hikaricp.connections.active/pending` and acquisition time; set `connectionTimeout`, `maxLifetime` (< DB/firewall idle timeout), `leakDetectionThreshold`. Total connections = pool × instances must fit the DB `max_connections`.
 

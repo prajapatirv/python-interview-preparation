@@ -13,6 +13,9 @@ Levels: **fresher** (0–2 yrs) · **mid** (3–6) · **senior** (6–10) · **a
 ### Q1 [fresher] What do response time and throughput mean, and how are they related?
 tags: latency, throughput, percentiles, littles-law, basics
 
+**Start here: the concepts**
+**Response time (latency)** is how long one request takes, end to end as the client sees it. I quote it as percentiles: p50 is the typical user, p95/p99 are the unlucky ones — and at scale, "1% of users" is thousands of people.
+
 **The live scenario**
 An order API handles 300 requests/second with an average response time of 120 ms. The business asks: "Can it handle Black Friday at 1,500 rps, and will customers notice?"
 
@@ -41,6 +44,9 @@ Response time is how long one request takes, which I always quote as p50/p95/p99
 
 ### Q2 [mid] Average latency is 200 ms but p99 is 3 seconds. How do you find where the time goes?
 tags: tail-latency, tracing, p99, diagnosis, apm
+
+**Start here: the concepts**
+**Break the request into spans.** Distributed tracing (OpenTelemetry, or the APM agent) shows the waterfall for slow requests: our code, each DB query, each downstream call, serialisation.
 
 **The live scenario**
 The `GET /accounts/{id}/summary` endpoint looks healthy on average, but 1% of calls take about 3 s, and the mobile team reports timeouts.
@@ -75,6 +81,9 @@ I don't guess; I break slow requests into spans with tracing and compare slow tr
 ### Q3 [mid] The database is the bottleneck for your API. What do you look for and fix first?
 tags: database, n+1, indexes, pagination, jpa, query-tuning
 
+**Start here: the concepts**
+**Count queries per request** (Hibernate statistics, p6spy or APM). 201 statements = 1 for orders + 200 lazy loads for order lines: the **N+1 problem**. Fix with a fetch join, `@EntityGraph`, or batch fetching.
+
 **The live scenario**
 `GET /orders?customerId=…` took 1.8 s. Hibernate statistics showed 201 SQL statements for one request.
 
@@ -107,6 +116,9 @@ I measure queries per request first — the N+1 problem from lazy loading is the
 
 ### Q4 [senior] How do you size the thread pool and the database connection pool for an API?
 tags: thread-pool, hikaricp, tomcat, littles-law, pool-exhaustion
+
+**Start here: the concepts**
+**Little's Law per resource.** Connections needed ≈ DB-call rate × time a connection is held. 400 queries/s × 20 ms = 8 connections busy on average; size for the peak plus headroom — say 15–20 — not 200.
 
 **The live scenario**
 A payments API ran on Tomcat's default 200 threads and HikariCP's default pool of 10 connections. Under a traffic spike, requests piled up waiting for connections, the 30 s `connectionTimeout` let them queue silently, and p99 went from 150 ms to 30 s. Someone raised the pool to 200, and the database fell over.
@@ -143,6 +155,9 @@ server.tomcat.threads.max: 100
 
 ### Q5 [senior] Where and how do you add caching to cut response time — and what goes wrong?
 tags: caching, caffeine, redis, cache-stampede, invalidation
+
+**Start here: the concepts**
+**Cache what's read-heavy and tolerates staleness**, agreed with the business (prices for display: minutes; stock at checkout: never).
 
 **The live scenario**
 A product-detail API at 2,000 rps hit the database for data that changed a few times a day. p99 was 400 ms. Adding a Redis cache cut it to 25 ms — until a cache flush at noon sent all traffic to the DB at once and the site went down for 4 minutes.
@@ -183,6 +198,9 @@ I cache read-heavy data whose staleness the business accepts, choosing local Caf
 ### Q6 [senior] Your API calls three downstream services. How do you make that fast?
 tags: parallel-calls, completablefuture, http-client, connection-reuse, timeouts
 
+**Start here: the concepts**
+**Parallelise independent calls:** `CompletableFuture` on a dedicated bounded executor, `WebClient` with `Mono.zip`, or virtual threads with structured concurrency. Latency becomes the slowest call (150 ms), not the sum (360 ms).
+
 **The live scenario**
 A checkout API called pricing (120 ms), inventory (90 ms) and promotions (150 ms) one after another: 360 ms before our own work. It also created a new HTTP client per request, so every call paid TCP and TLS setup again.
 
@@ -212,6 +230,9 @@ I run independent downstream calls in parallel, so latency becomes the slowest c
 ### Q7 [senior] How do you increase an API's throughput by moving work off the request path?
 tags: async, kafka, outbox, 202-accepted, throughput
 
+**Start here: the concepts**
+**Ask what the caller actually needs before we answer:** the order saved and validated. The invoice, email and loyalty points can follow seconds later.
+
 **The live scenario**
 `POST /orders` synchronously wrote the order, generated a PDF invoice (400 ms), sent an email (300 ms) and called the loyalty service. Throughput topped out at about 80 rps per pod, and an email-provider slowdown made order placement fail.
 
@@ -239,6 +260,12 @@ I separate what the caller must wait for from what can happen later. The request
 
 ### Q8 [mid] The response payload is large and slow. What do you do?
 tags: payload, serialization, compression, pagination, jackson
+
+**Start here: the concepts**
+Send less:
+   - paginate (cursor/keyset);
+   - return only the fields the client uses (a summary DTO, sparse fieldsets, or a separate detail endpoint);
+   - omit nulls and defaults.
 
 **The live scenario**
 A reporting endpoint returned 8 MB of JSON. Serialisation alone took 300 ms of CPU, and mobile users on slow networks waited 6 s for the download.
@@ -268,6 +295,9 @@ Payload size is latency too — serialisation CPU and network time. I send less 
 
 ### Q9 [senior] Throughput must go from 100 to 1,000 requests per second. How do you plan and prove it?
 tags: capacity-planning, scaling, load-testing, bottleneck, horizontal-scaling
+
+**Start here: the concepts**
+**Baseline:** per-pod throughput at our p99 target, from a load test. Say one pod sustains 60 rps before p99 crosses 300 ms.
 
 **The live scenario**
 A partner integration will send 10x our current traffic in six weeks. Today: 100 rps, 4 pods, p99 of 300 ms.
@@ -299,6 +329,9 @@ I baseline per-pod throughput at our p99 target, do the arithmetic for pods with
 ### Q10 [senior] Would Java 21 virtual threads improve your API's throughput? When, and what are the traps?
 tags: virtual-threads, java21, loom, throughput, pinning
 
+**Start here: the concepts**
+**What they solve:** thread-per-request code where threads mostly wait. Virtual threads are cheap (thousands of them), so waiting no longer ties up a scarce OS thread. Throughput rises without rewriting to reactive.
+
 **The live scenario**
 An API spends 90% of each request waiting on two downstream HTTP calls. It needs 400 platform threads at peak; memory and context switching become a problem.
 
@@ -327,6 +360,9 @@ Virtual threads help when requests spend most of their time blocked on I/O: wait
 
 ### Q11 [architect] How do you run a load test that tells the truth?
 tags: load-testing, gatling, jmeter, k6, coordinated-omission, soak-test
+
+**Start here: the concepts**
+**Realistic workload:** the production mix of endpoints, real payload sizes, and realistic data volumes and skew (big customers). Empty databases and identical requests hit caches and lie.
 
 **The live scenario**
 A load test reported p99 of 200 ms at 1,000 rps. In production at 600 rps, p99 was 1.5 s. The test had lied.
@@ -357,6 +393,9 @@ A load test tells the truth only with a realistic workload — production mix, r
 
 ### Q12 [architect] After a release, latency went up 30%. How do you catch and prevent performance regressions?
 tags: performance-regression, canary, ci-performance-test, slo, release
+
+**Start here: the concepts**
+**Detect in the release:** canary deployments compared automatically against the baseline (p99, error rate, CPU per request), with automatic rollback on breach.
 
 **The live scenario**
 A release added a JSON-logging library and a new validation step. p99 rose from 180 ms to 240 ms. Nobody noticed for two weeks, until the cloud bill and a customer complaint arrived.

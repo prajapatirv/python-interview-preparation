@@ -1,6 +1,6 @@
 # Interview Labs current state and quality coverage
 
-Measured on 8 December 2026 against the working tree based on `294b299`. Counts below use the cards that Interview Coach actually loads from Markdown. The [master plan](MASTER_PLAN.md) gives the delivery sequence and acceptance criteria.
+Measured on 8 December 2026 against the working tree based on `6d82b68`. Counts below use the cards that Interview Coach actually loads from Markdown. The [master plan](MASTER_PLAN.md) gives the delivery sequence and acceptance criteria.
 
 ## Learner-visible inventory
 
@@ -9,8 +9,8 @@ Measured on 8 December 2026 against the working tree based on `294b299`. Counts 
 | Topics | 19 | 10 |
 | Cards | 2,386 | 729 |
 | Scenario / deep dive / crib / guide / index | 989 / 680 / 473 / 244 / 0 | 1 / 383 / 0 / 0 / 345 |
-| Cards with a populated concepts section after foundation merging | 1,647 | 346 |
-| Distinct titles counted by the concept coverage metric | 1,203 | 346 |
+| Cards with a populated concepts section after foundation merging | 2,386 | 369 |
+| Distinct titles counted by the concept coverage metric | 1,927 | 369 |
 | Short crib, guide or index cards without a matching concept title | 0 | 0 |
 | Cards with an explicit objective / role list | 193 / 78 | 54 / 54 |
 | Groups sharing a trimmed, case-folded title within the stack | 443 | 21 |
@@ -22,7 +22,7 @@ The short-answer metric uses fewer than 60 whitespace-separated words and covers
 
 ## Review evidence
 
-The previous structural pass covered 368 technical foundation cards and 57 leadership cards. The repository's Answer Map review ledger lists 255 Java cards and zero Python cards. Two recorded Java answers differ from their reviewed text. Both revisions received a documentation check on 8 December. Independent human review of the revised text remains open.
+The previous structural pass covered 368 technical foundation cards and 57 leadership cards. The repository's Answer Map review ledger lists 255 Java cards and zero Python cards. The ledger now flags 45 edited Java answer bodies. The two revisions below received a documentation check on 8 December. Independent human review of the revised text remains open.
 
 | Public ID | Review question |
 |---|---|
@@ -39,7 +39,7 @@ Ledger membership, successful example execution and factual approval are separat
 | Offline learning | Stored answers, merged foundations, linked Python examples and section-based learning levels. | Fill missing sections by priority. Check explanations with learners at the intended level. |
 | AI integration | Offline and Claude streaming share a Coach entry point. Claude configuration includes a response token limit, prompt caching and fallback behavior. | Validate another live provider, enforce per-user budgets and verify spend accounting under retries. |
 | Discovery | Internal sync, exact-content matching, gap planning, a review queue and permission-gated Stack Overflow metadata collection. | Scheduled external discovery, semantic deduplication and withdrawal drills need separate acceptance evidence. |
-| GenAI | Java and Python topic packs include RAG, agents and architecture. Only Java and Python have stack definitions. | Map shared objectives before introducing dedicated GenAI navigation. |
+| GenAI | Java and Python topic packs include RAG, agents and architecture. Only Java and Python have stack definitions. | The GenAI path now maps 131 original cards across seven objectives. Include new cards in the inventory during editorial review. |
 | Learner experience | Search, topic navigation, quick revision, practice, mock interviews, confidence tracking and a progress view exist. | Verify mobile and keyboard workflows, cross-role paths, bookmarks and personal notes end to end. |
 | Release readiness | CI separates Python checks from Java examples and compilation. The Coach supports local and hosted stores. | Live Supabase integration, AI spend, production load, restore procedures and independent factual approval require dedicated verification. |
 
@@ -69,4 +69,26 @@ The last pass added 319 distinct foundations and revised 26 quick answers, inclu
 
 The Coach now exposes 94 existing Java guide introductions headed **Simple answer** as foundations when a fuller matched scenario is unavailable. The learner can still read the original answer and subsequent sections. Offline Basics and Explain returned content for all 3,115 cards. This check exercises selection and rendering inputs; it does not establish that every technical claim is correct.
 
-A dedicated foundation is still absent on 739 Java cards and 383 Python cards outside the index. Many already have detailed answers. Review those answers for suitable authored introductions before adding content. Independent technical approval, candidate-specific leadership outcomes and the later product phases remain open.
+Before the Java and GenAI pass, a dedicated foundation was absent on 739 Java cards and 383 Python cards outside the index. Many already have detailed answers. Review those answers for suitable authored introductions before adding content. Independent technical approval, candidate-specific leadership outcomes and the later product phases remain open.
+
+## Java and GenAI completion on 8 December 2026
+
+All 2,386 Java cards have a populated offline concept section. The 739 newly covered cards reuse explanatory material from the original answers, with new prose for code-first answers, comparison tables and behavioral prompts. The 425 previously drafted foundation cards still need independent factual sign-off. Start with the 45 entries flagged by `python interview-coach/scripts/review_status.py --changed`, record reviewer decisions against the current revision, then continue through the foundation set. A changed body may reflect editorial restructuring.
+
+The Coach's **GenAI path** opens from either stack. Its [question inventory](interview-coach/app/services/genai_path.json) maps 99 Java and 32 Python card IDs. It includes the 109 cards in the two named topic packs and 22 related cards elsewhere. The counts refer to original cards, including related interview variants. Each entry resolves to its original source, language, ID and offline explanation. The 23 new Python introductions bring total Python concept coverage to 369 of 729. The other 360 Python cards fall outside this path.
+
+| Learning objective | Cards |
+|---|---:|
+| Model and prompt fundamentals | 15 |
+| Retrieval and grounding | 27 |
+| Tools, agents and memory | 28 |
+| Evaluation and observability | 15 |
+| Permissions and data handling | 11 |
+| Latency, cost and serving | 15 |
+| Architecture and delivery | 20 |
+
+For hands-on practice, trace a similarity calculation in the [Java vector search and sampling example](java/java-interview-prep/examples/21_coding_interview/09_vector_search_and_llm_sampling_from_scratch.java), follow a retrieved passage through the [Python RAG example](python/python-interview-prep/10_genai_llm_patterns/02_rag_pipeline_concept.py), then inspect when the [semantic cache](python/python-interview-prep/10_genai_llm_patterns/03_semantic_caching_concept.py) reuses an answer.
+
+The original IDs, source labels and topic assignments matched the previous release for all 3,115 cards. A local browser rendered all 131 GenAI bookmarks, and their HTTP question endpoints returned the original source and a populated concepts section.
+
+Local release checks passed for all 61 Java examples, JavaPrepLive compilation targeting Java 21, all 65 Python examples, Ruff, 297 index line links and 36 cross-language pairs. Across the four test suites, 230 tests passed and four live Supabase cases were skipped without credentials.

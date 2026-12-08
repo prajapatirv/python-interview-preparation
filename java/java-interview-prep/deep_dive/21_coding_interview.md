@@ -75,9 +75,12 @@ files 03 and 04 exist.
 
 ### Q1. (V. IMP.) What is Dependency Injection and how do you implement it?
 
+**Start here: the concepts**
 **Dependency Injection is a design technique where an object receives the collaborators it needs from
 the outside instead of creating them itself.** Inversion of Control is the principle (the framework, not
 your code, controls object creation and wiring); DI is the mechanism that implements it.
+
+**How I answer it**
 
 Why it exists:
 
@@ -121,6 +124,11 @@ class OrderService {
 
 ### Q2. (V. IMP.) When do you use which type of dependency injection?
 
+**Start here: the concepts**
+Constructor injection makes required dependencies explicit at creation time. Setter injection suits optional collaborators with a usable default.
+
+**How I answer it**
+
 | Type | How | Use it when | Do not use it when |
 |---|---|---|---|
 | **Constructor** | dependencies are constructor parameters | **default**: every *mandatory* dependency | the class has 6+ parameters (that is a design smell: split the class, do not switch injection type) |
@@ -152,9 +160,12 @@ singleton** is created once (use `ObjectProvider` or `@Lookup`); `@Autowired` on
 
 ### Q3. (V. IMP.) What is token-based authentication, and what is JWT?
 
+**Start here: the concepts**
 **Token-based authentication means that after login the server hands the client a signed, time-limited
 token, and the client presents it on every request; the server verifies the token instead of looking up
 a server-side session.** JWT (JSON Web Token) is the most common token format.
+
+**How I answer it**
 
 Session vs token:
 
@@ -200,9 +211,12 @@ validates the signature, `exp`, `iss` and maps claims to authorities. See
 
 ### Q4. (V. IMP.) How do you make a REST POST idempotent? (the `Idempotency-Key` pattern)
 
+**Start here: the concepts**
 **An operation is idempotent if repeating it has the same effect as doing it once.** `GET`, `PUT`,
 `DELETE` are idempotent *by definition*; `POST` is not, which is exactly the payment/order case where a
 client times out and retries and the customer is charged twice.
+
+**How I answer it**
 
 The pattern: the client generates a unique key per *logical* operation and sends it in an
 `Idempotency-Key` header; the server stores the key with the response and replays it for duplicates.
@@ -234,18 +248,24 @@ header.
 
 ### Q5. Reverse a string / check palindrome / check anagram without library shortcuts.
 
+**Start here: the concepts**
 Reverse: swap `chars[i]` and `chars[j]` while `i < j`, O(n) time and O(n) space (a `String` is immutable,
 so you need a `char[]`). Palindrome: two pointers from both ends, skip non-alphanumerics, compare
 case-insensitively, O(n) time and O(1) extra space. Anagram: a 26-slot frequency array (increment for one
 string, decrement for the other, all zeros means anagram), O(n) vs O(n log n) for sorting.
+
+**How I answer it**
 
 Traps: `null` and empty input; Unicode (`char` is a UTF-16 unit, use code points for emoji);
 `StringBuilder.reverse()` is the one-liner but the interviewer banned it for a reason.
 
 ### Q6. First non-repeating character; longest substring without repeating characters.
 
+**Start here: the concepts**
 First non-repeating: `LinkedHashMap<Character,Integer>` (insertion-ordered) counted in one pass, then
 the first entry with count 1. Return type is `Character`, not `char`, so "none" is `null`.
+
+**How I answer it**
 
 Longest unique substring: **sliding window** with `Map<Character,Integer>` of last-seen index; when a
 repeat is inside the window move `start` to `lastIndex + 1`. The famous bug is on `"abba"`: when you see
@@ -254,6 +274,7 @@ the second `a`, its old index is *outside* the window and must be ignored, so th
 
 ### Q7. Two sum, missing number, maximum subarray, sort 0/1/2.
 
+**Start here: the concepts**
 - **Two sum:** one pass, `HashMap<value, index>`, look up `target - x`. O(n). Brute force is O(n^2).
 - **Missing number 1..n:** `n(n+1)/2 - sum`. Use `long`: for n above about 65,000 the product overflows
   `int`. XOR of all indices and values is the overflow-free alternative.
@@ -264,12 +285,18 @@ the second `a`, its old index is *outside* the window and must be ignored, so th
 
 ### Q8. Merge two sorted arrays / binary search / rotate an array / remove duplicates in place.
 
+**Start here: the concepts**
 Two pointers each. Binary search: `mid = lo + (hi - lo) / 2` (the `(lo + hi) / 2` form overflows for large
 arrays; this bug lived in the JDK for years). Rotate right by k: reverse all, reverse first k, reverse the
 rest, in O(1) space; remember `k %= n`. In-place dedupe of a *sorted* array: a write pointer that only
 advances when the value changes.
 
 ### Q9. Java 8: group employees by department, highest paid per department, second highest salary.
+
+**Start here: the concepts**
+Grouping assigns employees to department buckets. Each downstream collector decides what to keep in a bucket, such as a count or the employee with the maximum salary.
+
+**How I answer it**
 
 ```java
 Map<String, Long> count = emps.stream()
@@ -289,6 +316,7 @@ salary. See file 02, sections 1-2.
 
 ### Q10. `toMap` throws; how do you handle duplicate keys? Sort by two fields? Partition?
 
+**Start here: the concepts**
 `Collectors.toMap(k, v)` throws `IllegalStateException: Duplicate key` on a collision. Provide a merge
 function `(a, b) -> a + "+" + b`, and a map supplier (`TreeMap::new`) if you need ordering. Sorting:
 `comparing(A).thenComparing(B, reverseOrder())`; use `nullsLast` when fields can be null.
@@ -298,6 +326,7 @@ short-circuiting. All demonstrated in file 02.
 
 ### Q11. Reverse a linked list (iterative and recursive); detect a cycle; find the middle.
 
+**Start here: the concepts**
 Iterative: `prev`, `curr`, `next`, O(n) time, O(1) space. Recursive: elegant but O(n) *stack*, so a
 million-node list throws `StackOverflowError`; say that, then offer the iterative version. Cycle:
 Floyd's slow/fast pointers, O(1) space (a `HashSet` of nodes works but is O(n) space). Middle: when
@@ -306,6 +335,7 @@ removes the "empty result" special case in merge and remove problems.
 
 ### Q12. Validate a BST; kth smallest; lowest common ancestor; level-order traversal.
 
+**Start here: the concepts**
 - **Validate BST:** pass `(min, max)` down. Comparing a node only with its parent is the classic wrong
   answer (a grandchild can violate the ordering; file 03 builds exactly that tree). Use `long` bounds so
   `Integer.MIN_VALUE` as a node value works.
@@ -314,11 +344,14 @@ removes the "empty result" special case in merge and remove problems.
   BST you can instead walk down comparing values, O(h), no recursion.
 - **Level order:** BFS with a queue and `size = q.size()` at the start of each level.
 
+**How I answer it**
+
 Always mention the skewed-tree case: recursion depth equals n, so for adversarial input use an
 iterative traversal.
 
 ### Q13. Number of islands; detect a cycle in a directed graph; build order.
 
+**Start here: the concepts**
 Islands: DFS flood-fill each unvisited `'1'`, count starts, O(R*C) (copy the grid first if the caller
 needs it intact). Directed-graph cycle: DFS with three states (unvisited, on the current path, finished);
 reaching a node that is *on the current path* is a cycle. A diamond (two paths to one node) is **not** a
@@ -337,11 +370,14 @@ stampede protection. See file 04, section 1.
 
 ### Q15. Implement a thread-safe singleton. Which is best?
 
+**Start here: the concepts**
 1. **Enum** `INSTANCE`: serialization- and reflection-proof, the Effective Java recommendation.
 2. **Initialization-on-demand holder**: lazy, no locking, relies on the class-loading guarantee.
 3. **Double-checked locking**: needs `volatile`, otherwise another thread can see a non-null reference
    to a partially constructed object (instruction reordering). File 04 races 200 threads and shows one
    construction.
+
+**How I answer it**
 
 Plus the real-world answer: in a Spring app you almost never write a singleton by hand; the container
 gives you singleton *scope* and you keep the class stateless. Hand-rolled singletons are global state and
@@ -349,6 +385,7 @@ hard to test.
 
 ### Q16. Producer-consumer; rate limiter; retry with backoff; combining async calls.
 
+**Start here: the concepts**
 - **Producer-consumer:** `BlockingQueue` in real code. With `wait/notify`: guard the condition with
   `while`, never `if` (spurious wakeups), and `notifyAll` when producers and consumers share one monitor.
 - **Rate limiter:** token bucket (burst up to capacity, sustained refill rate) vs `Semaphore` (limits
@@ -362,6 +399,7 @@ hard to test.
 
 ### Q17. "What is the output?" Integer cache, string pool, finally, overloads, CME, pass-by-value.
 
+**Start here: the concepts**
 Memorise the verdicts (all proven in file 06):
 
 | Snippet | Result | Why |
@@ -382,6 +420,7 @@ Memorise the verdicts (all proven in file 06):
 
 ### Q18. (V. IMP.) When do you use Singleton scope? What are its pros and cons?
 
+**Start here: the concepts**
 **Singleton scope means the container creates exactly one instance of the bean per `ApplicationContext`
 and hands that same instance to every consumer.** It is Spring's *default* scope. (Do not confuse it with
 the GoF Singleton pattern: that one is "one instance per classloader enforced by the class itself";
@@ -427,6 +466,11 @@ startup, but wiring errors surface at first use).
 
 ### Q19. (V. IMP.) What are circular dependencies? How does Spring handle them?
 
+**Start here: the concepts**
+A circular dependency is a cycle in the bean graph: A needs B and B needs A (or A -> B -> C -> A).
+Neither can be fully built before the other, so a container has to either refuse, or cheat by handing out
+a half-built object.
+
 **A circular dependency is a cycle in the bean graph: A needs B and B needs A (or A -> B -> C -> A).**
 Neither can be fully built before the other, so a container has to either refuse, or cheat by handing out
 a half-built object.
@@ -470,10 +514,13 @@ How to find them: the startup failure prints the whole chain (`A -> B -> A`); `A
 
 ### Q20. (V. IMP.) What is the difference between `BeanFactory` and `ApplicationContext`?
 
+**Start here: the concepts**
 **`BeanFactory` is the basic IoC container: it creates beans and injects dependencies. `ApplicationContext`
 extends it and adds the enterprise features you actually use.** In practice you always use an
 `ApplicationContext` (Spring Boot builds one for you); `BeanFactory` is the root interface and what the
 context delegates to internally.
+
+**How I answer it**
 
 | | `BeanFactory` | `ApplicationContext` |
 |---|---|---|
@@ -512,10 +559,13 @@ Consequences worth saying aloud:
 
 ### Q21. (V. IMP.) How does Spring Boot provide auto-configuration?
 
+**Start here: the concepts**
 **Spring Boot looks at what is on your classpath, what beans you already defined and what properties are
 set, and registers sensible default beans for you; every default is conditional and backs off the moment
 you define your own.** Add `spring-boot-starter-web` and you get an embedded Tomcat, `DispatcherServlet`
 and Jackson `ObjectMapper` without writing any configuration.
+
+**How I answer it**
 
 The mechanism, step by step:
 
@@ -578,10 +628,13 @@ to see conditions and "your own bean makes the default back off" simulated; the 
 
 ### Q22. (V. IMP.) What is Spring Boot Actuator?
 
+**Start here: the concepts**
 **Actuator is a Spring Boot module (`spring-boot-starter-actuator`) that adds production-ready
 operational endpoints to your application: health, metrics, configuration, loggers, thread dumps and
 more, exposed over HTTP and JMX.** It answers "is it up, is it healthy, what is it doing, how is it
 configured?" without you writing any of that code.
+
+**How I answer it**
 
 Add the starter and, with no code, you get (under `/actuator`):
 

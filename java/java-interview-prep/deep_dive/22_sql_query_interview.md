@@ -48,7 +48,10 @@ the complexity / index it needs, name one edge case.*
 
 ### Q1. Find the top 3 students by percentage. (the ties follow-up decides the answer)
 
+**Start here: the concepts**
 Ask first: *"Top 3 rows, or top 3 distinct percentages? What happens if two students tie for third?"*
+
+**How I answer it**
 
 ```sql
 -- exactly 3 rows; ties are cut arbitrarily unless you add a tiebreaker      [run]
@@ -71,6 +74,11 @@ because the top three *distinct* percentages are 95, 92.5 and 88. Both are corre
 decides. `LIMIT` is cheaper (it can stop early with an index on `percentage`).
 
 ### Q2. Find the top 3 students in each category. (the classic)
+
+**Start here: the concepts**
+Rank students inside each category before filtering the ranks. Choose row number for exactly three rows, or a tie-aware ranking when equal scores should qualify together.
+
+**How I answer it**
 
 ```sql
 SELECT category, name, percentage, rn
@@ -100,12 +108,18 @@ Index to support it: `(category, percentage DESC)`.
 
 ### Q3. Who is the topper of each category, and how do you handle a tie?
 
+**Start here: the concepts**
 `RANK() ... WHERE r = 1` returns *every* student sharing the top mark: Science returns Asha **and** Chen,
 Arts returns Jay **and** Kiran **[run]**. `ROW_NUMBER` would silently drop one of them, which is the
 bug the interviewer is waiting for. Variation: `WHERE percentage = (SELECT MAX(percentage) FROM students
 x WHERE x.category = s.category)`. Or `MAX(percentage) OVER (PARTITION BY category)` then compare.
 
 ### Q4. Find the Nth highest percentage (or salary).
+
+**Start here: the concepts**
+Decide whether equal salaries occupy the same position. For the third distinct salary, remove duplicates before sorting and skipping the first two values.
+
+**How I answer it**
 
 ```sql
 SELECT DISTINCT percentage FROM students
@@ -122,6 +136,11 @@ Return `NULL` when it does not exist (wrap the `OFFSET` query in `SELECT (...)` 
 
 ### Q5. Students who scored above the average of **their own** category.
 
+**Start here: the concepts**
+A partitioned average attaches the category average to every student row. An outer query can then compare each individual score with that category value.
+
+**How I answer it**
+
 ```sql
 SELECT name FROM (
   SELECT name, percentage, AVG(percentage) OVER (PARTITION BY category) AS avg_cat
@@ -134,6 +153,11 @@ subquery. The check in the script asserts that all three return the same rows. P
 join; the correlated form re-evaluates the average per outer row unless the optimizer decorrelates it.
 
 ### Q6. Summary per category: count, average, maximum; only categories with at least 3 students.
+
+**Start here: the concepts**
+Group rows by category to compute one summary per group. HAVING filters groups after aggregation, so it can express a minimum student count.
+
+**How I answer it**
 
 ```sql
 SELECT category, COUNT(*) AS n, ROUND(AVG(percentage), 1) AS avg_pct, MAX(percentage) AS best
@@ -148,8 +172,11 @@ then `GROUP BY` the expression **[run]**.
 
 ### Q7. (yours) How do you solve "gaps and islands"? Practical scenario.
 
+**Start here: the concepts**
 **Concept:** an *island* is a run of consecutive values; a *gap* is a break between runs. Scenario:
 continuous periods when a server was `Active`.
+
+**How I answer it**
 
 **Technique:** within an island, `date - ROW_NUMBER()` is a **constant**, so it is a free group key.
 
@@ -178,6 +205,11 @@ flags as the island id. To find the **gaps**, use `LEAD(date)` and keep rows whe
 
 ### Q8. (yours) 7-day moving average without collapsing the rows.
 
+**Start here: the concepts**
+A moving average keeps one output row per observation. A seven-row frame represents seven calendar days only when the input contains exactly one row per day with no gaps.
+
+**How I answer it**
+
 ```sql
 SELECT order_date, daily_sales,
        AVG(daily_sales) OVER (ORDER BY order_date
@@ -196,6 +228,11 @@ The window function keeps every row (unlike `GROUP BY`). What to add to your ans
 
 ### Q9. Month-over-month change and the previous value (`LAG` / `LEAD`).
 
+**Start here: the concepts**
+Aggregate sales by month before comparing totals with LAG. Fill missing months first when the previous row must represent the previous calendar month.
+
+**How I answer it**
+
 ```sql
 WITH m AS (SELECT substr(order_date,1,7) AS month, SUM(amount) AS total FROM orders GROUP BY 1)
 SELECT month, total, total - LAG(total) OVER (ORDER BY month) AS change   -- [run]
@@ -207,6 +244,7 @@ wrong for the business. Percentage change needs a `NULLIF` on the divisor to avo
 
 ### Q10. (yours) How do you find a poorly performing query and fix it?
 
+**Start here: the concepts**
 **Process:** reproduce with real parameters -> get the **actual** plan (`EXPLAIN ANALYZE` in
 PostgreSQL, `SET STATISTICS IO, TIME ON` + actual plan in SQL Server, `DBMS_XPLAN.DISPLAY_CURSOR` in
 Oracle) -> find the most expensive operator -> compare estimated vs actual rows (a big gap means stale
@@ -243,6 +281,11 @@ in the script as `COVERING INDEX`), paginate by keyset (`WHERE id > :last ORDER 
 
 ### Q11. (yours) Nested Loop vs Hash Join vs Merge Join.
 
+**Start here: the concepts**
+A nested loop repeatedly looks up matches, a hash join builds a lookup structure, and a merge join walks ordered inputs. Choose using row estimates, indexes and available memory.
+
+**How I answer it**
+
 | Join | How it works | Best when | Cost / needs |
 |---|---|---|---|
 | **Nested loop** | for each outer row, probe the inner side (ideally an index seek) | small outer set, selective predicate, index on the inner join key; supports **any** predicate (`<`, `LIKE`, `OR`) | O(outer x lookup); tiny memory; terrible when both sides are large and unindexed |
@@ -255,6 +298,11 @@ grant, reduce the build side with a filter or a better index". Do not claim you 
 hints; you steer it with indexes, statistics and query shape.
 
 ### Q12. `NOT IN` returns nothing; `COUNT(*)` vs `COUNT(col)`; anti-joins.
+
+**Start here: the concepts**
+SQL comparisons involving NULL can produce UNKNOWN. A correlated NOT EXISTS tests whether a matching row exists and avoids the NULL trap in a NOT IN subquery.
+
+**How I answer it**
 
 ```sql
 -- blocked contains (1) and (NULL)
@@ -271,6 +319,11 @@ predicate is never true. `NOT EXISTS` and the `LEFT JOIN ... IS NULL` anti-join 
 **[run]**. Use `COALESCE(x, default)` to substitute, and `IS NULL` / `IS NOT NULL` (never `= NULL`).
 
 ### Q13. (yours) CTE vs temporary table.
+
+**Start here: the concepts**
+A common table expression names a result inside one statement. A temporary table persists across statements within its configured lifetime and can have its own indexes.
+
+**How I answer it**
 
 | | CTE (`WITH`) | Temporary table (`#t` / `CREATE TEMP TABLE`) |
 |---|---|---|
@@ -290,6 +343,11 @@ Use a CTE for readability and recursion (org-chart, bill of materials, dates gen
 when an intermediate result is large, reused several times, or needs an index before the next join.
 
 ### Q14. (yours) Delete duplicates from a large, busy table safely.
+
+**Start here: the concepts**
+Define the duplicate key and a deterministic survivor before deleting any rows. Preview the candidate IDs and prevent new duplicates from racing the cleanup.
+
+**How I answer it**
 
 ```sql
 WITH d AS (
@@ -311,8 +369,11 @@ with `GROUP BY client_id, log_timestamp HAVING COUNT(*) > 1`.
 
 ### Q15. (yours) Correlated subquery vs standard subquery; performance implications.
 
+**Start here: the concepts**
 A standard (uncorrelated) subquery has no reference to the outer query, so it is evaluated **once**. A
 correlated subquery references an outer column, so *logically* it runs once per outer row.
+
+**How I answer it**
 
 ```sql
 -- correlated: employees above their department average
@@ -331,8 +392,11 @@ derived table. The script asserts that all three forms return the same rows **[r
 
 ### Q16. (yours) How do you handle deadlocks?
 
+**Start here: the concepts**
 A **deadlock** is two transactions each holding a lock the other needs; the engine kills one (the
 *victim*) with an error (`1205` SQL Server, `ORA-00060`, `40P01` PostgreSQL, `1213` MySQL).
+
+**How I answer it**
 
 Prevent:
 
@@ -355,6 +419,11 @@ Optimistic locking (`@Version` column) avoids holding locks across user think ti
 > "I" (isolation) is the property whose implementation causes them.
 
 ### Q17. Pivot rows to columns; find consecutive days; second highest per group.
+
+**Start here: the concepts**
+Conditional aggregation turns known categories into columns. Window functions retain individual rows, which makes them useful for ranking values or finding runs of consecutive dates.
+
+**How I answer it**
 
 ```sql
 -- pivot with conditional aggregation (portable, works everywhere)

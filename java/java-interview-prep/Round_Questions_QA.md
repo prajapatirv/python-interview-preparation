@@ -1818,6 +1818,11 @@ void sendsEventWhenOrderPlaced() {
 
 ## K3. Partitioning, offset, partition key - do we need to define the key, or does Kafka do it?
 
+**Start here: the concepts**
+- **Partition** - one ordered section of a topic.
+- **Offset** - the **number** of a message inside a partition (0, 1, 2 ...). It is like a page number.
+- **Partition key** - an optional value you send with the message; Kafka uses it to decide the partition.
+
 **Simple answer:**
 - **Partition** - one ordered section of a topic.
 - **Offset** - the **number** of a message inside a partition (0, 1, 2 ...). It is like a page number.

@@ -49,6 +49,11 @@ def stacks(request: Request):
     return lib(request).summary()
 
 
+@router.get("/genai")
+def genai_path(request: Request):
+    return lib(request).genai_path()
+
+
 @router.get("/topics/{stack}/{topic}")
 def topic(stack: str, topic: str, request: Request):
     t = lib(request).topic(stack, topic)

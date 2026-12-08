@@ -35,10 +35,13 @@ editor, Git repository, wiki, or documentation tool.
 
 ## Q1. What is Java, and why is it platform-independent?
 
+**Start here: the concepts**
 **Answer:** Java is a statically typed, object-oriented programming
 language. Java source code is compiled into **bytecode** (`.class`
 files). A compatible Java Virtual Machine (JVM) executes that bytecode
 on the target operating system.
+
+**How I answer it**
 
 The usual flow is:
 
@@ -83,6 +86,7 @@ distribution approach.
 
 ## Q3. Explain the four pillars of object-oriented programming.
 
+**Start here: the concepts**
 1.  **Encapsulation:** Keep state and implementation details inside a
     class; expose controlled methods.
 2.  **Abstraction:** Expose essential behavior while hiding
@@ -91,6 +95,8 @@ distribution approach.
     specialize behavior.
 4.  **Polymorphism:** Use a common type while the runtime selects the
     implementation of an overridden method.
+
+**How I answer it**
 
 Example:
 
@@ -120,7 +126,11 @@ payment method easier.
 
 ## Q4. What is the difference between an interface and an abstract class?
 
-  -----------------------------------------------------------------------
+**Start here: the concepts**
+An interface defines a capability that unrelated classes can implement. An abstract base class can also own instance state and construction logic shared by its subclasses.
+
+**How I answer it**
+-----------------------------------------------------------------------
   Interface                           Abstract class
   ----------------------------------- -----------------------------------
   Defines a contract; a class can     Provides a shared base
@@ -148,11 +158,14 @@ method has a body.
 
 ## Q5. What is the difference between `==` and `equals()`?
 
+**Start here: the concepts**
 -   For primitives, `==` compares values.
 -   For references, `==` checks whether both references point to the
     same object.
 -   `equals()` checks logical equality if the class overrides it;
     otherwise, `Object.equals()` behaves like reference equality.
+
+**How I answer it**
 
 ``` java
 String a = new String("Kafka");
@@ -168,6 +181,7 @@ used as keys in `HashMap` or elements in `HashSet`.
 
 ## Q6. Explain checked exceptions, unchecked exceptions, and errors.
 
+**Start here: the concepts**
 -   **Checked exceptions:** Must be caught or declared,
     e.g. `IOException`.
 -   **Unchecked exceptions:** Subclasses of `RuntimeException`,
@@ -175,6 +189,8 @@ used as keys in `HashMap` or elements in `HashSet`.
 -   **Errors:** Serious JVM or environment problems,
     e.g. `OutOfMemoryError`; application code generally should not try
     to recover from all errors.
+
+**How I answer it**
 
 Use exceptions for exceptional conditions, not ordinary control flow.
 Preserve the original cause when wrapping an exception:
@@ -192,9 +208,12 @@ errors; do not expose stack traces to clients.
 
 ## Q7. What is immutability, and why is `String` immutable?
 
+**Start here: the concepts**
 An immutable object cannot change its observable state after
 construction. Benefits include safer sharing across threads, predictable
 hash keys, and simpler reasoning.
+
+**How I answer it**
 
 `String` is immutable, which supports string pooling, safe reuse, and
 security-sensitive use cases such as class names and paths. For repeated
@@ -213,12 +232,15 @@ thread-confined use or an appropriate alternative.
 
 ## Q8. What is the difference between `final`, `finally`, and `finalize()`?
 
+**Start here: the concepts**
 -   `final` can restrict reassignment, overriding, or inheritance
     depending on where it is used.
 -   `finally` is a cleanup block used with `try`/`catch`; it usually
     runs whether or not an exception occurs.
 -   `finalize()` was a legacy garbage-collection hook and is deprecated
     for removal. Do not use it for resource cleanup.
+
+**How I answer it**
 
 Prefer **try-with-resources** for `AutoCloseable` resources:
 
@@ -230,9 +252,12 @@ try (var input = new java.io.FileInputStream("input.txt")) {
 
 ## Q9. What is the difference between `ArrayList` and `LinkedList`?
 
+**Start here: the concepts**
 `ArrayList` uses a resizable array and usually offers fast indexed reads
 and good cache locality. Appending is amortized O(1); inserting/removing
 in the middle usually shifts elements.
+
+**How I answer it**
 
 `LinkedList` is a doubly linked list. Indexed access is O(n), and
 insertion/removal is O(1) only when the relevant node/iterator position
@@ -243,10 +268,13 @@ patterns justify another structure.
 
 ## Q10. How does `HashMap` work?
 
+**Start here: the concepts**
 A `HashMap` uses a key's hash code to help select a bucket, then uses
 equality to identify the key. Collisions are possible. In modern Java
 implementations, heavily collided buckets may become balanced trees
 under certain conditions.
+
+**How I answer it**
 
 Important rules: - Implement `equals()` and `hashCode()` consistently. -
 Avoid mutating key fields that affect equality/hash code while a key is
@@ -273,9 +301,12 @@ asynchronous workflows.
 
 ## Q12. What is a functional interface?
 
+**Start here: the concepts**
 An interface with exactly one abstract method is a functional interface.
 It can be implemented with a lambda expression. Default and static
 methods do not count as abstract methods.
+
+**How I answer it**
 
 ``` java
 @FunctionalInterface
@@ -307,9 +338,12 @@ differ.
 
 ## Q14. Explain the Stream API with an example.
 
+**Start here: the concepts**
 Streams describe a pipeline of operations over data. Intermediate
 operations such as `filter()` and `map()` are generally lazy; a terminal
 operation such as `collect()` or `forEach()` triggers processing.
+
+**How I answer it**
 
 ``` java
 List<String> result = employees.stream()
@@ -348,8 +382,11 @@ Use `flatMap()` when each input can produce zero, one, or many outputs.
 
 ## Q16. What is `Optional`, and when should it be used?
 
+**Start here: the concepts**
 `Optional<T>` represents a value that may be absent. It can make absence
 explicit in return types.
+
+**How I answer it**
 
 ``` java
 Optional<User> user = repository.findById(id);
@@ -368,9 +405,12 @@ serialization model is often unnecessary. Do not use
 
 ## Q17. What is the Java 8 Date/Time API advantage?
 
+**Start here: the concepts**
 `java.time` provides clearer immutable types such as `LocalDate`,
 `LocalTime`, `LocalDateTime`, `Instant`, and `ZonedDateTime`. Unlike
 legacy `Date`/`Calendar` APIs, most types are immutable and thread-safe.
+
+**How I answer it**
 
 ``` java
 LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
@@ -386,8 +426,11 @@ is the business time zone.
 
 ## Q18. What is `CompletableFuture`?
 
+**Start here: the concepts**
 `CompletableFuture` represents a result that may become available later
 and supports composing asynchronous tasks.
+
+**How I answer it**
 
 ``` java
 CompletableFuture<String> profileFuture =
@@ -437,6 +480,11 @@ Use `strip()` when Unicode whitespace is relevant.
 
 ## Q21. Show an HTTP request using Java 11's HTTP Client.
 
+**Start here: the concepts**
+The Java HTTP API separates the client, the request and the response body handler. A handler such as ofString tells the client how to consume the response bytes.
+
+**How I answer it**
+
 ``` java
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -472,6 +520,7 @@ and appropriate.
 
 ## Q22. What should you check when migrating an application from Java 8 to Java 11?
 
+**Start here: the concepts**
 1.  Compile and test against the intended JDK.
 2.  Review removed Java EE/CORBA modules and tools from the JDK
     distribution.
@@ -483,6 +532,8 @@ and appropriate.
     runtime.
 7.  Check JVM flags; some options may have changed or become obsolete.
 
+**How I answer it**
+
 Java 11 does not include every Java EE API formerly bundled with some
 Java 8 distributions. Add supported dependencies where needed.
 
@@ -492,6 +543,7 @@ Java 8 distributions. Add supported dependencies where needed.
 
 ## Q23. What is the difference between `synchronized`, `volatile`, and atomic classes?
 
+**Start here: the concepts**
 -   `synchronized` provides mutual exclusion and memory-visibility
     guarantees around a monitor.
 -   `volatile` provides visibility and ordering guarantees for
@@ -499,6 +551,8 @@ Java 8 distributions. Add supported dependencies where needed.
     operations such as `count++` atomic.
 -   `AtomicInteger` and related classes support atomic operations such
     as increment and compare-and-set.
+
+**How I answer it**
 
 ``` java
 private final AtomicInteger count = new AtomicInteger();
@@ -525,8 +579,11 @@ behavior, and rejection handling.
 
 ## Q25. What is a deadlock, and how can you prevent it?
 
+**Start here: the concepts**
 A deadlock occurs when threads wait indefinitely for locks held by one
 another.
+
+**How I answer it**
 
 Example: Thread A locks account 1 then waits for account 2; Thread B
 locks account 2 then waits for account 1.
@@ -538,6 +595,7 @@ concurrency utilities where appropriate.
 
 ## Q26. Explain heap, stack, and garbage collection.
 
+**Start here: the concepts**
 -   **Heap:** Stores objects and arrays; managed by the garbage
     collector.
 -   **Thread stack:** Stores stack frames, local variables, and call
@@ -546,6 +604,8 @@ concurrency utilities where appropriate.
 -   **Garbage collection:** Reclaims heap memory occupied by objects
     that are no longer reachable.
 
+**How I answer it**
+
 An object is not necessarily collectible just because the application no
 longer uses it intentionally; a lingering reference can keep it
 reachable. Common memory issues include unbounded caches, static
@@ -553,6 +613,7 @@ collections, listener leaks, large queues, and retaining request data.
 
 ## Q27. How would you investigate high CPU or memory usage in a Java service?
 
+**Start here: the concepts**
 1.  Check recent deployment/configuration changes and traffic.
 2.  Inspect CPU, heap, GC pauses, allocation rate, thread count, and
     container limits.
@@ -564,6 +625,8 @@ collections, listener leaks, large queues, and retaining request data.
     and error rates.
 7.  Reproduce and validate the fix with load tests.
 
+**How I answer it**
+
 Do not immediately increase heap size without identifying the cause. A
 larger heap can delay failure but may increase pause duration or conceal
 a leak.
@@ -574,9 +637,12 @@ a leak.
 
 ## Q28. What is dependency injection (DI), and why is it useful?
 
+**Start here: the concepts**
 Dependency injection means an object receives its dependencies from an
 external container or caller rather than constructing them internally.
 Spring's IoC container manages beans and their dependencies.
+
+**How I answer it**
 
 ``` java
 @Service
@@ -607,12 +673,15 @@ to configure and run.
 
 ## Q30. What happens when a Spring Boot application starts?
 
+**Start here: the concepts**
 At a high level: 1. `SpringApplication.run()` starts the application. 2.
 Spring prepares the environment and application context. 3. Component
 scanning and auto-configuration contribute bean definitions. 4. Beans
 are created and dependencies injected. 5. Embedded web-server
 infrastructure starts for a web application. 6. Application runners
 execute after startup.
+
+**How I answer it**
 
 Exact details vary by application type and Boot version. Use startup
 logs and Actuator to understand the actual runtime.
@@ -651,8 +720,11 @@ from public APIs when DTOs provide a safer, more stable contract.
 
 ## Q33. How do you validate request data in Spring Boot?
 
+**Start here: the concepts**
 Use Bean Validation annotations on request DTOs and `@Valid` at the
 controller boundary.
+
+**How I answer it**
 
 ``` java
 public record CreateCustomerRequest(
@@ -711,10 +783,13 @@ process be restarted?" versus "Can it accept traffic?"
 
 ## Q36. How do Spring profiles and externalized configuration work?
 
+**Start here: the concepts**
 Profiles allow environment-specific beans/configuration, while
 externalized configuration allows properties to be supplied through
 files, environment variables, command-line arguments, or configuration
 systems.
+
+**How I answer it**
 
 Example:
 
@@ -731,8 +806,11 @@ or sensitive configuration.
 
 ## Q37. Explain transaction management with `@Transactional`.
 
+**Start here: the concepts**
 `@Transactional` typically lets Spring manage a transaction around a
 method through a proxy or another configured mechanism.
+
+**How I answer it**
 
 ``` java
 @Service
@@ -754,6 +832,7 @@ business consistency requirements.
 
 ## Q38. How do you test a Spring Boot application?
 
+**Start here: the concepts**
 -   **Unit tests:** Test business logic with collaborators mocked where
     useful.
 -   **Web slice tests:** Test MVC/controller behavior with a focused
@@ -764,6 +843,8 @@ business consistency requirements.
 -   **Contract tests:** Verify API expectations between services.
 -   **End-to-end tests:** Validate critical user flows across
     components.
+
+**How I answer it**
 
 Use a real compatible database or containerized dependency for important
 database integration behavior. Mocks alone cannot validate SQL, indexes,
@@ -787,7 +868,11 @@ RESTful just because it uses HTTP.
 
 ## Q40. Explain common HTTP methods and their idempotency.
 
-  Method   Typical use                         Idempotent?
+**Start here: the concepts**
+Idempotency describes the intended effect of repeating a request. Deleting the same resource twice can return different status codes and still leave the resource absent.
+
+**How I answer it**
+Method   Typical use                         Idempotent?
   -------- ----------------------------------- --------------------------------
   GET      Retrieve a resource                 Yes
   POST     Create or trigger processing        Not inherently
@@ -802,6 +887,7 @@ attempts---for example, the first DELETE may return 204 and a later one
 
 ## Q41. Explain important HTTP status codes.
 
+**Start here: the concepts**
 -   `200 OK`: Successful request with a response.
 -   `201 Created`: Resource created; often include a `Location` header.
 -   `202 Accepted`: Accepted for asynchronous processing, not
@@ -820,9 +906,16 @@ attempts---for example, the first DELETE may return 204 and a later one
 -   `502/503/504`: Gateway/upstream failure, service unavailable, or
     gateway timeout.
 
+**How I answer it**
+
 Use status codes consistently and document the error contract.
 
 ## Q42. How would you design a REST endpoint to create an order?
+
+**Start here: the concepts**
+Creating an order changes server state. A client-supplied idempotency key lets a retry recover the original outcome after a response is lost.
+
+**How I answer it**
 
 Example:
 
@@ -852,6 +945,11 @@ with suitable uniqueness and retention rules.
 
 ## Q43. How do you implement pagination, sorting, and filtering?
 
+**Start here: the concepts**
+Define allowed filters, a deterministic sort order and a bounded page size. A unique tie-breaker keeps rows with equal sort values in a consistent order.
+
+**How I answer it**
+
 A simple contract:
 
 ``` http
@@ -869,6 +967,7 @@ fields to known query expressions.
 
 ## Q44. How should an API be secured?
 
+**Start here: the concepts**
 Use layered controls: - TLS for transport security. - Authentication
 using an appropriate mechanism, such as OAuth 2.0/OIDC where
 applicable. - Authorization checks at resource and operation level. -
@@ -876,6 +975,8 @@ Input validation and output minimization. - Rate limiting and abuse
 detection. - Secure secret handling and key rotation. - Audit logging
 without sensitive payload leakage. - Dependency patching and security
 testing.
+
+**How I answer it**
 
 CORS is a browser policy, not a substitute for authentication or
 authorization.
@@ -906,9 +1007,12 @@ semantics, and error response compatibility.
 
 ## Q47. What is a microservice?
 
+**Start here: the concepts**
 A microservice is a small, independently deployable service organized
 around a business capability. It typically owns a clear API and data
 responsibilities and can be deployed and scaled independently.
+
+**How I answer it**
 
 Microservices add distributed-systems costs: network failure, latency,
 data consistency challenges, observability needs, deployment
@@ -938,8 +1042,11 @@ need.
 
 ## Q50. How do you handle failures between microservices?
 
+**Start here: the concepts**
 Use timeouts, bounded retries, circuit breakers where appropriate,
 bulkheads, rate limits, and fallbacks only when semantically safe.
+
+**How I answer it**
 
 -   Set timeouts for every network call.
 -   Retry transient failures only; use exponential backoff and jitter.
@@ -954,9 +1061,12 @@ but it does not fix the underlying failure.
 
 ## Q51. What is a saga pattern?
 
+**Start here: the concepts**
 A saga coordinates a business transaction across multiple services using
 a sequence of local transactions. If a later step fails, compensating
 actions may undo the business effect of earlier steps.
+
+**How I answer it**
 
 Example: Order created → inventory reserved → payment authorized. If
 payment fails, the workflow may release the inventory reservation and
@@ -968,9 +1078,12 @@ Make each step observable and preferably idempotent.
 
 ## Q52. How do you manage data consistency across microservices?
 
+**Start here: the concepts**
 Each service should generally own its data and expose it through
 APIs/events rather than sharing one database schema as an unrestricted
 integration point.
+
+**How I answer it**
 
 Patterns include: - Transactional outbox to publish events reliably with
 local database changes. - Idempotent consumers. - Sagas for
@@ -983,10 +1096,13 @@ according to business requirements.
 
 ## Q53. What is the transactional outbox pattern?
 
+**Start here: the concepts**
 The application writes its business change and an event record in the
 same local database transaction. A separate publisher reads unsent
 outbox rows and publishes them to Kafka. After successful publication,
 it records progress.
+
+**How I answer it**
 
 This avoids the dual-write failure where a database transaction succeeds
 but event publication fails---or the reverse.
@@ -997,12 +1113,15 @@ CDC-based outbox publishing is another common implementation.
 
 ## Q54. How do you observe a microservices system?
 
+**Start here: the concepts**
 Use: - **Logs:** Detailed event records with correlation/trace IDs. -
 **Metrics:** Rates, errors, latency, saturation, queue depth, and
 business counters. - **Distributed traces:** End-to-end request paths
 across services. - **Health signals:** Readiness and liveness. -
 **Alerts:** Actionable conditions tied to user impact or service-level
 objectives.
+
+**How I answer it**
 
 Monitor both technical health and business outcomes. A service can be
 "up" while processing orders incorrectly or falling behind on events.
@@ -1013,10 +1132,13 @@ Monitor both technical health and business outcomes. A service can be
 
 ## Q55. What is Apache Kafka?
 
+**Start here: the concepts**
 Kafka is a distributed event-streaming platform. Producers write records
 to topics; brokers store and serve them; consumers read records. Kafka
 supports durable event pipelines, stream processing, and decoupled
 services.
+
+**How I answer it**
 
 Typical flow:
 
@@ -1039,6 +1161,7 @@ independently read the same topic.
 
 ## Q56. Explain brokers, topics, partitions, and records.
 
+**Start here: the concepts**
 -   **Broker:** A Kafka server.
 -   **Topic:** A named stream of records.
 -   **Partition:** An ordered, append-only log within a topic.
@@ -1047,15 +1170,20 @@ independently read the same topic.
 -   **Replication factor:** Number of replicas maintained for each
     partition.
 
+**How I answer it**
+
 Ordering is guaranteed within a partition, not across all partitions of
 a topic.
 
 ## Q57. Why does Kafka use partitions?
 
+**Start here: the concepts**
 Partitions enable parallel reads/writes and distribute storage and
 traffic across brokers. A topic with more partitions can support more
 consumer parallelism, subject to key distribution, broker resources, and
 processing capacity.
+
+**How I answer it**
 
 Trade-offs: - More partitions increase metadata and operational
 overhead. - Partition count can affect key-to-partition mapping and
@@ -1067,10 +1195,13 @@ parallelism, retention, and growth---not an arbitrary large number.
 
 ## Q58. How does Kafka key-based partitioning work?
 
+**Start here: the concepts**
 A producer typically selects a partition based on the record key when a
 key is present, subject to the configured partitioner. Records with the
 same key are normally routed to the same partition under a stable
 partitioning setup.
+
+**How I answer it**
 
 Example: use `orderId` as the key when all events for an order must be
 ordered. Using a random key can spread load but loses per-order
@@ -1095,8 +1226,11 @@ The exact assignment depends on the assignor and subscription pattern.
 
 ## Q60. What is a Kafka offset?
 
+**Start here: the concepts**
 An offset identifies a record's position within one partition. Consumers
 track progress by committing offsets.
+
+**How I answer it**
 
 -   **Auto-commit:** Kafka client periodically commits offsets, which is
     simple but may commit progress before processing is safely complete.
@@ -1110,12 +1244,15 @@ again.
 
 ## Q61. Explain at-most-once, at-least-once, and exactly-once processing.
 
+**Start here: the concepts**
 -   **At-most-once:** A record is not processed more than once, but some
     work may be lost.
 -   **At-least-once:** Work is retried until acknowledged/committed, so
     duplicates are possible.
 -   **Exactly-once:** A carefully defined processing result is committed
     once within supported transactional boundaries.
+
+**How I answer it**
 
 Kafka transactions can provide exactly-once semantics for Kafka-to-Kafka
 processing when configured correctly. They do not automatically make
@@ -1125,10 +1262,13 @@ connector features appropriate to the system.
 
 ## Q62. How do you implement reliable Kafka consumer processing?
 
+**Start here: the concepts**
 A common manual-commit approach: 1. Poll records. 2. Process each record
 safely. 3. Persist the result or perform an idempotent operation. 4.
 Commit offsets only after successful processing of the corresponding
 records.
+
+**How I answer it**
 
 Be careful with batches and multiple partitions: committing a high
 offset for a partition implies earlier records in that partition are
@@ -1141,9 +1281,12 @@ a safe partition/offset completion strategy if processing concurrently.
 
 ## Q63. What causes consumer lag, and how do you troubleshoot it?
 
+**Start here: the concepts**
 Consumer lag is a measure of how far consumer progress trails the latest
 available offsets, commonly computed per partition and aggregated. The
 exact metric definition depends on the monitoring system.
+
+**How I answer it**
 
 Possible causes: - Consumer processing is slower than production. - A
 downstream database/API is slow. - Consumer count is too low relative to
@@ -1163,8 +1306,11 @@ Lag is a symptom, not a root cause.
 
 ## Q64. What is a Kafka rebalance?
 
+**Start here: the concepts**
 A rebalance changes partition ownership among consumers in a group when
 members join/leave, subscriptions change, or failures/timeouts occur.
+
+**How I answer it**
 
 Rebalances temporarily affect consumption and can contribute to lag.
 Frequent rebalances may be caused by crashes, unstable deployments, long
@@ -1180,6 +1326,7 @@ Do not tune timeouts blindly; larger values can slow failure detection.
 
 ## Q65. Explain `session.timeout.ms`, `heartbeat.interval.ms`, and `max.poll.interval.ms`.
 
+**Start here: the concepts**
 -   `session.timeout.ms`: How long the group coordinator may wait
     without heartbeats before considering a consumer failed, subject to
     broker/client configuration.
@@ -1190,17 +1337,22 @@ Do not tune timeouts blindly; larger values can slow failure detection.
     before the consumer can be considered unable to make progress and
     trigger reassignment.
 
+**How I answer it**
+
 Exact behavior depends on Kafka client and group protocol version. The
 key distinction: heartbeats show liveness; `poll()` cadence shows the
 application is making progress through the consumer loop.
 
 ## Q66. What is the difference between Kafka retention and compaction?
 
+**Start here: the concepts**
 -   **Time/size retention:** Old log segments can be deleted based on
     configured age or size.
 -   **Log compaction:** Kafka retains the latest known value for each
     key over time, subject to compaction rules; tombstones represent
     deletes.
+
+**How I answer it**
 
 Compaction is useful for changelog/state topics and latest-state
 snapshots. It does not mean a topic instantly contains only one record
@@ -1209,9 +1361,12 @@ processed.
 
 ## Q67. How do you choose a partition key?
 
+**Start here: the concepts**
 Choose a key that: - Preserves the ordering required by the business. -
 Distributes traffic reasonably evenly. - Matches the state or entity
 being processed. - Avoids a single extremely hot key.
+
+**How I answer it**
 
 Examples: - `orderId` for per-order event order. - `customerId` for
 per-customer sequence, if customer traffic is balanced enough. - No key
@@ -1223,10 +1378,13 @@ load-distribution decision.
 
 ## Q68. What is a dead-letter topic (DLT/DLQ)?
 
+**Start here: the concepts**
 A dead-letter topic stores records that cannot be processed after the
 configured retry strategy. It should preserve useful metadata, such as
 original topic, partition, offset, exception category, and processing
 timestamp, while avoiding sensitive data leakage.
+
+**How I answer it**
 
 Define: - Which errors are retryable. - Retry count and backoff. - Who
 monitors the DLT. - How records are inspected and replayed. - How
@@ -1236,6 +1394,7 @@ A DLT is not a substitute for fixing a persistent bug or invalid schema.
 
 ## Q69. How do you handle schema evolution in Kafka?
 
+**Start here: the concepts**
 Use a documented event contract and a schema strategy such as Avro,
 Protobuf, or JSON Schema with a compatible registry/tooling setup. Apply
 compatibility rules deliberately: - Add optional/defaulted fields when
@@ -1244,12 +1403,15 @@ type without a migration plan. - Test old producer/new consumer and new
 producer/old consumer combinations as required. - Keep event names and
 versions meaningful.
 
+**How I answer it**
+
 Schema compatibility depends on the format, registry policy, and
 reader/writer configuration; "adding a field is always safe" is not
 universally true.
 
 ## Q70. How do you improve Kafka producer performance and reliability?
 
+**Start here: the concepts**
 Consider: - `acks=all` and appropriate replication/minimum in-sync
 replica settings for durability requirements. - Idempotent producer
 support to reduce duplicates caused by retries. - Batching
@@ -1258,13 +1420,18 @@ latency permits. - Compression such as LZ4 or Zstandard when supported
 and beneficial. - Correct delivery timeout and retry settings. -
 Monitoring request latency, error rate, batch size, and broker health.
 
+**How I answer it**
+
 Do not trade durability for speed without understanding the loss risk.
 Defaults and exact property behavior vary by Kafka client version.
 
 ## Q71. What does replication factor mean, and what is ISR?
 
+**Start here: the concepts**
 The **replication factor** is the number of replicas of a partition. One
 replica is leader for client traffic; followers replicate the log.
+
+**How I answer it**
 
 **ISR (in-sync replicas)** is the set of replicas considered caught up
 enough to be in sync under Kafka's rules. With `acks=all`, the leader
@@ -1279,6 +1446,7 @@ trade-off.
 
 ## Q72. How do you scale Kafka consumers?
 
+**Start here: the concepts**
 1.  Determine partitions per topic and consumer-group assignment.
 2.  Add consumers up to useful partition parallelism.
 3.  Verify the downstream system can handle more concurrent work.
@@ -1288,12 +1456,15 @@ trade-off.
     mapping.
 7.  Track lag, throughput, latency, errors, and rebalances.
 
+**How I answer it**
+
 More consumers do not always mean more throughput: consumers beyond the
 available partitions may sit idle, and downstream capacity may be the
 bottleneck.
 
 ## Q73. How would you design an order-event flow with Kafka?
 
+**Start here: the concepts**
 Example flow: 1. Order service validates and saves the order plus an
 outbox event in one database transaction. 2. An outbox publisher sends
 `OrderCreated` keyed by `orderId`. 3. Inventory service consumes the
@@ -1301,6 +1472,8 @@ event, reserves inventory idempotently, and records processed event IDs.
 4. Inventory emits `InventoryReserved` or `InventoryRejected`. 5. Order
 workflow reacts to the result and progresses or compensates. 6. Retries,
 DLT handling, event IDs, tracing, and reconciliation support operations.
+
+**How I answer it**
 
 Define event contracts, ownership, timeout policy, duplicate behavior,
 and recovery procedures before coding.
@@ -1322,7 +1495,11 @@ constraints, joins, and multi-row transactions dominate.
 
 ## Q75. Compare MongoDB, Couchbase, and Cassandra.
 
-  -------------------------------------------------------------------------
+**Start here: the concepts**
+Start with the access pattern. Document databases keep related fields in one record, while Cassandra uses the partition key to locate rows and clustering columns to order them within a partition.
+
+**How I answer it**
+-------------------------------------------------------------------------
   Database          Common model      Strengths /       Important
                                       common fit        considerations
   ----------------- ----------------- ----------------- -------------------
@@ -1352,10 +1529,13 @@ operational expertise, cloud/platform constraints, and cost.
 
 ## Q76. What is eventual consistency?
 
+**Start here: the concepts**
 Eventual consistency means replicas may temporarily return different
 values, but if updates stop and replication proceeds, they are expected
 to converge. It can improve availability and scalability but may expose
 stale reads.
+
+**How I answer it**
 
 Ask: - How stale can data be? - Which operations require
 read-your-writes? - What conflict resolution is used? - Which
@@ -1366,8 +1546,11 @@ consistency model.
 
 ## Q77. Explain partition keys and hot partitions in Cassandra.
 
+**Start here: the concepts**
 Cassandra uses a partition key to determine where data is stored. Rows
 with the same partition key are colocated within a partition.
+
+**How I answer it**
 
 A good partition key distributes data and traffic while supporting the
 queries. A poor key can create oversized partitions or concentrate
@@ -1380,9 +1563,12 @@ required query patterns and retention needs.
 
 ## Q78. Why is data modeling query-driven in Cassandra?
 
+**Start here: the concepts**
 Cassandra is optimized for known query patterns rather than arbitrary
 joins. Tables are often designed to serve particular queries, and
 denormalization is common.
+
+**How I answer it**
 
 Before creating a table, define: - Required query and sort order. -
 Partition key and clustering columns. - Expected rows per partition. -
@@ -1394,9 +1580,12 @@ unrestricted joins or ad hoc filtering to perform well.
 
 ## Q79. What are indexes in document databases, and why do they matter?
 
+**Start here: the concepts**
 An index lets the database find matching records without scanning every
 document/row. Indexes improve reads for supported query patterns but
 consume memory/storage and add write/update overhead.
+
+**How I answer it**
 
 Use query plans and workload metrics to verify index effectiveness.
 Compound index field order matters; an index that looks similar to a
@@ -1441,8 +1630,11 @@ a meaningful condition occurs.
 
 ## Q83. What is SPL?
 
+**Start here: the concepts**
 SPL (Search Processing Language) is Splunk's search language. A search
 is typically a pipeline of commands separated by `|`.
+
+**How I answer it**
 
 Example:
 
@@ -1486,8 +1678,11 @@ is numeric and consistently measured.
 
 ## Q86. How do you trace one request across microservices in Splunk?
 
+**Start here: the concepts**
 Use a correlation ID or trace ID generated at the entry point and
 propagated through service calls and message headers.
+
+**How I answer it**
 
 ``` spl
 index=application correlationId="abc-123"
@@ -1501,6 +1696,7 @@ not use sensitive personal information as a correlation identifier.
 
 ## Q87. How would you investigate a sudden increase in errors?
 
+**Start here: the concepts**
 1.  Set a time range around the incident and compare it with a baseline.
 2.  Group errors by service, endpoint, exception, host/pod, and
     deployment version.
@@ -1510,6 +1706,8 @@ not use sensitive personal information as a correlation identifier.
 5.  Identify the first failing dependency or deployment change.
 6.  Confirm whether the issue affects all traffic or a subset.
 7.  Validate the fix and monitor recovery.
+
+**How I answer it**
 
 Example:
 
@@ -1524,9 +1722,12 @@ across metrics, traces, and changes.
 
 ## Q88. What makes a good production log?
 
+**Start here: the concepts**
 Prefer structured logs with timestamp, severity, service name,
 environment, version, request/trace ID, operation, duration, outcome,
 and stable error code.
+
+**How I answer it**
 
 Avoid: - Passwords, tokens, secrets, or unnecessary personal data. -
 Logging the same exception repeatedly at every layer. - Huge
@@ -1554,6 +1755,7 @@ Correlation and trace IDs help connect them.
 
 ## Q90. A Spring Boot API is slow. How would you troubleshoot it?
 
+**Start here: the concepts**
 **Strong answer structure:** 1. Quantify the symptom: p50/p95/p99
 latency, error rate, affected endpoints, start time, and customer
 impact. 2. Check recent releases, configuration changes, and traffic
@@ -1565,11 +1767,14 @@ synchronous message operations. 7. Reproduce under representative load
 and change one variable at a time. 8. Validate with before/after
 measurements and add regression coverage.
 
+**How I answer it**
+
 Do not start by increasing every timeout or resource limit. Identify the
 bottleneck first.
 
 ## Q91. A Kafka consumer's lag grows continuously. What do you do?
 
+**Start here: the concepts**
 -   Verify production and consumption rates.
 -   Break lag down by partition to find skew.
 -   Check consumer processing latency, exceptions, retries, and
@@ -1581,13 +1786,18 @@ bottleneck first.
 -   Tune batch and processing behavior only after measuring.
 -   Define a safe replay or recovery plan if the backlog is very large.
 
+**How I answer it**
+
 If a single key causes a hot partition, simply adding consumers may not
 solve the problem.
 
 ## Q92. An event is processed twice. How do you prevent duplicate business effects?
 
+**Start here: the concepts**
 Assume at-least-once delivery unless the full processing boundary proves
 otherwise. Include a stable event ID and make the consumer idempotent.
+
+**How I answer it**
 
 For example, a database table can record processed event IDs with a
 unique constraint in the same transaction as the business update. If the
@@ -1600,6 +1810,7 @@ external database or API is updated exactly once.
 
 ## Q93. A downstream service is unavailable. How should your service behave?
 
+**Start here: the concepts**
 -   Apply a short, explicit timeout.
 -   Retry only transient failures, with bounded exponential backoff and
     jitter.
@@ -1611,11 +1822,16 @@ external database or API is updated exactly once.
 -   Emit metrics, structured logs, and traces.
 -   Recover queued work safely and monitor for a retry storm.
 
+**How I answer it**
+
 A fallback is appropriate only if the business can tolerate its
 semantics---for example, showing cached data may be acceptable for a
 product catalog but not for confirming a payment.
 
 ## Q94. How would you design a resilient order-processing service?
+
+**Start here: the concepts**
+A resilient order flow persists the order and its publication intent together. Workers can then retry downstream steps with stable identifiers so a repeated event has one business effect.
 
 **One possible architecture:**
 
@@ -1661,6 +1877,7 @@ not be presented as a single ACID transaction spanning all services.
 
 ## Q95. How would you deploy and operate a Spring Boot service?
 
+**Start here: the concepts**
 A practical checklist: - Build a versioned artifact and run automated
 tests. - Scan dependencies and container images. - Externalize
 configuration and protect secrets. - Configure resource requests/limits
@@ -1671,17 +1888,22 @@ error rate, latency, throughput, JVM, database pools, Kafka lag, and
 restarts. - Keep rollback and database/event-schema compatibility
 plans. - Verify backup and recovery requirements.
 
+**How I answer it**
+
 A successful deployment means more than a green build: verify runtime
 health and business behavior.
 
 ## Q96. How do you explain a difficult production incident in an interview?
 
+**Start here: the concepts**
 Use the STAR structure: - **Situation:** Describe the system and
 customer/business impact. - **Task:** State your responsibility. -
 **Action:** Explain evidence gathered, tools used, hypotheses tested,
 communication, and mitigation. - **Result:** Quantify recovery or
 improvement where possible. - **Learning:** Explain the permanent fix,
 tests, alerting, or runbook added.
+
+**How I answer it**
 
 Be accurate about your personal contribution. Do not invent metrics. A
 good incident answer shows disciplined diagnosis and prevention, not

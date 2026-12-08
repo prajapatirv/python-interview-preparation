@@ -11,6 +11,7 @@ Lead interviews start here to check depth, not definitions. Always add "when it 
 JVM runs bytecode. JRE = JVM + core libraries. JDK = JRE + compiler (`javac`) and tools (`jar`, `jcmd`, `jshell`). Since Java 11 there is no separate JRE download; you ship the JDK or a trimmed runtime made with `jlink`.
 
 ### Q2 [basic] What is the equals/hashCode contract and what breaks if you violate it?
+**Start here: the concepts**
 If `a.equals(b)` then `a.hashCode() == b.hashCode()`. Equal objects must land in the same hash bucket.
 - Override `equals` only -> `HashMap.get()` returns null for an equal key because it looks in the wrong bucket.
 - Mutable fields inside `hashCode` -> the object "disappears" from a `HashSet` after you change it.
@@ -29,6 +30,7 @@ Checked exceptions (`IOException`) must be declared or caught; unchecked (`Runti
 `final`: constant / not overridable / not subclassable. `finally`: block that runs after try/catch (except JVM exit). `finalize()`: deprecated for removal - unreliable; use `try-with-resources` or `Cleaner`.
 
 ### Q7 [intermediate] How does HashMap work internally (Java 8+)?
+**Start here: the concepts**
 Array of buckets; index = `(n-1) & hash(key)`. Collisions form a linked list; when a bucket reaches 8 entries and the table is at least 64 long, it becomes a red-black tree (O(log n) worst case). Default capacity 16, load factor 0.75, resize doubles the table and redistributes. Not thread-safe: concurrent resize can lose data.
 Flow to recite: `hashCode` -> spread (`h ^ h>>>16`) -> `(n-1) &` -> compare `hash` then `equals` -> store/replace. Resize moves each node by `oldCap` using one hash bit. Treeify at 8 only if table >= 64 (else resize), untreeify at 6. Average O(1); the tree only bounds the worst bucket.
 > Follow-up they may ask: why capacity is a power of two (fast bit-mask index); same hash different keys; mutable keys; Java 7 resize infinite loop. Full answer: `deep_dive/02_collections.md` Q1-Q7.
@@ -78,7 +80,11 @@ Default deserialization can instantiate arbitrary classes - a well-known securit
 `new BigDecimal("2.0").equals(new BigDecimal("2.00"))` is **false** (scale differs) but `compareTo` returns 0. So a `HashSet` keeps both, while a `TreeSet` keeps one. For money use `BigDecimal` with explicit scale and `RoundingMode`, never `double`; construct from `String`, not `double`.
 
 ### Q21 [design] Design a thread-safe LRU cache. What would you use in production?
+**Start here: the concepts**
 Interview version: `LinkedHashMap` with `accessOrder=true` and `removeEldestEntry`, wrapped in `Collections.synchronizedMap` (or a `ReentrantLock`).
+
+**How I answer it**
+
 ```java
 class Lru<K,V> extends LinkedHashMap<K,V> {
   private final int max;
@@ -89,12 +95,14 @@ class Lru<K,V> extends LinkedHashMap<K,V> {
 Production: use **Caffeine** (window-TinyLFU, async loading, TTL, stats) or Redis for a shared cache. Discuss invalidation, stampede protection (`LoadingCache` loads once per key) and cache metrics.
 
 ### Q22 [design] Design an exception strategy for a layered service (controller -> service -> repository).
+**Start here: the concepts**
 - One `AppException` base (unchecked) with an error code; subclasses by *decision*: `NotFoundException`, `ValidationException`, `ConflictException`, `DependencyUnavailableException` (retryable).
 - Lower layers wrap with a cause (`throw new X("...", e)`) and never leak persistence types upward.
 - One `@RestControllerAdvice` maps exceptions to HTTP status + a stable error body (RFC 7807 `ProblemDetail`).
 - Log once, at the boundary, with a correlation id; never log and rethrow at every layer.
 
 ### Q23 [design] Design an in-memory deduplication and top-N analytics component for a stream of 10 million events per hour.
+**Start here: the concepts**
 - **Requirements:** exact vs approximate counts, memory ceiling, one JVM or many.
 - **Approach:** dedupe with a bounded `Caffeine` cache or a `Set` of event ids per time window; top-N with a `ConcurrentHashMap<String, LongAdder>` plus a size-N `PriorityQueue` (min-heap) built at read time.
 - **Trade-offs:** exact counts cost memory; for very high cardinality use a Bloom filter / Count-Min Sketch and accept a small error.

@@ -48,10 +48,13 @@ their answer, and the priority-checklist table maps the five interview priority 
 
 #### Q1. Process vs thread - and why does it matter in a Spring Boot service? (guide Q97)
 
+**Start here: the concepts**
 A **process** is an isolated program instance: its own virtual address space, file handles and OS-level resources.
 A crash or memory leak in one does not corrupt another, and they communicate through IPC (sockets, pipes, shared
 files, message brokers). A **thread** is a schedulable path of execution *inside* a process. All threads of a process
 share the **heap** and static data, but each has its own **stack** and program counter.
+
+**How I answer it**
 
 Consequences:
 
@@ -87,8 +90,11 @@ Virtual threads (Java 21) make threads cheap enough for blocking I/O, but they d
 
 #### Q2. HashMap vs ConcurrentHashMap (guide Q98)
 
+**Start here: the concepts**
 `HashMap` is fast and unsynchronized. Under concurrent writes it can lose entries, throw
 `ConcurrentModificationException` during iteration, and (on old JDKs) loop forever while resizing.
+
+**How I answer it**
 
 `ConcurrentHashMap` (Java 8+) uses **CAS for empty bins and per-bin `synchronized` locking** for collisions; reads are
 mostly lock-free. It does not allow `null` keys or values because `get()` returning `null` would be ambiguous (absent
@@ -121,6 +127,7 @@ or the database.
 
 #### Q3. synchronized vs ReentrantLock (guide Q99)
 
+**Start here: the concepts**
 Both are **reentrant** mutual-exclusion locks with the same memory-visibility guarantees (a release happens-before
 the next acquire). The differences are about control:
 
@@ -132,6 +139,8 @@ the next acquire). The differences are about control:
 | Fair (FIFO) ordering | no | `new ReentrantLock(true)` (lower throughput) |
 | Multiple wait conditions | one monitor `wait/notify` | several `Condition` objects |
 | Read-mostly workload | - | `ReentrantReadWriteLock` / `StampedLock` |
+
+**How I answer it**
 
 ```java
 class Account {
@@ -158,9 +167,12 @@ off. A senior answer also says the best lock is **no lock**: immutable objects, 
 
 #### Q4. Why ExecutorService, and how do you size and bound it? (guide Q114)
 
+**Start here: the concepts**
 Creating a `Thread` per task is unbounded, wastes memory (each stack is ~1 MB) and gives no queueing, reuse,
 result handling or shutdown. A pool decouples *task submission* from *thread management* and gives you
 **back-pressure**: the one lever that stops a traffic spike from turning into an out-of-memory crash.
+
+**How I answer it**
 
 Anatomy of `ThreadPoolExecutor`: tasks go to a core thread; when core threads are busy they enter the **queue**; only
 when the queue is full does it grow towards `maximumPoolSize`; when both are full the **rejection policy** runs
@@ -186,6 +198,7 @@ parallel streams; forgetting `shutdown()`; swallowed exceptions in `execute()` (
 
 #### Q5. What does `@SpringBootApplication` actually do? (guide Q100)
 
+**Start here: the concepts**
 It is a **meta-annotation** combining:
 
 1. `@SpringBootConfiguration` - a specialised `@Configuration`; the class can declare `@Bean` methods.
@@ -194,6 +207,8 @@ It is a **meta-annotation** combining:
    `@ConditionalOnClass`, `@ConditionalOnMissingBean`, `@ConditionalOnProperty` ...
 3. `@ComponentScan` - registers `@Component`/`@Service`/`@Repository`/`@RestController`/`@Configuration`
    classes found in **the annotated class's package and all sub-packages**.
+
+**How I answer it**
 
 Two practical consequences: **where you put the class matters**, and **your own bean wins** over auto-configuration
 because of `@ConditionalOnMissingBean`.
@@ -215,10 +230,13 @@ auto-configurations matched and why others did not. Exclude one with
 
 #### Q6. Walk through the bean lifecycle (guide Q101)
 
+**Start here: the concepts**
 For a singleton: **instantiate -> populate properties/inject -> `*Aware` callbacks (`BeanNameAware`,
 `ApplicationContextAware`) -> `BeanPostProcessor.postProcessBeforeInitialization` -> `@PostConstruct` ->
 `InitializingBean.afterPropertiesSet` -> custom init-method -> `postProcessAfterInitialization` -> ready ->
 `@PreDestroy` -> `DisposableBean.destroy` -> custom destroy-method.**
+
+**How I answer it**
 
 The step interviewers care about is `postProcessAfterInitialization`: that is where Spring wraps the bean in a
 **proxy** for `@Transactional`, `@Async`, `@Cacheable` and AOP. It explains the famous self-invocation bug:
@@ -251,9 +269,12 @@ delays readiness.
 
 #### Q7. PUT vs PATCH, and what idempotency means for each (guide Q102)
 
+**Start here: the concepts**
 **PUT** sends the *complete* representation and the server replaces the stored one. Re-sending the same PUT yields
 the same state: idempotent by definition. Fields omitted are treated as cleared/defaulted, which is the usual
 source of accidental data loss.
+
+**How I answer it**
 
 **PATCH** sends a *delta*. Two formats: **JSON Merge Patch** (`application/merge-patch+json`: send the changed
 fields, `null` deletes) and **JSON Patch** (`application/json-patch+json`: an ordered list of `add/remove/replace`
@@ -286,7 +307,10 @@ operations safe with an **`Idempotency-Key`** header persisted with the result.
 
 #### Q8. Retry vs circuit breaker (guide Q103)
 
+**Start here: the concepts**
 Think of **retry** as "try again, it was probably a blip" and the **circuit breaker** as "stop, it is not a blip".
+
+**How I answer it**
 
 *Retry* masks transient faults: network glitches, a pod being restarted, a `503` during a deploy. It is only safe
 for **idempotent** operations and must be bounded: max attempts, **exponential backoff**, **jitter**, and an
@@ -316,9 +340,12 @@ Stock unknownStock(String sku, Throwable t) { return Stock.assumeAvailable(sku);
 
 #### Q9. Timeouts and bulkheads (guide Q104)
 
+**Start here: the concepts**
 A missing timeout is the single most common cause of cascading failure. Little's Law makes it concrete: if each
 request holds a thread and the dependency takes 30 s instead of 100 ms, a 200-thread pool carries **6.7 req/s**
 instead of 2,000. The service is "down" although nothing crashed.
+
+**How I answer it**
 
 Set, at minimum: **connect timeout**, **read/response timeout** (RestClient/WebClient/Feign/JDBC/Kafka producer
 `delivery.timeout.ms`), and an **overall deadline** for the request that downstream budgets are carved from
@@ -342,9 +369,12 @@ fail fast, degrade the non-critical feature, keep the critical path alive. Size 
 
 #### Q10. API Gateway (guide Q112)
 
+**Start here: the concepts**
 A gateway is the **edge** of the system: clients talk to one address, and it routes to services, terminates TLS,
 validates tokens, applies rate limits, and can aggregate calls. It also centralises CORS, request logging and
 the injection of a **trace/correlation ID**.
+
+**How I answer it**
 
 Choices: Spring Cloud Gateway (reactive, code-configured), Kong/NGINX/Envoy, or a cloud-native gateway (AWS API
 Gateway, Azure APIM). BFF ("backend for frontend") variants give each client type (web, mobile) its own
@@ -361,9 +391,12 @@ using it for service-to-service calls inside the cluster (use a mesh or direct d
 
 #### Q11. Retry topics (guide Q105)
 
+**Start here: the concepts**
 Why not just loop and retry inside the listener? Because the consumer processes a partition **sequentially**: one
 slow, retried message blocks every message behind it (**head-of-line blocking**) and, if the retry loop outlasts
 `max.poll.interval.ms`, the consumer is declared dead and the group rebalances - making things worse.
+
+**How I answer it**
 
 A **non-blocking retry topic** design parks the failed record and moves on:
 
@@ -392,6 +425,7 @@ Trade-offs and traps:
 
 #### Q12. What happens when a consumer dies (guide Q106)
 
+**Start here: the concepts**
 Sequence in a group of three consumers on six partitions:
 
 1. The process is killed, OOMs, or the node loses the network. **Heartbeats stop.** (Heartbeats come from a
@@ -401,6 +435,8 @@ Sequence in a group of three consumers on six partitions:
 3. The coordinator triggers a **rebalance**; partitions are redistributed by the assignor.
 4. New owners start from each partition's **last committed offset** (or `auto.offset.reset` if none).
 5. Records processed *after* the last commit but *before* the crash are **processed again**.
+
+**How I answer it**
 
 ```
 committed offset = 100     consumer processes 101..108, crashes before committing
@@ -420,7 +456,10 @@ add consumers. *Run:* `12_kafka/02` shows the reassignment and the replayed reco
 
 #### Q13. Payment is slow and lag is rising (guide Q111)
 
+**Start here: the concepts**
 This is a scenario answer: **symptom -> bottleneck -> stabilise -> fix -> prevent**.
+
+**How I answer it**
 
 *Quantify.* `lag growth rate = arrival rate - processing rate`. If a consumer takes 500 ms per record it does 2
 rec/s; 100 rec/s of arrivals need 50 consumer threads, which needs **at least 50 partitions**. If the topic has
@@ -453,7 +492,10 @@ record the outcome before committing the offset, so rebalances and retries never
 
 #### Q14. 100 -> 600 TPS (guide Q107)
 
+**Start here: the concepts**
 Never start with "add servers". Start with **arithmetic and a bottleneck hunt**.
+
+**How I answer it**
 
 Little's Law: `L = lambda x W` (in-flight requests = arrival rate x time in system). At 200 ms latency:
 100 TPS -> 20 in flight, 600 TPS -> 120 in flight. If one instance sustains ~40 concurrent requests before
@@ -478,6 +520,7 @@ autoscale (HPA on CPU or a custom metric such as in-flight requests or consumer 
 
 #### Q15. Aggregating 3-5 APIs within 10 seconds (guide Q108)
 
+**Start here: the concepts**
 Sequential calls add (2 + 2 + 3 = 7 s and then one slow call breaks the budget). Parallel calls cost about the
 **slowest** one. Design with a **time budget**:
 
@@ -485,6 +528,8 @@ Sequential calls add (2 + 2 + 3 = 7 s and then one slow call breaks the budget).
 2. Run them in parallel on a **bounded** executor with a per-call timeout *smaller* than the total budget.
 3. Combine with `allOf`; optional failures degrade to defaults, mandatory failures fail the request.
 4. Put a circuit breaker on each so a dead dependency costs nothing.
+
+**How I answer it**
 
 ```java
 var customer = supplyAsync(() -> customerApi.get(id), io).orTimeout(4, SECONDS);                       // mandatory
@@ -505,6 +550,7 @@ endpoint/webhook. *Run:* `01_java8_core/04`.
 
 #### Q16. Zero-downtime deployment (guide Q109)
 
+**Start here: the concepts**
 Zero downtime is the product of four properties:
 
 1. **Capacity during rollout** - never fewer healthy instances than needed (`maxUnavailable: 0`, `maxSurge: 1`).
@@ -514,6 +560,8 @@ Zero downtime is the product of four properties:
    Kafka consumers (commit, leave group), then exit - inside `terminationGracePeriodSeconds`.
 4. **Backward compatibility** - old and new versions run *simultaneously* for minutes or hours, against the
    *same* database and topics.
+
+**How I answer it**
 
 Strategies: **rolling** (default), **blue/green** (instant switch and rollback; double the capacity, hard with
 DB changes), **canary** (a small percentage, auto-rollback on SLO breach), **feature flags** (decouple deploy from
@@ -539,10 +587,13 @@ causes redelivery), and a tested rollback.
 
 #### Q17. Distributed tracing (guide Q110)
 
+**Start here: the concepts**
 Logs from 8 services interleave and cannot answer "why was *this* request slow?". A **trace** is the tree of
 **spans** for one request: each span has an ID, parent ID, start time, duration, and tags.
 The **trace ID** is created at the edge and propagated on every call - HTTP header (W3C `traceparent`, or B3), Kafka
 record headers, and across thread hand-offs.
+
+**How I answer it**
 
 In Spring Boot 3: **Micrometer Tracing** (bridge to OpenTelemetry or Brave) auto-instruments `RestClient`,
 `WebClient`, `@Scheduled`, Kafka templates/listeners, JDBC (with datasource-micrometer). It also puts `traceId`
@@ -565,10 +616,13 @@ complementary - **metrics tell you *that* it is slow, traces *where*, logs *why*
 
 #### Q18. CAP theorem (guide Q113)
 
+**Start here: the concepts**
 CAP says that in the presence of a **network partition** a replicated store cannot be both fully **consistent**
 (linearizable: every read sees the latest write) and fully **available** (every non-failing node answers).
 Because partitions *will* happen, the real decision is what to sacrifice **during** one. Outside a partition you
 can have both; **PACELC** extends this: *else* (no partition) you still trade **latency vs consistency**.
+
+**How I answer it**
 
 | Style | During a partition | Examples |
 |---|---|---|
@@ -590,7 +644,10 @@ vector clocks, CRDTs), read-repair/anti-entropy, and user-visible "your change m
 
 #### Q19. Producer `acks=0 / 1 / all` and what each really guarantees (supplement Q115)
 
+**Start here: the concepts**
 `acks` is how many brokers must confirm a write before the producer treats it as sent.
+
+**How I answer it**
 
 | `acks` | Who confirms | Loses data when | Latency | Use for |
 |---|---|---|---|---|
@@ -616,8 +673,11 @@ Topic side: `replication.factor=3`, `min.insync.replicas=2`, `unclean.leader.ele
 
 #### Q20. A consumer is slow. How do you find out why and fix it? (supplement Q116)
 
+**Start here: the concepts**
 Slow means `processing time per record x records per poll` is large, so lag grows and, past
 `max.poll.interval.ms`, the consumer is evicted and the group rebalances (a *rebalance storm* makes it worse).
+
+**How I answer it**
 
 Diagnose by splitting the time:
 
@@ -649,7 +709,10 @@ void handle(List<ConsumerRecord<String, Order>> batch) {  // batch listener: one
 
 #### Q21. Kafka performance tuning: producer, broker and consumer (supplement Q117)
 
+**Start here: the concepts**
 Tune against a **goal** (throughput vs latency vs durability), changing one thing at a time.
+
+**How I answer it**
 
 | Side | Knob | Effect |
 |---|---|---|
@@ -670,6 +733,7 @@ without a stated loss tolerance; partitions are the unit of parallelism, so peak
 
 #### Q22. Exactly-once semantics (EOS): what Kafka gives and what it does not (supplement Q118)
 
+**Start here: the concepts**
 Three layers, often confused:
 
 1. **Idempotent producer** (`enable.idempotence=true`): broker de-duplicates retries using producer ID + sequence
@@ -677,6 +741,8 @@ Three layers, often confused:
 2. **Transactions** (`transactional.id`): atomic write to **multiple partitions/topics** together with the
    **consumed offsets**. Consumers with `isolation.level=read_committed` see only committed data.
 3. **Kafka Streams** `processing.guarantee=exactly_once_v2`: packages (2) for read-process-write.
+
+**How I answer it**
 
 ```java
 producer.initTransactions();
@@ -693,7 +759,10 @@ run twice after a crash. For those, the realistic target is **at-least-once deli
 
 #### Q23. Distributed transactions: why not 2PC, and what instead? (supplement Q119)
 
+**Start here: the concepts**
 A **distributed transaction** spans several services/databases that must all commit or all roll back.
+
+**How I answer it**
 
 **Two-phase commit (2PC / XA):** a coordinator asks every participant to *prepare*, then *commit*. It gives atomicity,
 but participants hold locks while waiting, the coordinator is a single point of failure, latency is the slowest

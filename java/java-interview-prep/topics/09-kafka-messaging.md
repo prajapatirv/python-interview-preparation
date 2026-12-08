@@ -47,6 +47,7 @@ Producers publish to an **exchange** (direct, topic, fanout, headers) which rout
 The partition leader and eligible caught-up followers form its in-sync replica set (ISR). With replication factor 3, minimum ISR 2 and `acks=all`, a healthy three-member ISR can lose one broker and still acknowledge writes after leader election. If only two members were in sync before the loss, losing one of those leaves too few to acknowledge writes. Producers may need to retry during failover.
 
 ### Q14 [advanced] How do you size partitions and choose keys?
+**Start here: the concepts**
 Partitions >= max consumers you want in parallel; start from target throughput / per-partition throughput (~10 MB/s is a rough rule), leave growth room (you can add but not reduce, and adding changes key mapping). Choose a key with even distribution and the ordering unit you need (orderId, accountId). Beware hot keys (one huge customer) - consider salting if ordering allows.
 
 ### Q15 [advanced] Explain log compaction and retention.
@@ -59,15 +60,18 @@ Schema Registry with Avro/Protobuf/JSON Schema; messages carry a schema id. Use 
 **Consumer lag** per partition (the most important metric), records consumed rate, processing time, rebalance count, error/DLT rate, under-replicated partitions and request latency on brokers (JMX -> Prometheus/Datadog/CloudWatch). Alert on lag growing for N minutes, not on one spike. Burrow/Kafka UI/Conduktor help inspect.
 
 ### Q18 [advanced] Consumer lag is growing - how do you debug?
+**Start here: the concepts**
 1. Is the producer rate up or the consumer rate down? 2. Check the handler time per record (slow DB call, downstream timeout). 3. Rebalance loops (poll interval exceeded). 4. Partition skew (one hot partition). 5. Poison message retrying forever. Fix: optimise the handler/batch writes, increase partitions + consumers (not beyond partitions), use concurrency in the listener, move slow work off the poll thread safely, scale downstream.
 
 ### Q19 [advanced] What are Kafka transactions and exactly-once in Kafka Streams?
 A transactional producer atomically writes output records and the consumed offsets; consumers using `read_committed` only see committed data. Kafka Streams enables it with `processing.guarantee=exactly_once_v2`. It covers Kafka-to-Kafka only; an external database still needs idempotency.
 
 ### Q20 [advanced] What changed with Kafka 4.0 (KRaft, queues)?
+**Start here: the concepts**
 ZooKeeper is gone: metadata is managed by a Raft quorum inside Kafka (simpler ops, faster failover and recovery, higher partition limits). Clusters on ZooKeeper must migrate to KRaft (via 3.x) before upgrading. **Queues for Kafka / share groups** let multiple consumers cooperatively read the same partition with per-record acknowledgement (early access in 4.0, preview in 4.1) - helpful for queue-style workloads. Say "check the current release notes" for production use.
 
 ### Q21 [design] Design an event pipeline: ingest court files -> parse -> publish to Kafka -> sink to a database.
+**Start here: the concepts**
 Files land in S3 -> an S3 event/notification triggers a parser (Quarkus CLI/Lambda) -> normalised JSON/Avro events keyed by record id are produced to Kafka -> a consumer group batches records, validates, upserts into the DB (idempotent), then commits offsets -> failures go to a DLT with the reason and original offset -> replay tool re-drives the DLT. Metrics: lag, parse failures per court/format, DLT size. Make parsers pure and unit-testable.
 
 ### Q22 [design] Design a notification system handling 50k events/sec with retries and ordering per user.

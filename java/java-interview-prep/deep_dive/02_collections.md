@@ -24,6 +24,12 @@ what if the key is mutable, what changed in Java 8, how does resize work, is it 
 
 ### Q1. How does `HashMap` work internally?
 
+**Start here: the concepts**
+Don't stop at "it uses hashing". The whole flow in one line:
+key → `hashCode()` → spread → bucket index → compare `hash` then `equals` → store / return value.
+
+**How I answer it**
+
 Don't stop at "it uses hashing". The whole flow in one line:
 **key → `hashCode()` → spread → bucket index → compare `hash` then `equals` → store / return value.**
 
@@ -112,17 +118,23 @@ One-line memory trick: **hashCode -> spread -> `(n-1) &` -> equals -> value; res
 
 ### Q2. Why is the capacity a power of two?
 
+**Start here: the concepts**
 Three reasons, in the order to say them:
 1. **Cheap index.** `(n-1) & h` is one AND instead of an integer modulo (division). For `n = 16`, `n-1 = 1111b`, so the AND keeps the low 4 bits of the hash. For a non-power-of-two such as 12, `n-1 = 1011b` has a zero bit, so bucket indexes with that bit set could never be produced: slots would sit permanently empty and collisions go up.
 2. **Uniform use of every bucket.** A power-of-two mask is all ones, so every bucket is reachable. That is also why the hash is *spread* (`h ^ (h >>> 16)`): the mask only sees low bits.
 3. **Cheap resize.** Doubling adds exactly one more mask bit, so each node either stays at `i` or moves to `i + oldCap`, decided by `(hash & oldCap)`. No hash is recomputed.
+
+**How I answer it**
 
 `new HashMap<>(10)` is rounded up to 16 (`tableSizeFor`); `new HashMap<>(100)` -> 128. If you will hold N entries, size it as `N / 0.75 + 1` (or `HashMap.newHashMap(N)` in Java 19+) so it never resizes.
 **Contrast** (good follow-up): `Hashtable` uses prime sizes and `%`, which spreads poorly-hashed keys better but is slower, which is why `HashMap` chose bit-masking plus a spreading step instead.
 
 ### Q3. What happens if two different keys have the same hash code? What if `hashCode` always returns 42?
 
+**Start here: the concepts**
 Same hash is a **collision, not a duplicate**: `"Aa".hashCode() == "BB".hashCode() == 2112`, yet they are different keys. They land in the same bucket and `HashMap` tells them apart by `equals`; both are kept.
+
+**How I answer it**
 
 If `hashCode` always returns 42 (legal, just terrible), every key goes to one bucket:
 - Java 7: one linked list -> every `get`/`put` is O(n), the whole map is a list.
@@ -133,7 +145,10 @@ Say this in the interview: *"same hash is allowed and handled by equals; the cos
 
 ### Q4. What breaks if you override `equals` but not `hashCode`?
 
+**Start here: the concepts**
 Without an override, `hashCode` is the **identity** hash, so two logically equal objects (`new Employee(101)` twice) hash to different buckets. `get` goes to the wrong bucket and returns `null`; `HashSet.add` stores both, so you get "duplicates" (example 01 section 2). It only *sometimes* works (same bucket by luck), which makes it a nasty intermittent bug.
+
+**How I answer it**
 
 ```java
 Employee a = new Employee(101), b = new Employee(101);   // equals() overridden, hashCode() not
@@ -151,6 +166,7 @@ Rules of thumb: derive both from the **same** fields; use `Objects.equals/hash`,
 
 ### Q5. Why are `String` and `Integer` good keys? What is wrong with a mutable key?
 
+**Start here: the concepts**
 **Good keys** (`String`, `Integer`, `Long`, `UUID`, enums, `record`s of immutable fields) are immutable, so the hash never changes; `String` even caches its hash after the first call, so repeated lookups are free.
 
 **The mutable-key trap:**
@@ -166,6 +182,11 @@ Fixes: immutable keys (final fields, defensive copies), or remove the entry, mut
 
 ### Q6. `HashMap` vs `Hashtable` vs `Collections.synchronizedMap` vs `ConcurrentHashMap`?
 
+**Start here: the concepts**
+A map shared by writers needs a concurrency policy. ConcurrentHashMap supplies atomic operations on a key, while a synchronized wrapper serializes access through one lock.
+
+**How I answer it**
+
 | | Thread-safe | Null key/value | Locking | Notes |
 |---|---|---|---|---|
 | `HashMap` | no | 1 null key, null values | – | default choice, single thread |
@@ -177,7 +198,10 @@ Fixes: immutable keys (final fields, defensive copies), or remove the entry, mut
 
 ### Q7. How does `ConcurrentHashMap` achieve concurrency in Java 8+?
 
+**Start here: the concepts**
 **Evolution (say this first):** Java 7 split the map into 16 `Segment`s, each a `ReentrantLock`: concurrency was capped at the segment count and fixed at construction. Java 8 removed segments and locks **per bucket**, so concurrency scales with table size.
+
+**How I answer it**
 
 How Java 8+ works:
 - **Reads take no lock.** Table cells and node `val`/`next` are `volatile`; a `get` just reads (so readers never block writers or each other).
@@ -193,17 +217,20 @@ How Java 8+ works:
 
 ### Q8. `ArrayList` vs `LinkedList`?
 
+**Start here: the concepts**
 `ArrayList`: contiguous array, O(1) index, amortised O(1) append, O(n) middle insert but with excellent cache locality, so it usually beats `LinkedList` even for middle inserts at realistic sizes.
 `LinkedList`: O(1) insert/remove *given an iterator position*, but O(n) to find that position, 24+ bytes per node and poor locality.
 Use `ArrayDeque` for queue/stack semantics. Pre-size `ArrayList` when you know the size.
 
 ### Q9. What is fail-fast iteration, and how do you remove while iterating?
 
+**Start here: the concepts**
 `ArrayList`/`HashMap` iterators check a `modCount`; structural modification from outside the iterator throws `ConcurrentModificationException` (best effort, not a guarantee).
 Safe ways: `Iterator.remove()`, `Collection.removeIf(predicate)`, collecting into a second list, or a concurrent/copy-on-write collection (weakly consistent: no exception, may not see recent changes).
 
 ### Q10. `Arrays.asList` vs `List.of` vs `new ArrayList<>(...)`?
 
+**Start here: the concepts**
 - `Arrays.asList(a)`: fixed-size **view** over the array; `set` writes through to the array; `add/remove` throw `UnsupportedOperationException`; allows `null`.
 - `List.of(...)` (9+): truly immutable, rejects `null`, throws on any mutation; `contains(null)` also throws.
 - `new ArrayList<>(coll)`: independent, mutable copy.
@@ -211,11 +238,13 @@ Safe ways: `Iterator.remove()`, `Collection.removeIf(predicate)`, collecting int
 
 ### Q11. `Comparable` vs `Comparator`, and what does "consistent with equals" mean?
 
+**Start here: the concepts**
 `Comparable` is the natural order, implemented by the class; `Comparator` is an external order (compose with `comparing(...).thenComparing(...).reversed()`).
 `TreeSet`/`TreeMap` use `compareTo`/`compare` for identity, **not** `equals`. If `compareTo == 0` for two objects that are not `equals`, a `TreeSet` drops one while a `HashSet` keeps both (example 02 section 4). Keep them consistent or document the difference.
 
 ### Q12. When do you use `CopyOnWriteArrayList`, `LinkedHashMap`, `PriorityQueue`, `EnumMap`?
 
+**Start here: the concepts**
 - `CopyOnWriteArrayList`: read-mostly lists such as listener registries; every write copies the array.
 - `LinkedHashMap(accessOrder=true)` + `removeEldestEntry`: a six-line LRU cache (example 02 section 3). Not thread-safe by itself.
 - `PriorityQueue`: heap; `poll()` returns the min; **iteration order is not sorted**.
@@ -223,6 +252,7 @@ Safe ways: `Iterator.remove()`, `Collection.removeIf(predicate)`, collecting int
 
 ### Q13. Design question: implement an LRU cache. What are the trade-offs?
 
+**Start here: the concepts**
 **Option 1** — `LinkedHashMap` in access-order mode (above): shortest, O(1), single-threaded.
 **Option 2** — `HashMap<K, Node>` + doubly linked list (the classic interview whiteboard): `get` moves the node to the head, `put` inserts at head and evicts the tail.
 **Concurrency**: a single lock is fine to start; for high contention use a sharded map, or just use **Caffeine** (W-TinyLFU, size/time-based eviction, async refresh, stats). Say which you'd ship and why: *don't hand-roll caches in production*.

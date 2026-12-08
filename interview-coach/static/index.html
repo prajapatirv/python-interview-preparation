@@ -165,6 +165,7 @@ select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; ba
     <span class="seg" id="stacks"></span>
     <nav class="views" id="views">
       <button data-view="home">Topics</button>
+      <button data-view="genai">GenAI path</button>
       <button data-view="ask">Ask anything</button>
       <button data-view="mock">Mock interview</button>
       <button data-view="jd">Job description</button>
@@ -344,6 +345,7 @@ function render() {
   const main = $('#main');
   const v = S.view;
   if (v === 'topic' && S.topic) return renderTopic(main, S.topic);
+  if (v === 'genai') return renderGenAI(main);
   if (v === 'plan') return renderPlan(main);
   if (v === 'ask') return renderAsk(main);
   if (v === 'mock') return renderMock(main);
@@ -1177,6 +1179,25 @@ async function renderReview(main) {
       box.appendChild(el);
     });
   } catch (e) { box.innerHTML = '<blockquote>' + esc(e.message) + '</blockquote>'; }
+}
+
+async function renderGenAI(main) {
+  main.innerHTML = '<h1>GenAI learning path</h1><p>Loading questions...</p>';
+  try {
+    const stages = await api('/api/genai');
+    if (S.view !== 'genai') return;
+    const count = stages.reduce((total, stage) => total + stage.questions.length, 0);
+    main.innerHTML = '<h1>GenAI learning path</h1><p class="sub">' + count +
+      ' questions across Java and Python. Choose a stage to see its questions.</p>' +
+      stages.map(stage => '<details class="card"><summary><strong>' + esc(stage.title) +
+        '</strong> (' + stage.questions.length + ')</summary><p>' + esc(stage.objective) +
+        '</p><ul>' + stage.questions.map(q => '<li><a href="#/' + encodeURIComponent(q.stack) +
+          '/q/' + encodeURIComponent(q.id) + '">' + esc(q.title) + '</a> <small>' +
+          esc(q.stack + ' / ' + q.source.split('/').pop() + ' ' + q.label) +
+          '</small></li>').join('') + '</ul></details>').join('');
+  } catch (err) {
+    if (S.view === 'genai') main.textContent = 'Could not load the GenAI path. ' + err.message;
+  }
 }
 
 async function renderCoverage(main) {

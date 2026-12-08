@@ -6,6 +6,7 @@ focus: Team lead (4+ yrs) - delivery, mentoring, estimation, stakeholder managem
 Use STAR with numbers. Keep each story to ~2 minutes and prepare 6-8 stories you can bend to many questions: a production incident, a conflict, a mentoring win, a failed decision, a delivery under pressure, a technical migration, an improvement you drove, a disagreement with a client.
 
 ### Q1 [basic] Tell me about yourself (90-second version).
+**Start here: the concepts**
 Structure: current role and scale -> core strengths -> 2 proof points -> why this role. Example frame: "12+ years in Java, last 4+ leading teams at [your company]; I design and deliver Spring Boot/Quarkus services, event-driven pipelines on Kafka and AWS, and I lead code reviews, mentoring and client communication. Recently I built [X] and cut [Y]. I'm looking for a Lead role where I own architecture and delivery for [Z]."
 
 ### Q2 [basic] What does a Lead Java developer do beyond coding?
@@ -72,4 +73,5 @@ DORA: deployment frequency, lead time for changes, change failure rate, time to 
 How is the team structured and what does the Lead own? What is the deployment frequency and incident process? What does the tech roadmap look like (Java/Spring upgrades, cloud)? How is technical debt handled? What does success look like in the first 6 months?
 
 ### Q23 [design] Design an onboarding and growth plan for a new junior engineer and a new senior engineer joining your team.
+**Start here: the concepts**
 Junior: a buddy, a small first PR in week one, a curated reading path, pairing, and a 30/60/90 plan with clear expectations. Senior: context on domain and architecture, ownership of one bounded area, early involvement in design reviews, and a goal to improve a team practice. For both, set a feedback rhythm (weekly 1:1), measure time to first deploy, and document what was unclear so onboarding improves. Failure mode: leaving people to 'figure it out' and finding problems at the 3-month review.

@@ -23,10 +23,16 @@ and know when SQL is still the right answer. Be honest about which one you have 
 
 ### Q1. When would you pick NoSQL over a relational database, and when not?
 
+**Start here: the concepts**
 Pick it when the **access pattern and scale** fit: huge write throughput or data volume with simple key-based access (Cassandra), flexible/hierarchical documents with evolving shape (MongoDB/Couchbase), low-latency key lookups and caching (Couchbase/Redis), multi-region active-active.
 Stay relational when you need **complex joins, ad hoc queries, strong multi-row ACID, reporting**, or the data is small and relational — a well-indexed PostgreSQL scales further than most teams need. "Polyglot" is fine: Postgres as system of record, Couchbase/Redis for read models.
 
 ### Q2. Compare MongoDB, Couchbase and Cassandra.
+
+**Start here: the concepts**
+Choose a data store around its access patterns. A document model keeps related fields together, while Cassandra organizes rows around partition and clustering keys selected for specific queries.
+
+**How I answer it**
 
 | | MongoDB | Couchbase | Cassandra |
 |---|---|---|---|
@@ -39,62 +45,74 @@ Stay relational when you need **complex joins, ad hoc queries, strong multi-row 
 
 ### Q3. Embed or reference in a document model?
 
+**Start here: the concepts**
 **Embed** data read together, bounded in size, and owned by the parent (order lines). **Reference** when it grows unbounded (comments, events), is shared/updated independently (customer profile), or documents would approach the size cap (16 MB MongoDB).
 Duplicate (denormalise) fields you need frozen in time (invoice snapshot of price/address) and accept update fan-out for the rest. Atomicity is per document, so model the unit of consistency as one document.
 
 ### Q4. How do indexes work in document databases and how do you tune queries?
 
+**Start here: the concepts**
 B-tree style secondary indexes (compound, partial, TTL, text/geo). Check `explain()` for `COLLSCAN` vs `IXSCAN`, `docsExamined ≫ nReturned`, in-memory sorts (example 13/01 section 1: 100,000 docs examined vs 23).
 Compound index order: **Equality, Sort, Range (ESR)**. Indexes cost write amplification and memory — index for real queries only. In Couchbase use **covering indexes** and `EXPLAIN`; unneeded primary indexes are an anti-pattern.
 
 ### Q5. What is eventual consistency and how do you live with it?
 
+**Start here: the concepts**
 Replicas may temporarily disagree; given no new writes they converge. Techniques: read-your-writes by routing a user's reads to the primary or using session/causal consistency; **idempotent, commutative** updates; versions/CAS and timestamps for conflict resolution (last-write-wins is lossy);
 compensating actions; design UX for "pending". Choose per operation (`QUORUM` for balances, `ONE` for a view counter).
 
 ### Q6. Explain Cassandra's architecture in simple terms.
 
+**Start here: the concepts**
 Peer-to-peer ring (no master). A row's **partition key** is hashed to a token owned by a node (with **virtual nodes** for balance); the next RF−1 nodes clockwise hold replicas (example 13/02 section 1).
 Writes go to a **commit log + memtable** and flush to immutable **SSTables**; background **compaction** merges them. A coordinator node (any node) handles the request and waits for the required replicas per the consistency level.
 Repair mechanisms: **hinted handoff**, **read repair**, **anti-entropy repair** (`nodetool repair`).
 
 ### Q7. What are partition keys, clustering keys and "query-first" modelling?
 
+**Start here: the concepts**
 `PRIMARY KEY ((customer_id), order_ts, order_id)`: `customer_id` = partition key (placement; all rows of a customer live together), `order_ts, order_id` = clustering columns (on-disk sort order within the partition).
 You design **one table per query** (`orders_by_customer`, `orders_by_id`), duplicating data — there are no joins and writes are cheap. A query must provide the full partition key; `ALLOW FILTERING` is a smell.
 Bound partitions (e.g. `(sensor_id, day)`) so they don't grow forever.
 
 ### Q8. What is a hot partition and how do you avoid it?
 
+**Start here: the concepts**
 One partition receiving disproportionate traffic or growth (celebrity user, "today" as the key, one tenant) overloads its replica set no matter how big the cluster.
 Fixes: add a **bucket/salt** to the key (`(user_id, bucket)` with read fan-out), time-bucket partitions, choose a higher-cardinality key, cache the hot reads. Detect via per-node load skew and large partition warnings.
 
 ### Q9. Explain tunable consistency and quorum.
 
+**Start here: the concepts**
 With replication factor N, a write waits for W acks and a read consults R replicas. If **R + W > N** the sets overlap, so reads see the latest acknowledged write (example 13/02 section 2). RF=3: `QUORUM` = 2; `QUORUM` read + `QUORUM` write = strong, tolerates one node down.
 `LOCAL_QUORUM` confines this to the local data centre (low latency); `ALL` hurts availability; `ONE` is fast but may be stale. Lightweight transactions (`IF NOT EXISTS`, Paxos) give compare-and-set at ~4× the latency.
 
 ### Q10. CAP theorem and PACELC — apply them.
 
+**Start here: the concepts**
 CAP: under a **network partition** you choose Consistency or Availability (not both). Cassandra defaults to AP, tunable towards CP per query; MongoDB's primary-based writes favour C (a minority partition can't accept writes); Couchbase favours C per document with eventual cross-cluster replication (XDCR).
 PACELC: else (no partition) you still trade **Latency vs Consistency** — e.g. waiting for more replicas. Mentioning PACELC signals depth.
 
 ### Q11. How do you handle duplicates and idempotency with NoSQL?
 
+**Start here: the concepts**
 Use deterministic keys (`orderId`, or `eventId`) with **insert-if-absent** (`upsert`, Couchbase `insert`, Mongo `_id` unique, Cassandra LWT `IF NOT EXISTS` sparingly); CAS/version for updates; store processed event ids with TTL.
 This is the sink side of at-least-once Kafka consumers (chapter 12).
 
 ### Q12. How do you migrate from SQL to NoSQL, or run both?
 
+**Start here: the concepts**
 List the **queries**, not the tables; model documents/partitions per query; migrate with dual write or CDC (Debezium → Kafka → sink) and a verification/backfill job; shift reads gradually behind a flag; keep the relational store as source of truth until parity is proven. Beware re-implementing joins in application code — that's the sign you chose the wrong store for that data.
 
 ### Q13. Couchbase specifics worth knowing?
 
+**Start here: the concepts**
 Memory-first architecture (managed cache + persistence), **buckets/scopes/collections**, services you scale independently (data, query, index, search, eventing, analytics), **N1QL/SQL++**, **CAS** for optimistic concurrency, sub-document operations (patch a field without re-writing the whole doc), TTL on documents, **XDCR** for cross-data-centre replication, durability levels (`majority`, `persistToMajority`).
 Spring Data Couchbase gives repositories and `CouchbaseTemplate`; the Java SDK is async/reactive-capable.
 
 ### Q14. MongoDB specifics worth knowing?
 
+**Start here: the concepts**
 Replica sets (primary + secondaries, automatic failover), read preference/concern and write concern (`w: majority`), sharding with a shard key (hashed vs ranged; a monotonically increasing key creates a hot shard), aggregation pipeline, change streams (CDC), TTL indexes, schema validation, transactions (4.0+/4.2 sharded).
 Spring Data MongoDB: `MongoRepository`, `MongoTemplate`, `@Document`, `@Indexed`, optimistic `@Version`.
 

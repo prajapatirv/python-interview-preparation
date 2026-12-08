@@ -6,6 +6,11 @@ focus: Translate your AWS experience (S3, Lambda, SES, MWAA, CloudWatch, IAM, EC
 Your strength is AWS (S3, EC2, Lambda, SES, MWAA, CloudWatch, IAM, Bedrock, ECS Fargate/RDS from the hackathon). Use the mapping table to answer Azure questions honestly: "I've worked on AWS; the Azure equivalent is X, and here's how it differs."
 
 ### Q1 [basic] Map the common AWS services to Azure.
+**Start here: the concepts**
+Map cloud services by workload requirements. Match compute, storage and identity capabilities first, then check differences in consistency, networking and operations.
+
+**How I answer it**
+
 | Need | AWS | Azure |
 |---|---|---|
 | VMs | EC2 | Virtual Machines |
@@ -67,9 +72,11 @@ Serverless: event-driven, spiky, low ops, watch cold starts/time limits/vendor l
 Site-to-site VPN or dedicated links (ExpressRoute / Direct Connect), private DNS, private endpoints, IP allow-lists, mTLS, and a message broker or API gateway as the integration boundary. Plan for latency and failure of the link.
 
 ### Q16 [design] Design a file-ingestion workflow on Azure equivalent to your S3/MWAA/Lambda solution.
+**Start here: the concepts**
 Files arrive in Blob Storage (SFTP support or upload via pre-signed SAS URL) -> Event Grid triggers an Azure Function or a Container Apps job -> parsers convert to normalised JSON -> publish to Event Hubs/Service Bus -> consumers write to Azure SQL/Cosmos with idempotent upserts -> Data Factory or Durable Functions orchestrate multi-step workflows -> alerts via Azure Monitor/Communication Services -> dead-letter and replay. Same architecture, different names.
 
 ### Q17 [intermediate] Honest answer: "Have you worked on Azure?"
+**Start here: the concepts**
 "My hands-on cloud experience is AWS - S3, Lambda, MWAA, SES, CloudWatch, IAM and ECS in production. On Azure I've had only basic exposure. The concepts transfer directly - identity, networking, managed services, IaC, observability - and I can map each service I've used to its Azure equivalent. I'd be productive in a few weeks and would start with Microsoft Learn's AZ-204 path."
 
 ### Q18 [intermediate] What is Azure Key Vault and managed identity in a Spring app?
@@ -82,4 +89,5 @@ VNet = isolated network; subnets segment it; NSGs are allow/deny rules per subne
 Separate subscriptions (or AWS accounts) for dev/test/prod, a shared network hub, central logging, policies (allowed regions, required tags, no public storage), RBAC groups (not individual users), budgets, IaC for everything, and a pipeline that is the only way to change production.
 
 ### Q21 [design] Design a cost-governance approach for a team that suddenly doubled its cloud bill.
+**Start here: the concepts**
 Make cost visible first: mandatory tags/labels, budgets and alerts per subscription/account, and a weekly cost report by service. Then act: right-size and schedule non-prod shutdown, move steady load to reservations/savings plans and bursty to spot, set storage lifecycle rules, cap log retention and data-egress paths. Add cost as a metric in design reviews. Trade-off: aggressive savings can reduce resilience - never remove redundancy on tier-1 paths without sign-off.

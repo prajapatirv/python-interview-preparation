@@ -21,20 +21,28 @@ parts that fail in production (database behaviour, messaging, timeouts, concurre
 
 ### Q1. How do you structure tests for a Spring Boot service?
 
+**Start here: the concepts**
 Unit tests for domain/service logic with plain JUnit 5 and constructor-injected fakes (no Spring context, milliseconds).
 `@WebMvcTest` for controllers (routing, validation, JSON, error mapping, security rules with `MockMvc`); `@DataJpaTest` + Testcontainers for repositories and queries; `@SpringBootTest` with a random port for a handful of full-stack flows;
 Kafka via `@EmbeddedKafka`/Testcontainers; contract tests for APIs and events. Keep the heavy tests few and the context cached (same configuration → same Spring context).
 
 ### Q2. Mock vs stub vs fake vs spy?
 
+**Start here: the concepts**
 (See example 15 sections 1–2.) A **stub** returns canned data so the unit under test can proceed. A **fake** is a simplified working implementation (in-memory repository) — great for state-based tests.
 A **spy** wraps/records real calls. A **mock** is a pre-programmed object that **verifies expectations**. Over-mocking couples tests to implementation: every refactor breaks them.
 
 ### Q3. What should you not mock?
 
+**Start here: the concepts**
 The class under test, value objects/records, JDK types, and the database/ORM when you're testing queries, transactions or mapping — use a real engine in a container. Mock *ports* (HTTP clients, clocks, publishers) at your own boundary, ideally behind an interface you own.
 
 ### Q4. How do you test a REST controller?
+
+**Start here: the concepts**
+A web-slice test runs the controller through HTTP request mapping and serialization. Mock the service dependency so a failing assertion points to the HTTP contract.
+
+**How I answer it**
 
 ```java
 @WebMvcTest(OrderController.class)
@@ -60,36 +68,44 @@ Also test: 404 mapping through the `@ControllerAdvice`, 401/403 with `@WithMockU
 
 ### Q5. How do you test code that talks to Kafka?
 
+**Start here: the concepts**
 Unit-test the handler logic as a plain method (idempotency, mapping, failure classification). Integration-test the wiring with **Testcontainers `KafkaContainer`** (or `@EmbeddedKafka`): publish, assert the DB effect with Awaitility, publish a duplicate and assert no second effect, publish a poison message and assert it lands in the DLT.
 Test **redelivery** explicitly — it is the bug you'll actually have.
 
 ### Q6. What is Testcontainers and why prefer it to H2?
 
+**Start here: the concepts**
 It starts real dependencies (PostgreSQL, Kafka, Couchbase, Redis) in Docker per test run, so SQL dialect, locking, JSON columns, collation and transaction behaviour match production. H2's compatibility mode hides differences (and passes tests that fail on prod).
 Costs: Docker in CI and slower startup — mitigate with singleton containers reused across test classes and the Spring context cache.
 
 ### Q7. How do you test time- and concurrency-dependent code?
 
+**Start here: the concepts**
 Inject `java.time.Clock` (fixed/mutable in tests); expose schedulers/executors so tests can use a direct executor; use **Awaitility** (`await().atMost(...).untilAsserted(...)`) instead of sleeps; for concurrency, run N threads with a `CountDownLatch` start gate and assert invariants, and run repeatedly; consider jcstress for memory-model-level tests.
 
 ### Q8. How do you test resilience (timeouts, retries, circuit breakers)?
 
+**Start here: the concepts**
 Use WireMock/MockServer to inject latency and 5xx; assert the client times out within the budget, retries only idempotent calls the expected number of times, opens the breaker, and returns the fallback. Add a Toxiproxy-based test against a real broker/DB for connection drops. Verify the metrics/log lines too.
 
 ### Q9. What is TDD, and when do you actually use it?
 
+**Start here: the concepts**
 Red → green → refactor: write a failing test for the next behaviour, make it pass simply, then clean up. It shines for **domain logic, algorithms and bug fixes** (write the failing regression test first). It is less valuable for glue code, UI wiring and exploratory spikes. Say what you do in practice, not the textbook.
 
 ### Q10. What makes a unit test good?
 
+**Start here: the concepts**
 Fast, isolated, deterministic, readable (Arrange/Act/Assert, one behaviour), named for behaviour (`rejectsOrderWhenStockIsZero`), failing for one reason, and independent of order. Test through the public API; avoid asserting private details. Use test data builders/object mothers to keep setup short.
 
 ### Q11. Code coverage and mutation testing?
 
+**Start here: the concepts**
 Coverage shows what **isn't** executed, not what is verified. 70–80% on critical logic is a healthy signal; chasing 100% produces assertion-free tests. **Mutation testing** (PIT) changes the code and checks tests fail — a better measure of test strength for core domain code. Add static analysis (SonarQube, SpotBugs, ArchUnit for architecture rules) and dependency scanning to the pipeline.
 
 ### Q12. How do you test database migrations?
 
+**Start here: the concepts**
 Run Flyway/Liquibase against a Testcontainers database in CI from an **empty** schema and from the **previous release** schema with representative data; run the old application version against the new schema to prove expand-and-contract compatibility.
 
 ## A worked example

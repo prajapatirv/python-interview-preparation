@@ -34,6 +34,10 @@ shipped this".
 
 ### Q1. What is a RAG architecture?
 
+**Start here: the concepts**
+A retrieval-augmented system looks up evidence when a question arrives and supplies that evidence to the model. Check both steps independently when a cited answer is wrong.
+
+**How I answer it**
 **Retrieval-Augmented Generation** grounds an LLM's response in your own data by retrieving relevant
 documents at query time and injecting them into the prompt. The model answers from the **supplied
 context**, not only from its training data.
@@ -76,6 +80,10 @@ User query
 
 ### Q2. How do you implement a RAG pipeline in Python?
 
+**Start here: the concepts**
+Indexing and answering have different lifecycles. Python can prepare versioned chunks in a batch job, then embed each incoming query, retrieve permitted chunks and pass their text and identifiers to the generator.
+
+**How I answer it**
 ```python
 import boto3
 from langchain_aws import BedrockEmbeddings, ChatBedrock
@@ -152,6 +160,10 @@ completely different fixes.
 
 ### Q3. What are LangChain and LangGraph? When do you use each?
 
+**Start here: the concepts**
+Start by drawing the control flow. A fixed sequence can compose retrieval and generation directly, while branching, resumable workflows need explicit state and transitions.
+
+**How I answer it**
 **LangChain** is a framework for composing LLM applications — chains of prompts, retrievers, tools,
 memory and output parsers, with a large library of integrations. Good for RAG pipelines, document
 Q&A, and straightforward tool-using chatbots.
@@ -216,6 +228,10 @@ just the provider SDK plus your own code.
 
 ### Q4. What are vector databases and how do you choose one?
 
+**Start here: the concepts**
+A vector index finds records near a query embedding. Compare candidate stores on recall, latency under filters, update behavior and operating cost using your own documents.
+
+**How I answer it**
 A vector database stores **embeddings** (high-dimensional float arrays) and performs fast
 **approximate nearest neighbour (ANN)** search — finding the k most similar vectors without an exact
 scan of millions of rows.
@@ -260,6 +276,10 @@ version your index, build the new one alongside, and cut over.
 
 ### Q5. What is prompt engineering? Techniques for production systems.
 
+**Start here: the concepts**
+A production prompt defines a task, identifies the supplied evidence and specifies a response format. Test it on ambiguous requests and missing evidence before changing the template in production.
+
+**How I answer it**
 ```python
 def build_prompt(user_question: str, context_docs: list[str], user_role: str) -> str:
     context = "\n\n---\n\n".join(context_docs[:3])
@@ -329,6 +349,10 @@ result = Extraction.model_validate_json(response.content)
 
 ### Q6. What is fine-tuning vs RAG? When to use which?
 
+**Start here: the concepts**
+Retrieval lets an answer use fresh, permission-scoped documents. Fine-tuning changes model parameters using training examples and is useful when behavior or format must become more consistent.
+
+**How I answer it**
 | | **RAG** | **Fine-tuning** |
 |---|---|---|
 | **Adds** | **Knowledge** | **Behaviour / style / format** |
@@ -366,6 +390,10 @@ requesting user's permissions. **For multi-tenant systems this alone usually dec
 
 ### Q7. How do you build an AI agent that uses tools (function calling)?
 
+**Start here: the concepts**
+A model can propose a tool name and arguments. The application validates the arguments and caller permissions, invokes the tool and returns the result to the model with a limit on further calls.
+
+**How I answer it**
 ```python
 import boto3, json
 
@@ -443,6 +471,10 @@ you **execute the tool** → append the result → repeat.
 
 ### Q8. How do you implement streaming LLM responses in FastAPI?
 
+**Start here: the concepts**
+A streaming response sends chunks as they arrive, reducing the wait until the first visible output. Handle client disconnects and errors after headers have already been sent.
+
+**How I answer it**
 Streaming transforms perceived latency: **time-to-first-token** is a second or two rather than the
 twenty seconds a full response might take. For any chat interface it's effectively mandatory.
 
@@ -500,6 +532,10 @@ async def stream_chat(req: ChatRequest):
 
 ### Q9. How do you evaluate an LLM-powered system in production?
 
+**Start here: the concepts**
+Keep a versioned set of representative questions and expected evidence. Score retrieval separately from answer support, then use sampled production reviews to find cases the test set missed.
+
+**How I answer it**
 **Manual testing does not scale and does not catch regressions.** Build automated evaluation.
 
 **The RAG-specific metrics** (the RAGAS framework formalises these):
@@ -547,6 +583,10 @@ assert results["faithfulness"] > 0.85, "hallucination regression — failing the
 
 ### Q10. What is AI observability and how do you monitor LLM apps?
 
+**Start here: the concepts**
+Trace retrieval, model calls and tool execution within one request. Record model version, latency, token counts and failures while restricting access to any prompt or response content.
+
+**How I answer it**
 LLM applications need everything from
 [standard observability](19_production_stability_monitoring.md) **plus** LLM-specific signals.
 
@@ -612,6 +652,10 @@ search, reranking or generation. Without spans for each, you're guessing.
 
 ### Q11. What is semantic caching and how does it save cost?
 
+**Start here: the concepts**
+Semantic caching reuses an answer when queries have similar meaning. Include tenant, permissions and content version in the cache boundary so similar wording cannot expose another user's answer.
+
+**How I answer it**
 Cache LLM responses by **semantic similarity of the question**, not by exact string match.
 "What is the return policy?" and "How do I return a product?" are the same intent and should share
 one cached response.

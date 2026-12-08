@@ -62,6 +62,10 @@ what it cost.**
 
 ### A1. The method (answer with this, not with tool names)
 
+**Start here: the concepts**
+Select an AI pilot by identifying a recurring bottleneck and a measurable outcome. Compare a small trial with the existing workflow before asking the whole team to adopt it.
+
+**How I answer it**
 Four beats, about ninety seconds:
 
 1. **Find where the team actually loses time.** Not where AI is exciting — where the hours go. And mine
@@ -84,6 +88,10 @@ The scoring axes, and why these three:
 
 ### A2. The ranked list (and what its shape tells you)
 
+**Start here: the concepts**
+Score each proposed use case against value, feasibility and risk using the same criteria. Treat the ranking as a decision aid and test the assumptions behind the highest-ranked option.
+
+**How I answer it**
 | Use case | Value | Feas | Risk | Score | Verdict |
 |---|---|---|---|---|---|
 | Test generation for untested legacy modules | 5 | 5 | 2 | 22.5 | **PILOT NOW** |
@@ -107,6 +115,10 @@ The scoring axes, and why these three:
 
 ### A3. What I'd pilot first, concretely
 
+**Start here: the concepts**
+A test-generation pilot can start with a small module that has frequent regressions. Review whether suggested tests detect real faults and whether maintaining them is worth the saved effort.
+
+**How I answer it**
 **Test generation for the untested modules that cause the most incidents.** Why this one:
 
 - **The value is measurable** — coverage on those specific modules, and then escaped defects, which is the
@@ -134,6 +146,9 @@ a number leadership already cares about. Its guardrail is that it's **read-only*
 cite the log line or span it came from**, so an engineer can verify in seconds rather than trusting it.
 
 ### A4. The guardrails (the part that separates "used AI" from "shipped AI")
+
+**Start here: the concepts**
+Trace what enters the model, what tools the service can invoke and what is retained afterward. Enforce these boundaries in application code and data access controls.
 
 **Data boundary**
 
@@ -182,6 +197,10 @@ production
 
 ### A5. The measurement (because "it felt faster" is not a result)
 
+**Start here: the concepts**
+Define a baseline, observation window and quality guardrail before an AI pilot. A shorter review queue is meaningful only if scope and defect rates are also comparable.
+
+**How I answer it**
 One quarter, one pilot, measured before and after:
 
 | Metric | Before | After | Change | How measured |
@@ -206,6 +225,10 @@ that matter to the customer — escaped defects and MTTR — both improved.
 
 ### A6. "How would you manage the project with AI?" — the second half of the question
 
+**Start here: the concepts**
+An assistant can summarize project evidence and draft options. A project owner verifies the source material, resolves trade-offs and remains accountable for decisions communicated to the team.
+
+**How I answer it**
 Often the question is about *managing*, not just coding. The honest answer is narrower than people expect:
 
 **What AI genuinely helps with:**
@@ -238,6 +261,10 @@ and it's the one that survives a sceptical follow-up.
 
 ### B1. The format, and the two fatal failure modes
 
+**Start here: the concepts**
+A useful project answer connects a decision you owned to an observable result. Explain how the result was measured and where attribution remains uncertain.
+
+**How I answer it**
 **STAR**: Situation, Task, Action, Result. But the Result is the only part being graded, and there are two
 ways to fail fatally:
 
@@ -259,6 +286,10 @@ The companion file encodes this as a `validate()` method that **refuses** a stor
 
 ### B2. A complete worked story
 
+**Start here: the concepts**
+Read the following as an illustrative interview answer. To build your own, replace its performance numbers with measurements from an actual incident and explain your contribution.
+
+**How I answer it**
 ```
 SITUATION
   Checkout p95 was 4.2s and cart abandonment sat at 23%. Support's top complaint was
@@ -303,6 +334,10 @@ LEARNED
 
 ### B3. Why that story works — the five things to copy
 
+**Start here: the concepts**
+A persuasive outcome connects a technical change to a user or operational measure. Be ready to explain why the two moved together and which alternative explanations you checked.
+
+**How I answer it**
 1. **The Result has five metrics across three categories**: technical (p95, QPS), business (abandonment),
    and operational (support tickets, cost). The business number is what a non-engineer remembers; the
    technical number is what an engineer believes.
@@ -320,6 +355,10 @@ LEARNED
 
 ### B4. The metrics that make a customer-impact story land
 
+**Start here: the concepts**
+Pick a customer-facing outcome and a supporting engineering measure. For example, pair checkout completion with latency and specify the traffic segment and comparison window.
+
+**How I answer it**
 Pick the two or three you actually moved, and know how each was measured:
 
 | Metric | What it is | Why it lands |
@@ -338,6 +377,10 @@ Pick the two or three you actually moved, and know how each was measured:
 
 ### B5. If you don't have a dramatic story
 
+**Start here: the concepts**
+A small verified improvement makes a defensible example. Describe the workload it affected, how you checked the result and what remains uncertain when data is sparse.
+
+**How I answer it**
 Most work isn't a 5× latency win, and pretending otherwise is transparent. Three honest alternatives that
 score well:
 

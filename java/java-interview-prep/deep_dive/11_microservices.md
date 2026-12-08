@@ -23,12 +23,14 @@ Not definitions: **failure semantics**. "Service B is down, what does A do?" "Ho
 
 ### Q1. When would you choose microservices, and when not?
 
+**Start here: the concepts**
 Choose when different parts need **independent scaling, release cadence, technology, or fault isolation**, and when several teams need to move without coordinating (Conway's law).
 Don't when the domain is unclear, the team is small, or you lack CI/CD, observability and platform maturity: you inherit network failure, distributed data and operational cost with none of the benefit.
 A **modular monolith** with enforced boundaries (Spring Modulith/ArchUnit) is the right start; extract a service when a module has a proven different scale or ownership need.
 
 ### Q2. How do you define service boundaries?
 
+**Start here: the concepts**
 By **business capability / bounded context** (Domain-Driven Design), not by technical layer or database table. A good boundary has high cohesion, minimal chatty calls, and owns its data and invariants.
 Smells: two services always changed together, a shared database, one service calling another 10 times to serve a request, "entity services" that are just CRUD over a table.
 
@@ -39,22 +41,26 @@ Rule of thumb: queries and user-facing request/response over sync; state-change 
 
 ### Q4. What happens when a downstream service is slow or down?
 
+**Start here: the concepts**
 Without protection, threads block on the slow call, the pool exhausts, and the failure **cascades** upward (example 11/01 section 3: 10 threads × 5 s = 2 req/s capacity).
 Protection stack: **timeouts** (always), **bounded retries with exponential backoff + jitter** (only idempotent), **circuit breaker** (fail fast while open, probe in half-open), **bulkhead** (limit concurrency per dependency), **fallback/degraded response**, **load shedding/rate limiting**, and **async decoupling** where the business allows.
 In Spring: Resilience4j (`@CircuitBreaker`, `@Retry`, `@Bulkhead`, `@TimeLimiter`) or Spring Cloud CircuitBreaker; Spring Framework 7 adds `@Retryable`/`@ConcurrencyLimit`.
 
 ### Q5. Explain the circuit breaker states.
 
+**Start here: the concepts**
 **Closed**: calls pass; failures are counted in a sliding window. When the failure (or slow-call) rate exceeds the threshold → **Open**: calls fail immediately (fallback) for a wait duration. → **Half-open**: allow a few probe calls; success closes it, failure re-opens it.
 Tune: window size, minimum calls, failure-rate threshold, slow-call threshold, wait time. Emit a metric/alert on state changes. (Example 11/01 section 2 shows the exact transitions.)
 
 ### Q6. How should retries be designed?
 
+**Start here: the concepts**
 Retry only **transient** errors (timeouts, 502/503/504, 429 honouring `Retry-After`) on **idempotent** operations, with exponential backoff and **jitter** to avoid synchronised retry storms, a max attempts/total-time budget, and ideally at **one layer only** (3 layers × 3 attempts = 27× load).
 Make non-idempotent operations safe with idempotency keys.
 
 ### Q7. How do you maintain data consistency across services (the saga pattern)?
 
+**Start here: the concepts**
 A **saga** is a sequence of local transactions; if one fails, **compensating** transactions undo the earlier ones (cancel reservation, refund).
 **Orchestration**: a coordinator drives the steps (explicit flow, easy timeouts/monitoring; the coordinator is a component to own — Temporal, Camunda, Step Functions, or your own state machine).
 **Choreography**: services react to events (loose coupling; the flow is implicit and gets hard to follow/cyclic as it grows).
@@ -62,22 +68,26 @@ Design points: idempotent steps and compensations, durable saga state, per-step 
 
 ### Q8. What is the transactional outbox and why is it needed?
 
+**Start here: the concepts**
 "Update DB then publish to Kafka" is a **dual write**; a crash between them loses or duplicates the event. The **outbox** writes the business change and an `outbox` row in **one local transaction**; a relay (polling publisher using `FOR UPDATE SKIP LOCKED`, or **CDC** such as Debezium reading the WAL) publishes the rows and marks them sent.
 Delivery becomes at-least-once, so consumers dedupe by event id (**inbox/idempotent consumer** table). Example 11/03 shows the lost-event failure, the fix, and the duplicate after a relay crash.
 
 ### Q9. How do you achieve idempotent message handling?
 
+**Start here: the concepts**
 Give every event a stable id (assigned in the producer's transaction). In the consumer, in the **same transaction** as the side effect, `INSERT INTO processed_event(id)` with a primary key; a duplicate violates the key and is skipped.
 Or make the operation naturally idempotent (UPSERT by business key, `status = PAID` rather than `balance += x`, version check). Keep the dedupe table longer than topic retention / maximum replay window.
 
 ### Q10. API gateway, service discovery and configuration — what do they do?
 
+**Start here: the concepts**
 **API gateway** (Spring Cloud Gateway, Kong, AWS API Gateway): single entry, routing, auth, rate limiting, TLS, aggregation — keep business logic out of it.
 **Service discovery**: on Kubernetes use DNS Services (kube-dns) — you rarely need Eureka; client-side load balancing via Spring Cloud LoadBalancer is optional.
 **Configuration**: ConfigMaps/Secrets, Spring Cloud Config or Vault; hot reload via Actuator `refresh` only where justified. Service mesh (Istio/Linkerd) can move mTLS, retries and telemetry out of application code.
 
 ### Q11. CQRS and event sourcing — when are they appropriate?
 
+**Start here: the concepts**
 **CQRS** separates the write model from read models (denormalised views, search index) — useful when read and write shapes/scale differ greatly; the cost is eventual consistency between them.
 **Event sourcing** stores state as an append-only event log (strong audit/temporal queries; complexity in versioning, replay and snapshots). Neither is a default; say "I'd use CQRS for a read-heavy search view fed by events, not event-source the whole system".
 
@@ -92,6 +102,7 @@ Additive changes, tolerant readers (ignore unknown fields), explicit schema (Avr
 
 ### Q14. Design: "Place order" across Order, Inventory, Payment, Shipping.
 
+**Start here: the concepts**
 Order service saves `PENDING` order + outbox event atomically → `OrderCreated` (key = orderId) → Inventory reserves (idempotently) and emits `InventoryReserved/Rejected` → Payment charges (idempotency key) → on failure, compensate (release inventory) → Order becomes `CONFIRMED/REJECTED` → notification.
 Say: state machine for the order, timeouts per step, DLT per consumer, reconciliation job for stuck sagas, and observability keyed by orderId. See example 11/02 and 11/03 together.
 

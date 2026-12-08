@@ -19,6 +19,7 @@ Sync (REST/gRPC): simple, immediate answer, but couples availability and latency
 Shared DBs couple services at the schema level. Each service owns its data and exposes it by API/events. For cross-service queries: API composition (aggregator/BFF), **CQRS read models** built from events, or replicate needed reference data via events.
 
 ### Q5 [intermediate] Explain the Saga pattern. Choreography vs orchestration?
+**Start here: the concepts**
 A saga is a sequence of local transactions with **compensating actions** if a later step fails (Order -> Reserve stock -> Charge payment; on payment failure release stock and cancel order). Choreography: services react to each other's events (simple, hard to see the whole flow). Orchestration: a coordinator drives steps (clear flow, central logic; Temporal, Camunda, Step Functions). Compensations must be idempotent.
 
 ### Q6 [intermediate] What is the Transactional Outbox pattern and why?
@@ -55,6 +56,7 @@ Put a facade/gateway in front, route one capability at a time to a new service, 
 Services must be deployed together, share a database, call each other in long synchronous chains, share a big common library with domain logic, or one failure takes everything down. Remedy: re-draw boundaries, introduce events, remove shared DB, shrink shared libs to technical utilities.
 
 ### Q17 [design] Design an e-commerce checkout across Order, Inventory, Payment and Notification services.
+**Start here: the concepts**
 Orchestrated saga: Order creates `PENDING` -> Inventory reserves stock -> Payment charges (idempotency key) -> Order marks `CONFIRMED` -> Notification sends email from the `OrderConfirmed` event. Failure paths: payment fails -> release stock -> `CANCELLED`; timeouts handled by a saga timer. Use outbox for every event, idempotent consumers, a dead-letter queue, a status API for the UI, and dashboards for stuck sagas.
 
 ### Q18 [design] Design for high availability: what do you do at service, data and infrastructure level?

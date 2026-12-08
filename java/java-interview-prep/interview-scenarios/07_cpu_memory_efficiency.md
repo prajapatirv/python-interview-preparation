@@ -12,6 +12,9 @@ Levels: **fresher** (0–2 yrs) · **mid** (3–6) · **senior** (6–10) · **a
 ### Q1 [fresher] What lives on the heap and what lives on the stack, and what kinds of OutOfMemoryError are there?
 tags: heap, stack, memory-model, outofmemoryerror, basics
 
+**Start here: the concepts**
+**Stack (per thread):** method frames, local primitives and references. Too deep recursion gives `StackOverflowError`.
+
 **The live scenario**
 A service crashed with `java.lang.OutOfMemoryError: Metaspace` after weeks of hot-redeploys, and the team kept raising `-Xmx`, which didn't help.
 
@@ -41,6 +44,9 @@ The stack is per thread and holds method frames and local variables; the heap is
 
 ### Q2 [mid] Production CPU is at 100% on one service. How do you find the cause?
 tags: high-cpu, jstack, async-profiler, jfr, thread-dump, troubleshooting
+
+**Start here: the concepts**
+**Is it our code or the GC?** GC logs or the JVM's GC CPU metric. If GC is burning the CPU, it's really a memory problem (Q3, Q4).
 
 **The live scenario**
 After a release, a search service's pods went to 100% CPU, latency tripled, and autoscaling added pods that also went to 100%.
@@ -75,6 +81,9 @@ First I check whether it's GC or our code. Then I find the hot threads with top 
 ### Q3 [mid] Memory keeps growing until the pod is killed. How do you find a memory leak?
 tags: memory-leak, heap-dump, eclipse-mat, jcmd, threadlocal
 
+**Start here: the concepts**
+**Confirm it's a leak:** the floor of the heap **after GC** keeps rising over hours or days. A sawtooth that returns to the same floor is healthy.
+
 **The live scenario**
 A pricing service's heap-after-GC grew from 600 MB to 3.5 GB over four days, then it hit OutOfMemoryError. Restarting "fixed" it every few days.
 
@@ -106,6 +115,12 @@ A leak shows as the heap's post-GC floor rising over time, not a high sawtooth. 
 
 ### Q4 [senior] How do you choose and tune the garbage collector?
 tags: gc, g1, zgc, parallel-gc, gc-tuning, pause-time
+
+**Start here: the concepts**
+Start with the goal:
+   - **G1** (default): balanced; good for most services, with a pause target (`-XX:MaxGCPauseMillis`, default 200 ms);
+   - **ZGC**: sub-millisecond pauses even with big heaps — generational ZGC since Java 21, and the default ZGC mode since Java 23 — for latency-critical services, at some throughput and memory cost;
+   - **Parallel GC**: maximum throughput, long pauses acceptable — batch jobs.
 
 **The live scenario**
 A trading-quote API on G1 with a 16 GB heap had p99.9 spikes of 400 ms that matched GC pauses. A nightly batch job on the same settings ran slower than it needed to.
@@ -145,6 +160,9 @@ I choose the collector by goal: G1 by default, generational ZGC when tail latenc
 ### Q5 [senior] The JVM runs in Kubernetes. How do you get CPU and memory right in containers?
 tags: kubernetes, containers, maxrampercentage, cpu-throttling, oomkilled, native-memory
 
+**Start here: the concepts**
+**OOMKilled vs OutOfMemoryError:** OOMKilled means the *container* exceeded its memory limit — the kernel killed the process. The JVM never saw it. Heap plus Metaspace, thread stacks, direct buffers and code cache exceeded the limit.
+
 **The live scenario**
 Pods were OOMKilled by Kubernetes with no Java OutOfMemoryError in the logs. Separately, a service with a 1-CPU limit had good average CPU but p99 spikes every few seconds.
 
@@ -180,6 +198,9 @@ OOMKilled means the container limit was exceeded, usually by native memory on to
 ### Q6 [senior] How do you reduce object allocation and churn in a hot path?
 tags: allocation, gc-pressure, boxing, strings, jfr, hot-path
 
+**Start here: the concepts**
+**Measure allocation first:** JFR (`jdk.ObjectAllocationSample`) or async-profiler in allocation mode shows which stack traces allocate the most bytes.
+
 **The live scenario**
 An event-enrichment service allocated about 2 GB/s. GC took 25% of CPU. A JFR allocation profile pointed at a few lines in the per-event loop.
 
@@ -209,6 +230,9 @@ I measure allocation with JFR or async-profiler before changing anything. The us
 ### Q7 [senior] How do data-structure choices affect memory and CPU?
 tags: collections, memory-footprint, hashmap, arraylist, data-structures
 
+**Start here: the concepts**
+**Every object has overhead:** an object header (about 12–16 bytes on 64-bit with compressed pointers), padding, and a reference for each field. A `HashMap` entry is its own object, and a boxed `Long` key is another — so a tiny value can cost 50–80 bytes.
+
 **The live scenario**
 An in-memory reference-data service held 20 million small objects in `HashMap<String, Product>` and needed a 12 GB heap. Lookups were fine, but GC pauses and pod cost were not.
 
@@ -237,6 +261,9 @@ Every Java object carries header and padding, and a HashMap entry with boxed key
 ### Q8 [mid] How many threads should a service use, and how do threads waste CPU?
 tags: threads, thread-pools, context-switching, cpu-bound, io-bound, forkjoin
 
+**Start here: the concepts**
+**CPU-bound work:** about one thread per core (`Runtime.availableProcessors()`); more threads just take turns, adding context switches and cache misses.
+
 **The live scenario**
 A report service created a new 50-thread pool per request. Under load it had 4,000 threads on an 8-core pod; CPU was high but throughput was low.
 
@@ -263,6 +290,9 @@ For CPU-bound work, about one thread per core; for I/O-bound work, scale by the 
 ### Q9 [senior] Your in-memory cache is eating the heap. How do you cache without hurting memory?
 tags: caching, caffeine, bounded-cache, soft-references, off-heap
 
+**Start here: the concepts**
+**Always bound it:** Caffeine with `maximumSize` or `maximumWeight` (by approximate bytes) plus `expireAfterWrite`. Caffeine's W-TinyLFU eviction keeps a high hit ratio for its size.
+
 **The live scenario**
 A local cache of customer profiles grew to 5 GB because entries never expired. GC pauses grew, and a deploy with a cold cache caused a database spike.
 
@@ -288,6 +318,9 @@ A cache must be bounded — I use Caffeine with a size or weight limit plus expi
 
 ### Q10 [architect] Cloud costs for your Java services are too high. How do you make them more efficient?
 tags: cost, right-sizing, efficiency, cpu-per-request, autoscaling
+
+**Start here: the concepts**
+**Measure efficiency per unit of work:** CPU-ms and MB per request (or per message), per service. This finds the outliers worth fixing.
 
 **The live scenario**
 Finance asked us to cut compute cost for 40 Java services by 30% without hurting SLOs. Average CPU utilisation was 12%.
@@ -319,6 +352,12 @@ I measure efficiency per unit of work — CPU and memory per request — then ta
 
 ### Q11 [senior] You must process millions of database rows or a 50 GB file without running out of memory. How?
 tags: streaming, batching, bounded-memory, jdbc-fetch-size, backpressure
+
+**Start here: the concepts**
+Stream, don't collect:
+   - JDBC with a fetch size (`setFetchSize(1000)`) so rows arrive in chunks;
+   - Spring Data's `Stream<T>` query methods inside a read-only transaction, or keyset-paginated batches;
+   - write each row to an output stream (CSV or object-storage multipart upload) as you go.
 
 **The live scenario**
 A nightly export loaded 8 million rows with `findAll()` into a `List`, then built the CSV in memory. It needed a 24 GB heap and still crashed as data grew.

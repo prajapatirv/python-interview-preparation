@@ -21,7 +21,10 @@ not a list of flags. They also test that you know heap vs stack vs metaspace, wh
 
 ### Q1. Explain heap, stack and metaspace.
 
-One-liner: **stack = per-thread method execution; heap = shared objects managed by the GC.** Then add the depth:
+**Start here: the concepts**
+Each thread has a stack of active method calls. Objects generally live on the heap, where the garbage collector tracks reachability, including references held by active calls.
+
+**How I answer it**
 
 ```text
 JVM process
@@ -79,17 +82,24 @@ calculate() frame                  Employee { name -> "Ravi" }
 
 ### Q2. How does garbage collection decide what to free?
 
+**Start here: the concepts**
 Tracing from **GC roots**. Reachable objects are live; everything else is reclaimed. Strong references keep objects alive; `SoftReference` is cleared under memory pressure; `WeakReference` at the next GC; `PhantomReference` for cleanup hooks.
 Because reachability, not "last use", decides, a static `Map` that is never cleared is a leak (example 01 section 3).
 
 ### Q3. Describe minor, major and full GC, and "stop-the-world".
 
+**Start here: the concepts**
 A **minor** (young) GC copies live objects from eden/survivor to survivor or promotes them to old; it is a short stop-the-world pause.
 In G1 a **mixed** collection also reclaims some old regions; a **full** GC is the fallback that compacts everything and is the long pause you want to avoid (usually a sign of mis-sizing, humongous allocations, or a leak).
 Concurrent collectors (G1 marking, ZGC, Shenandoah) do most work alongside the application and pause only briefly.
 How G1 actually selects and moves regions (RSets, SATB marking, mixed GCs, humongous objects): see **Q12**.
 
 ### Q4. Which collector should I choose?
+
+**Start here: the concepts**
+A collector trades application CPU, spare heap and pause time. Start with the latency budget and use GC logs to see whether collection is actually responsible for missed deadlines.
+
+**How I answer it**
 
 | Goal | Collector | Notes |
 |---|---|---|
@@ -102,11 +112,13 @@ Pick by measuring **pause time, throughput and footprint** under real load, not 
 
 ### Q5. What is a memory leak in Java and how do you find one?
 
+**Start here: the concepts**
 Objects that remain reachable but are never used again: static collections, unbounded caches, listeners never deregistered, `ThreadLocal` in pooled threads, un-closed resources, classloaders retained on redeploy.
 Find it: confirm a **sawtooth that trends upward** (old gen after full GC keeps rising) in GC logs/metrics → heap dump (`jcmd <pid> GC.heap_dump` or `-XX:+HeapDumpOnOutOfMemoryError`) → open in **Eclipse MAT**, check the **dominator tree** and "path to GC roots" for the biggest retainer → fix → verify the trend flattens.
 
 ### Q6. High CPU: what is your process?
 
+**Start here: the concepts**
 1. `top -H -p <pid>` (or `jcmd Thread.print` + a few dumps) to find hot threads; convert the thread id to hex and match `nid=0x...` in the dump.
 2. Take **3 thread dumps ~10 s apart**; threads that repeat the same frame are the hot path.
 3. If GC threads are hot, it's actually memory pressure: check GC logs.
@@ -115,19 +127,27 @@ Find it: confirm a **sawtooth that trends upward** (old gen after full GC keeps 
 
 ### Q7. High memory / OOM: what is your process?
 
+**Start here: the concepts**
 Look at which pool: heap (`jstat -gcutil`, GC logs), metaspace, direct buffers, native threads (`unable to create native thread` → too many threads / ulimit).
 Take a heap dump, histogram (`jcmd <pid> GC.class_histogram`), compare two dumps for growth. In containers verify `-XX:MaxRAMPercentage` against the cgroup limit — the JVM total (heap + metaspace + threads + direct) must fit, or the kernel OOM-kills the pod (exit 137) *without* a Java OOM.
 
 ### Q8. `String` pool, `==` versus `equals`, and why `+=` in a loop is bad.
 
+**Start here: the concepts**
 Literals are interned in the pool, so `"a" == "a"` is true while `new String("a") == "a"` is false; always `equals`. `String` is immutable (thread-safe, cacheable hash, safe as a map key, security-sensitive).
 `s += x` in a loop allocates a new string each time (O(n²)); use `StringBuilder` (single-thread) — the compiler already optimises simple single expressions (`invokedynamic` string concat since 9). `StringBuffer` is the legacy synchronised version.
 
 ### Q9. How does the JIT work, and why are Java benchmarks tricky?
 
+**Start here: the concepts**
 The interpreter profiles code; hot methods are compiled by C1 (quick) then C2 (heavily optimised: inlining, escape analysis, loop unrolling). Consequences: **warm-up** (first requests are slow; autoscaling needs it), de-optimisation after a changed assumption, and microbenchmarks lying (dead-code elimination). Use **JMH**, not `System.nanoTime` around a loop.
 
 ### Q10. What are the JVM flags you set in a container?
+
+**Start here: the concepts**
+A container limits the entire process. Leave room outside the Java heap for thread stacks, direct buffers, metaspace and the JVM itself.
+
+**How I answer it**
 
 ```text
 -XX:MaxRAMPercentage=75.0          # heap relative to the container limit, not the host RAM
@@ -141,11 +161,15 @@ Leave `-Xms = -Xmx` for predictable behaviour on a dedicated service, and avoid 
 
 ### Q11. What is escape analysis, and why do small objects not always cost?
 
+**Start here: the concepts**
 C2 can prove an object never escapes a method and then **scalar-replace** it (no heap allocation) or elide locks. That's why "allocation is expensive" is context-dependent and why you should measure before "optimising" allocations away.
 
 ### Q12. How does the G1 garbage collector work internally?
 
+**Start here: the concepts**
 **Correction to say first:** G1 appeared in Java 7 (7u4) but became the **default in Java 9** (JEP 248); Java 8's default was **Parallel GC**. It is still the default today.
+
+**How I answer it**
 
 **The one idea:** G1 does not ask "collect young or old?". It asks **"which regions give the most reclaimed memory for the pause budget?"** (hence *Garbage-First*).
 

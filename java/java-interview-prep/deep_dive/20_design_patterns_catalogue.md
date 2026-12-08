@@ -24,6 +24,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q1. How does the Singleton pattern work?
 
+**Start here: the concepts**
 - **Intent:** guarantee exactly one instance of a class and provide a global access point to it.
 - **Problem:** several instances of something that must be unique (configuration, registry, connection pool, cache) cause inconsistent state or wasted resources.
 - **Structure:** private constructor + a static accessor that returns the single instance.
@@ -35,6 +36,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q2. How does the Factory Method pattern work?
 
+**Start here: the concepts**
 - **Intent:** define an interface for creating an object but let subclasses (or the method itself) decide which class to instantiate.
 - **Problem:** callers do `new ConcreteX()` everywhere, so adding a type edits every caller.
 - **Structure:** Creator (abstract `createProduct()`), ConcreteCreators, Product interface.
@@ -45,6 +47,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q3. How does the Abstract Factory pattern work?
 
+**Start here: the concepts**
 - **Intent:** create **families** of related objects without naming their concrete classes.
 - **Problem:** products must be used together (dark theme button with dark theme checkbox; one cloud vendor's queue + storage clients) and mixing them is a bug.
 - **Structure:** AbstractFactory interface with several `createX()` methods; ConcreteFactory per family.
@@ -54,6 +57,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q4. How does the Builder pattern work?
 
+**Start here: the concepts**
 - **Intent:** construct a complex object step by step, separating construction from representation.
 - **Problem:** telescoping constructors (`new Pizza(size, true, false, true, ...)`) and JavaBean setters that leave the object half-built and mutable.
 - **Structure:** Builder with fluent setters and `build()`; optional Director that knows common recipes; immutable Product.
@@ -64,6 +68,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q5. How does the Prototype pattern work?
 
+**Start here: the concepts**
 - **Intent:** create new objects by copying an existing instance.
 - **Problem:** construction is expensive (parsing, DB lookups) or the exact configured state is hard to rebuild.
 - **Structure:** Prototype interface with `copy()`; clients clone a registered prototype.
@@ -77,6 +82,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q6. How does the Adapter pattern work?
 
+**Start here: the concepts**
 - **Intent:** convert the interface of a class into the one the client expects.
 - **Problem:** a legacy or third-party API has the right behaviour and the wrong shape.
 - **Structure:** Target interface, Adapter implementing it, Adaptee being wrapped (object adapter via composition is preferred over class adapter via inheritance).
@@ -86,6 +92,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q7. How does the Bridge pattern work?
 
+**Start here: the concepts**
 - **Intent:** decouple an abstraction from its implementation so the two vary independently.
 - **Problem:** subclassing along two dimensions gives a combinatorial explosion (`VectorCircle`, `RasterCircle`, `VectorSquare`, ...).
 - **Structure:** Abstraction holds a reference to an Implementor interface; RefinedAbstractions and ConcreteImplementors vary separately.
@@ -95,6 +102,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q8. How does the Composite pattern work?
 
+**Start here: the concepts**
 - **Intent:** compose objects into trees and treat individual objects and groups uniformly.
 - **Problem:** client code keeps branching on "is this a file or a folder?".
 - **Structure:** Component interface, Leaf, Composite holding child Components.
@@ -104,6 +112,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q9. How does the Decorator pattern work?
 
+**Start here: the concepts**
 - **Intent:** attach additional responsibilities to an object dynamically by wrapping it, using the same interface.
 - **Problem:** subclassing for every feature combination (`BufferedGzipEncryptedStream`...) explodes.
 - **Structure:** Component interface, ConcreteComponent, Decorator holding a Component, ConcreteDecorators.
@@ -113,6 +122,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q10. How does the Facade pattern work?
 
+**Start here: the concepts**
 - **Intent:** provide one simple interface to a complex subsystem.
 - **Problem:** clients must orchestrate several classes in the right order to do one business thing.
 - **Structure:** Facade class delegating to subsystem classes; the subsystem stays accessible if needed.
@@ -122,6 +132,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q11. How does the Flyweight pattern work?
 
+**Start here: the concepts**
 - **Intent:** share fine-grained immutable objects to cut memory.
 - **Problem:** millions of tiny objects (characters in a document, map tiles, `Integer`) with mostly identical state.
 - **Structure:** Flyweight (intrinsic, shared, immutable state), FlyweightFactory/pool, extrinsic state passed in by the client.
@@ -131,6 +142,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q12. How does the Proxy pattern work?
 
+**Start here: the concepts**
 - **Intent:** provide a surrogate that controls access to another object.
 - **Problem:** you need lazy loading, access checks, caching, remoting or cross-cutting behaviour without changing the real class.
 - **Structure:** Subject interface, RealSubject, Proxy with the same interface holding a reference.
@@ -145,6 +157,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q13. How does the Chain of Responsibility pattern work?
 
+**Start here: the concepts**
 - **Intent:** pass a request along a chain of handlers until one handles it.
 - **Problem:** the sender should not know which receiver handles the request, and handlers should be orderable and replaceable.
 - **Structure:** Handler interface with `handle(request)` and a reference to the next handler.
@@ -154,6 +167,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q14. How does the Command pattern work?
 
+**Start here: the concepts**
 - **Intent:** encapsulate a request as an object so it can be queued, logged, retried or undone.
 - **Problem:** the invoker should not know the operation or its receiver; you need undo or a job queue.
 - **Structure:** Command (`execute`, optionally `undo`), ConcreteCommand holding a Receiver, Invoker, Client.
@@ -163,6 +177,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q15. How does the Interpreter pattern work?
 
+**Start here: the concepts**
 - **Intent:** define a grammar and an interpreter that evaluates sentences in it.
 - **Problem:** a small, stable language (rules, expressions, filters) must be evaluated repeatedly.
 - **Structure:** AbstractExpression with `interpret(context)`; TerminalExpression and NonterminalExpression forming an AST.
@@ -172,6 +187,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q16. How does the Iterator pattern work?
 
+**Start here: the concepts**
 - **Intent:** access the elements of a collection sequentially without exposing its representation.
 - **Structure:** Iterable (`iterator()`), Iterator (`hasNext`, `next`, `remove`).
 - **JDK / Spring:** every `Collection`, `Iterable` in for-each, `ResultSet`, `Scanner`, `Stream` (internal iteration), `Spliterator`.
@@ -180,6 +196,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q17. How does the Mediator pattern work?
 
+**Start here: the concepts**
 - **Intent:** centralise how a set of objects communicate so they do not reference each other.
 - **Problem:** many-to-many references create a tangle that cannot change.
 - **Structure:** Mediator interface/hub, Colleagues that only know the mediator.
@@ -189,6 +206,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q18. How does the Memento pattern work?
 
+**Start here: the concepts**
 - **Intent:** capture and externalise an object's state so it can be restored later, without breaking encapsulation.
 - **Problem:** you need undo, checkpoints or rollback.
 - **Structure:** Originator (creates/restores), Memento (opaque snapshot), Caretaker (stores them).
@@ -198,6 +216,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q19. How does the Observer pattern work?
 
+**Start here: the concepts**
 - **Intent:** when one object changes state, all dependents are notified automatically.
 - **Problem:** the publisher should not hardcode who needs to react.
 - **Structure:** Subject (`subscribe`, `notify`), Observer (`update`).
@@ -207,6 +226,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q20. How does the State pattern work?
 
+**Start here: the concepts**
 - **Intent:** let an object change its behaviour when its internal state changes, appearing to change class.
 - **Problem:** a status field and a growing `switch` in every method.
 - **Structure:** Context holding a State; ConcreteStates implementing the behaviour and choosing the next state (an `enum` with abstract methods is the compact Java form).
@@ -216,6 +236,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q21. How does the Strategy pattern work?
 
+**Start here: the concepts**
 - **Intent:** define a family of interchangeable algorithms and let the client choose one at runtime.
 - **Problem:** `if (type == ...)` chains for pricing, sorting, parsing, routing.
 - **Structure:** Strategy interface, ConcreteStrategies, Context holding one.
@@ -225,6 +246,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q22. How does the Template Method pattern work?
 
+**Start here: the concepts**
 - **Intent:** define the skeleton of an algorithm in a base class and let subclasses (or callbacks) fill in steps.
 - **Problem:** several classes repeat the same sequence (open, process, close, handle errors) differing in one step.
 - **Structure:** abstract class with a `final` template method plus abstract/hook steps.
@@ -234,6 +256,7 @@ The interview shape is always: define it, show the problem it removes, give one 
 
 ### Q23. How does the Visitor pattern work?
 
+**Start here: the concepts**
 - **Intent:** add new operations to a class hierarchy without modifying the classes (double dispatch).
 - **Problem:** many unrelated operations (print, evaluate, validate, export) clutter stable element classes.
 - **Structure:** Visitor with `visit(ElementA)`, `visit(ElementB)`; elements implement `accept(visitor)`.
@@ -246,18 +269,23 @@ The interview shape is always: define it, show the problem it removes, give one 
 ## Beyond GoF - patterns that come up in Java interviews
 
 ### Q24. When would you use a Null Object?
+**Start here: the concepts**
 A do-nothing implementation used instead of `null` so callers need no checks (`Collections.emptyList()`, a no-op logger, `Optional.empty()` as the functional cousin). Pros: removes `if (x != null)`. Cons: can hide a genuinely missing value.
 
 ### Q25. How do Dependency Injection and Service Locator differ?
+**Start here: the concepts**
 DI supplies collaborators from outside (constructor injection preferred); a Service Locator makes the class look them up from a registry, hiding dependencies. Prefer DI; know that `ApplicationContext.getBean` is the locator the container uses internally.
 
 ### Q26. How do DAO, Repository, DTO, Value Object and Unit of Work fit together?
+**Start here: the concepts**
 DAO = persistence-centric CRUD; Repository = domain-centric collection of aggregates; DTO = data across a boundary with no behaviour; Value Object = immutable, compared by value; Unit of Work = track changes and commit once (JPA persistence context). See [17 Q24](17_design_patterns.md).
 
 ### Q27. How does a Front Controller fit into MVC?
+**Start here: the concepts**
 `DispatcherServlet` is the single entry point (Front Controller); MVC is the architectural pattern it implements. See [17 Q17](17_design_patterns.md).
 
 ### Q28. Which concurrency patterns apply to a Java service?
+**Start here: the concepts**
 Producer-consumer (`BlockingQueue`), thread pool (`ExecutorService`), future/promise (`CompletableFuture`), immutability, thread confinement (`ThreadLocal`), read-write lock. Chapter [04](04_concurrency.md).
 
 ---

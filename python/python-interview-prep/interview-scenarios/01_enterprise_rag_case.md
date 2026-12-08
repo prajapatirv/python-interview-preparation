@@ -9,6 +9,9 @@ roles: architect, genai engineer
 objective: design
 tags: RAG, embeddings, evaluation, multi-tenant, AI governance
 
+**Start here: the concepts**
+A retrieved chunk can become unauthorized while the model is composing a reply. Recheck authorization before releasing derived content and account for any tokens already streamed to the caller.
+
 **The live scenario**
 
 Employees query internal policies. A tenant administrator can revoke a document while an answer is being generated. The service must attribute every factual answer and enforce access at delivery.

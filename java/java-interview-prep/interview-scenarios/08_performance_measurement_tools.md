@@ -12,6 +12,12 @@ Levels: **fresher** (0–2 yrs) · **mid** (3–6) · **senior** (6–10) · **a
 ### Q1 [fresher] How do you measure the performance of an application?
 tags: metrics, red-method, use-method, golden-signals, basics
 
+**Start here: the concepts**
+User-facing first, with the RED method per endpoint:
+   - **R**ate: requests per second;
+   - **E**rrors: failed requests per second or percentage;
+   - **D**uration: latency percentiles (p50/p95/p99).
+
 **The live scenario**
 A new team member is asked "Is the order service performing well?" and replies "CPU is at 40%". The lead asks: "But are users happy?"
 
@@ -48,6 +54,9 @@ I start from what users feel: rate, errors and duration percentiles per endpoint
 ### Q2 [mid] What do APM and distributed tracing give you that metrics and logs don't?
 tags: apm, opentelemetry, tracing, micrometer, dynatrace, spans
 
+**Start here: the concepts**
+**Metrics** say *that* something is slow (aggregates). **Logs** say *what happened* in one service. A **trace** says *where the time went* across services, for one request.
+
 **The live scenario**
 A checkout request crosses API gateway → order service → pricing → inventory → Kafka → payment. Metrics said "checkout p99 is 2 s" but nobody could say which hop was slow.
 
@@ -72,6 +81,15 @@ Metrics tell me something is slow, logs tell me what one service did, and a trac
 
 ### Q3 [mid] Which JVM command-line tools do you use, and for what?
 tags: jcmd, jstat, jstack, jmap, jvm-tools, diagnostics
+
+**Start here: the concepts**
+**`jcmd <pid>`** — the Swiss-army knife:
+   - `Thread.print` (thread dump);
+   - `GC.class_histogram` (object counts by class — quick, light);
+   - `GC.heap_dump` (full dump — pauses the app, large file);
+   - `JFR.start` / `JFR.dump` (flight recording);
+   - `VM.native_memory summary` (with NMT enabled);
+   - `VM.flags` and `VM.system_properties` (what is actually configured).
 
 **The live scenario**
 On a production incident bridge, an engineer has shell access to one pod and five minutes before it is restarted.
@@ -108,6 +126,12 @@ jcmd is my main tool: thread dumps, class histograms, heap dumps, starting JFR r
 ### Q4 [senior] How do you profile an application in production, and how do you read a flame graph?
 tags: profiling, async-profiler, jfr, flame-graph, production
 
+**Start here: the concepts**
+Tools:
+   - **JFR** (built into the JDK): continuous recording with about 1% overhead using the default profile; CPU samples, allocation, locks, GC, I/O. Open it in JDK Mission Control.
+   - **async-profiler**: accurate CPU, allocation, lock and wall-clock profiles without safepoint bias; outputs flame graphs directly.
+   - Continuous profiling platforms (e.g. Pyroscope, vendor APMs) keep profiles over time for comparison.
+
 **The live scenario**
 CPU per request had crept up 35% over three releases. No single change looked guilty. We needed to see where the CPU goes, in production, without hurting customers.
 
@@ -142,6 +166,13 @@ In production I use JFR, which runs continuously at about 1% overhead, and async
 
 ### Q5 [mid] Which load-testing tool would you use, and how do you read the results?
 tags: load-testing, jmeter, gatling, k6, locust, results
+
+**Start here: the concepts**
+Tools:
+   - **JMeter**: GUI and huge plugin ecosystem; good for mixed protocols; heavier per virtual user;
+   - **Gatling**: code-based scenarios (Java, Kotlin, Scala DSL), efficient, open arrival-rate models, great HTML reports;
+   - **k6**: JavaScript scenarios, CLI-first, easy in CI;
+   - **Locust**: Python.
 
 **The live scenario**
 Before a product launch the team must prove the API holds 800 rps at p99 under 400 ms.
@@ -178,6 +209,14 @@ I use Gatling or k6 so scenarios are code in the repo and run in CI; JMeter when
 ### Q6 [senior] When do you write a JMH microbenchmark, and why do naive timing loops lie?
 tags: jmh, microbenchmark, jit, warmup, dead-code-elimination
 
+**Start here: the concepts**
+Why naive loops lie:
+   - **warm-up**: early iterations run interpreted, later ones JIT-compiled;
+   - **dead-code elimination**: if the result isn't used, the JIT may remove the work entirely (the "10x" case);
+   - constant folding, loop unrolling, on-stack replacement;
+   - GC kicking in during one run but not the other;
+   - unrealistic inputs.
+
 **The live scenario**
 A developer "proved" with a `System.nanoTime()` loop that their new parser was 10x faster. In production it was 20% slower.
 
@@ -206,6 +245,12 @@ Naive nanoTime loops lie on the JVM: early iterations aren't JIT-compiled, unuse
 
 ### Q7 [mid] How do you measure database performance from the application side?
 tags: database, explain-plan, slow-query-log, hibernate-statistics, hikari-metrics
+
+**Start here: the concepts**
+From the app:
+   - per-query timing in traces (JDBC spans);
+   - **Hibernate statistics** or p6spy/datasource-proxy for statement counts and slow statements;
+   - **HikariCP metrics**: active, pending, acquire time and usage time (long usage = slow queries or work inside transactions).
 
 **The live scenario**
 An API's latency doubled when the orders table passed 50 million rows. The DBA said the DB was healthy; the developers said the code hadn't changed.
@@ -236,6 +281,9 @@ From the application I measure query timing in traces, statement counts with Hib
 
 ### Q8 [senior] How do you use Splunk to analyse application performance?
 tags: splunk, spl, percentiles, timechart, release-comparison
+
+**Start here: the concepts**
+**Log the right fields:** structured JSON per request — endpoint, status, `duration_ms`, trace id, version, pod, and the customer tier if skew matters.
 
 **The live scenario**
 After a release, the business said "the app feels slower" but dashboards were averaged and inconclusive.
@@ -271,6 +319,9 @@ index=app sourcetype=access earliest=-24h | timechart span=5m perc99(duration_ms
 ### Q9 [senior] How do you set performance SLOs and alerts that people actually trust?
 tags: slo, sli, error-budget, burn-rate, alerting, dashboards
 
+**Start here: the concepts**
+**Define SLIs that users feel:** the percentage of requests faster than a threshold, and the success rate, per critical journey (checkout, login).
+
 **The live scenario**
 The team had 120 alerts, most on CPU over 80%. On-call ignored them. A real latency incident went unnoticed for 40 minutes.
 
@@ -296,6 +347,9 @@ I define SLIs users feel — the share of requests under a latency threshold and
 
 ### Q10 [architect] How would you build a performance-engineering practice in a team that has none?
 tags: performance-engineering, baseline, ci, capacity-review, culture
+
+**Start here: the concepts**
+**Make it visible:** an SLO per critical journey, and RED/USE dashboards per service with release markers.
 
 **The live scenario**
 A growing platform had performance incidents every few weeks, always discovered by customers, and performance testing happened once a year before peak season.

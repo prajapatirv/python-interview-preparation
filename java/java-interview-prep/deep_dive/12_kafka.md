@@ -26,28 +26,33 @@ partition → ordering → key choice → hot partition → rebalance → commit
 
 ### Q1. What is Kafka and why use it instead of a queue like RabbitMQ?
 
+**Start here: the concepts**
 A distributed, replicated, partitioned **commit log**. Consumers pull and track their own position, so records are **retained** (time/size) and can be **replayed**, and many independent consumer groups can read the same data. Throughput is very high (sequential disk I/O, batching, zero-copy).
 RabbitMQ is a broker-centric **queue**: rich routing (exchanges), per-message ack and deletion, priorities, RPC patterns — better for task distribution; Kafka is better for **event streaming, integration, audit and replay**.
 
 ### Q2. Explain brokers, topics, partitions, replicas and leaders.
 
+**Start here: the concepts**
 A cluster is N **brokers**. A topic's partitions are spread across brokers; each partition has a **leader** (serves reads/writes) and **follower** replicas (replicate the log). Replication factor 3 means three copies.
 The **ISR** is the set of replicas caught up with the leader; on leader failure a new leader is elected from the ISR. Metadata is managed by the **KRaft** controller quorum (ZooKeeper was removed in Kafka 4.0).
 
 ### Q3. Why does Kafka partition topics, and how do you choose the partition count?
 
+**Start here: the concepts**
 Partitions give **parallelism** (producers, brokers, consumers), **scalability** (spread across brokers) and the unit of ordering.
 Count = max(target throughput ÷ per-partition producer throughput, target ÷ per-partition consumer throughput), then headroom for growth and for the maximum number of consumers you'll want (example 12/01 section 6: 120 MB/s → 24).
 Costs of too many: open file handles, longer leader elections/rebalances, more memory, higher end-to-end latency. You can **add** partitions but never remove them, and adding **remaps keys** (example 12/01 section 5: 75% of keys move 6 → 8).
 
 ### Q4. How does key-based partitioning work, and how do you choose a key?
 
+**Start here: the concepts**
 `partition = toPositive(murmur2(keyBytes)) % numPartitions` for the default partitioner. Same key ⇒ same partition ⇒ **per-key ordering**.
 Choose the key from the **ordering requirement** (orderId, accountId), then check **distribution**: a skewed key (one huge tenant) creates a **hot partition** that no amount of consumers can fix (example 12/01 section 4). Mitigations: salt the key if per-key order isn't needed, custom partitioner, dedicated topic for the heavy tenant.
 No key = best balance, **no ordering**.
 
 ### Q5. What is a consumer group, and how are partitions assigned?
 
+**Start here: the concepts**
 Consumers with the same `group.id` form a group; the **group coordinator** (a broker) and the **group leader** (one consumer) compute assignment using the configured **assignor**:
 `RangeAssignor` (per topic contiguous ranges — can be unbalanced across topics), `RoundRobinAssignor`, `StickyAssignor`, **`CooperativeStickyAssignor`** (balanced, minimal movement, incremental rebalances).
 Example 12/02 sections 1–2: 6 partitions with 8 consumers → 2 idle; range gives 4 vs 2 over two topics, round-robin gives 3 vs 3.
@@ -55,12 +60,14 @@ Example 12/02 sections 1–2: 6 partitions with 8 consumers → 2 idle; range gi
 
 ### Q6. What is an offset and how does committing work?
 
+**Start here: the concepts**
 An offset is a record's position in a partition. The consumer's **committed offset** is the next record to read after a restart/rebalance. Commit styles: auto (`enable.auto.commit=true`, every 5 s, **commits before you've finished processing** if you use another thread or are slow), manual sync/async (`commitSync`/`commitAsync`), or Spring `AckMode` (`RECORD`, `BATCH`, `MANUAL`).
 Safe default: **disable auto-commit; process, persist, then commit**. Committing offset N means everything below N in that partition is done — so with concurrent processing you must commit only the contiguous completed prefix.
 `auto.offset.reset` (`earliest`/`latest`) applies **only when there is no committed offset**.
 
 ### Q7. At-most-once, at-least-once, exactly-once — what does each mean and what do you use?
 
+**Start here: the concepts**
 - **At-most-once**: commit before processing → loses records on a crash.
 - **At-least-once**: process, then commit → duplicates after a crash (the default design).
 - **Exactly-once**: Kafka **transactions** make consume-process-produce between Kafka topics atomic (`transactional.id`, `isolation.level=read_committed`, Streams `exactly_once_v2`). They don't cover a database or HTTP call.
@@ -68,64 +75,78 @@ For DB sinks: at-least-once + **idempotent writes** (unique key/UPSERT, processe
 
 ### Q8. What causes a rebalance and how do you minimise them?
 
+**Start here: the concepts**
 Triggers: consumer joins/leaves, crash, **missed heartbeat** (`session.timeout.ms`), **`max.poll.interval.ms` exceeded** (processing between polls too long), subscription/partition change.
 Effects: consumption pauses, lag spikes, duplicates (uncommitted work is reprocessed), and revoke callbacks run.
 Mitigate: `CooperativeStickyAssignor`; keep per-poll work short (`max.poll.records` ↓, move heavy work to a bounded worker pool but then commit carefully); **static membership** (`group.instance.id`) so rolling restarts within `session.timeout.ms` don't rebalance; graceful shutdown (`close()`/Spring `stop`); avoid long GC pauses; stabilise deployments (one pod at a time with readiness).
 
 ### Q9. Explain `session.timeout.ms`, `heartbeat.interval.ms`, `max.poll.interval.ms`.
 
+**Start here: the concepts**
 Heartbeats come from a **background thread**: if none arrive within `session.timeout.ms` the member is declared dead (defaults 45 s in recent clients, heartbeat 3 s). `max.poll.interval.ms` (5 min) is a **progress** check on your processing loop: if `poll()` isn't called in time the consumer leaves the group even though heartbeats flow.
 So: heartbeats prove *liveness*, polling proves *progress*. Tuning only one blindly just shifts the failure mode.
 
 ### Q10. What is consumer lag, what causes it, and how do you reduce it?
 
+**Start here: the concepts**
 Lag = log end offset − committed offset, per partition (aggregate with care; look at max and per-partition skew).
 Causes: processing slower than production (slow DB/API call, heavy transform, logging), too few consumers vs partitions, **skewed keys**, frequent rebalances/GC pauses, producer burst, large messages/inefficient deserialisation, one poison message retried forever.
 Process (example 12/02 sections 5–6): trend by partition → compare in-rate vs out-rate → check handler latency/errors → check rebalance count → fix the bottleneck (batch DB writes, async I/O, cache) → scale consumers **up to partition count** → if still skewed, fix the key. Time to drain = lag ÷ (consume rate − produce rate); if that denominator is ≤ 0 it never drains.
 
 ### Q11. How do you scale consumers? What is the ceiling?
 
+**Start here: the concepts**
 Scale horizontally by adding instances (same `group.id`) or threads (`concurrency` in Spring Kafka creates N consumers) **up to the partition count**; beyond that they idle. To go further: raise partitions (mind key remapping), make each record faster (batching, async I/O), or fan out inside a consumer with a worker pool + safe commit tracking.
 Always check the **downstream** (DB pool, partner rate limit) — more consumers just move the queue. In Kubernetes, scale on lag (KEDA) not CPU.
 
 ### Q12. Producer settings for reliability and throughput?
 
+**Start here: the concepts**
 Reliability: `acks=all`, `enable.idempotence=true`, `retries` high with `delivery.timeout.ms` as the bound, `max.in.flight.requests.per.connection ≤ 5`, topic `min.insync.replicas=2`, RF=3, `unclean.leader.election.enable=false`.
 Throughput: `linger.ms` 5–20, `batch.size` 32–128 KB, `compression.type=lz4|zstd`, enough partitions, async `send` with a callback (don't `get()` per record). Handle `send` failures — a fire-and-forget producer silently drops on error.
 Example 12/04 prints the full table with the failure each setting prevents.
 
 ### Q13. What is retention vs log compaction?
 
+**Start here: the concepts**
 `cleanup.policy=delete` removes old segments by time/size (`retention.ms`, `retention.bytes`). `compact` keeps at least the **latest value per key** (a tombstone — null value — deletes the key eventually): use for changelog/state topics (current customer profile).
 Compaction is asynchronous and doesn't guarantee a single record per key at any instant; consumers must tolerate older values until compaction runs.
 
 ### Q14. Retry topics and dead-letter topics: how do you design them?
 
+**Start here: the concepts**
 Classify errors: **non-retryable** (deserialisation, validation) → straight to the **DLT** with headers (original topic/partition/offset, exception, timestamp); **transient** (timeouts, 503) → retry with backoff, either **in place** (blocking: simple but stalls the partition) or via **retry topics** (`orders-retry-5s`, `-1m`, then DLT: non-blocking but reorders).
 Spring Kafka: `DefaultErrorHandler` + `DeadLetterPublishingRecoverer` + `ExponentialBackOff`, `@RetryableTopic`, `ErrorHandlingDeserializer`. Define who monitors the DLT, how to replay, and that replay must be idempotent. A DLT does not fix a bug, it parks a symptom.
 
 ### Q15. How do you evolve schemas?
 
+**Start here: the concepts**
 Use **Avro/Protobuf/JSON Schema** with a **Schema Registry** and a compatibility mode (BACKWARD is typical: new consumers can read old data → add optional fields with defaults, don't rename/remove). Roll out **consumers first** for backward, producers first for forward.
 Never change a field's meaning or type in place; add a new field or a new event version. Test old-producer/new-consumer and the reverse in CI.
 
 ### Q16. How do you secure and operate Kafka?
 
+**Start here: the concepts**
 TLS in transit, SASL (SCRAM/OAUTHBEARER/mTLS) authentication, **ACLs** per principal/topic/group, quotas per client, encryption at rest (disk/KMS), no PII in keys.
 Monitor: under-replicated partitions, ISR shrink rate, request latency, disk, **consumer lag**, rebalance rate, produce/consume error rate. Alert on symptoms (lag growing, URP > 0) not just CPU.
 
 ### Q17. Kafka Streams vs a plain consumer vs Kafka Connect?
 
+**Start here: the concepts**
 Plain consumer/producer for application logic; **Streams** for stateful stream processing (joins, windowing, aggregations with local RocksDB state and exactly-once); **Connect** for integration with databases/search/object stores (JDBC, Debezium CDC, S3, Elasticsearch) without code.
 
 ### Q18. Design: order events with Kafka end to end.
 
+**Start here: the concepts**
 `orders` topic keyed by `orderId` (ordering per order), 12–24 partitions, RF=3, minISR=2; producer idempotent with `acks=all`, events written through the **outbox**; consumers per bounded context in their own groups, manual commit after an idempotent DB write, retry/DLT per consumer, schema registry with backward compatibility, lag + DLT-depth alerts, trace/correlation id in record headers, a compacted `order-state` topic for lookups.
 Failure walk-through: broker down (producer buffers, `max.block.ms`, outbox keeps rows), consumer crash (rebalance, resume from commit, idempotency absorbs the replay), poison message (DLT), hot key (salting/dedicated topic).
 
 ### Q19. "Have you produced and consumed messages in Kafka?" - walk me through it end to end.
 
+**Start here: the concepts**
 Don't answer "yes, producer and consumer". Give the **flow, then the failure handling**, because that is what proves production experience.
+
+**How I answer it**
 
 ```text
 Order Service -> KafkaProducer -> topic order-events [P0 | P1 | P2] -> consumer group payment-service (C1,C2,C3)
@@ -171,7 +192,10 @@ Order Service -> KafkaProducer -> topic order-events [P0 | P1 | P2] -> consumer 
 
 ### Q20. How do you monitor Kafka in production?
 
+**Start here: the concepts**
 **Framework to say first:** *Lag + throughput + errors + rebalances + replication health + broker/JVM/infra + business SLA.* Metrics say **what**, logs say **why**, and the business SLA says **whether it matters**.
+
+**How I answer it**
 
 ```text
 brokers / producers / consumers --JMX--> JMX exporter / Micrometer --> Prometheus --> Grafana (dashboards, alert rules) -> PagerDuty / Teams

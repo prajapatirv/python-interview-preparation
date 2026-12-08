@@ -19,6 +19,11 @@ Stack: per-thread, holds frames, locals and references; fast; `StackOverflowErro
 Most objects die young. New objects go to eden; a minor GC copies survivors to a survivor space and ages them; after a threshold they are promoted to old gen. Old gen is collected less often (mixed/major GC). Premature promotion (survivors too small) fills old gen and causes long pauses.
 
 ### Q5 [intermediate] G1 vs ZGC vs Parallel vs Shenandoah - which when?
+**Start here: the concepts**
+Collector choice starts with a workload objective. Measure pause duration and throughput on representative traffic, then check that the heap fits within the process memory budget.
+
+**How I answer it**
+
 | GC | Strength | Use when |
 |---|---|---|
 | Parallel | max throughput, longer pauses | batch jobs |
@@ -36,6 +41,7 @@ OOMKilled = the **container** exceeded its memory limit, not a Java `OutOfMemory
 Look at pause time and frequency, "Pause Young/Full", heap after GC, and the % of time in GC. Red flags: repeated Full GCs, heap-after-GC trending up (leak), pauses above your SLO, "to-space exhausted", humongous allocations in G1. Tools: GCeasy, JDK Mission Control.
 
 ### Q9 [advanced] How do you do a heap dump analysis step by step?
+**Start here: the concepts**
 1. Capture: `jcmd <pid> GC.heap_dump /tmp/h.hprof` (or auto on OOM).
 2. Open in Eclipse MAT -> Leak Suspects report.
 3. Check Dominator Tree for the biggest retained sizes; use "Path to GC Roots (exclude weak refs)".
@@ -61,6 +67,7 @@ A small pool is usually faster. A good start: `pool = (cores * 2) + effective_sp
 Latency = time per request; throughput = requests per second. Averages hide slow tails; one user request often fans out into many calls, so the p99 of each call dominates the user-visible time. Track p50/p95/p99, not the mean. Use Little's Law: `concurrency = throughput x latency`.
 
 ### Q16 [design] Design a performance test and capacity plan for a service that must handle 5x traffic next quarter.
+**Start here: the concepts**
 Define SLOs (p95 < 300 ms, error < 0.1%) -> build a realistic workload from production traces -> test with Gatling/k6 in a prod-like environment, ramp until SLO breaks -> find the bottleneck (CPU, DB, pool, downstream) -> fix and repeat -> compute pods needed with 30-40% headroom -> verify autoscaling (HPA on CPU/RPS) and run a soak test for memory leaks -> document limits and alerts.
 
 ### Q17 [intermediate] What are JFR and JMC?
@@ -70,7 +77,9 @@ Java Flight Recorder is a low-overhead (~1-2%) built-in recorder of GC, allocati
 Bootstrap -> Platform -> Application loaders (parent-first delegation). On hot redeploy in an app server, if any static reference/thread/`ThreadLocal` holds a class from the old loader, the whole old loader and its classes stay in Metaspace -> `OutOfMemoryError: Metaspace` after N redeploys. Fix by cleaning threads/drivers on shutdown or restart the process instead of redeploying.
 
 ### Q19 [design] Design the JVM and container settings for a service that runs as 20 pods with 2 GB memory limits on Kubernetes.
+**Start here: the concepts**
 Set `-XX:MaxRAMPercentage=70` (leave room for metaspace, thread stacks, direct buffers), pick G1 (default) or ZGC if pauses matter, cap `-XX:MaxMetaspaceSize`, enable GC logging and `-XX:+HeapDumpOnOutOfMemoryError` to a mounted volume, and set CPU requests so `availableProcessors` is correct. Verify with a load test: container RSS must stay below the limit or the pod is OOMKilled. Trade-off: a bigger heap means fewer GCs but longer worst-case pauses and less native headroom.
 
 ### Q20 [design] Design an always-on, low-overhead production profiling setup for a fleet of JVMs.
+**Start here: the concepts**
 Run **JFR** continuously with the default profile (about 1% overhead) into a rolling disk buffer, export GC and JVM metrics through Micrometer to Prometheus, and attach async-profiler on demand via a guarded actuator/ops endpoint. Dump JFR automatically on alert (high p99, GC pause threshold). Keep recordings short-lived and access-controlled because they can contain sensitive data. Failure mode: profiling that itself causes the incident - always rate-limit and time-box on-demand profiles.

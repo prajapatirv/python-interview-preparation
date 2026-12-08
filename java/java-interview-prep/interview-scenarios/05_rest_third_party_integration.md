@@ -12,6 +12,13 @@ Levels: **fresher** (0–2 yrs) · **mid** (3–6) · **senior** (6–10) · **a
 ### Q1 [fresher] How do you call a third-party REST API from Spring Boot, and what matters beyond just making the call?
 tags: rest-client, webclient, resttemplate, basics, timeouts
 
+**Start here: the concepts**
+Clients.
+   - `RestClient` (Spring 6.1+): the modern synchronous fluent client.
+   - `WebClient`: reactive, non-blocking, good for many parallel calls.
+   - `RestTemplate`: still works, in maintenance mode.
+   - Declarative HTTP interfaces (`@HttpExchange`) or OpenFeign: an interface instead of hand-written calls.
+
 **The live scenario**
 A new developer added an address-validation call using `new RestTemplate()` inside a service method. It worked in dev.
 In production, the vendor had a slow minute, every request thread waited on it, and the whole service stopped responding.
@@ -51,6 +58,12 @@ explicit timeouts, error mapping, careful retries, correlation-id logging, secre
 ### Q2 [mid] The third-party API is slow. Why are timeouts the first thing you set, and how do you choose them?
 tags: timeouts, latency, thread-pool, connection-pool, slo
 
+**Start here: the concepts**
+Three timeouts:
+   - connect (TCP/TLS establishment, short — about 1 s);
+   - read/response (time to first byte or the full response);
+   - **connection-pool acquire** — often forgotten, and it is exactly where threads pile up.
+
 **The live scenario**
 A credit-score vendor normally answered in 200 ms. One afternoon it took 60+ seconds. Our default read timeout was infinite, so all 200 Tomcat threads ended up waiting on the vendor,
 and even our `/health` endpoint stopped answering. Kubernetes restarted the pods, and the outage became ours.
@@ -80,6 +93,10 @@ derived from our SLA budget and the vendor's real p99, and I make sure retries p
 
 ### Q3 [senior] A third-party API is slow and flaky. How do you still give your own clients a proper, predictable response?
 tags: resilience, circuit-breaker, retry, fallback, bulkhead, timeouts, resilience4j
+
+**Start here: the concepts**
+**Define a proper response with the business first.** For shipping rates, a degraded but useful answer is fine: cached rates, or a standard flat rate with an "estimate" flag.
+   For a payment authorisation, the answer must be truthful ("pending"), never a guess. The fallback is a product decision.
 
 **The live scenario**
 Our checkout calls a shipping-rates vendor to show delivery options. The vendor is slow (p99 of 3 s) and returns 502/503 about 2% of the time, worse during their deploys.
@@ -134,6 +151,13 @@ resilience4j:
 ### Q4 [mid] Which failures do you retry, which do you never retry, and how do you avoid making things worse?
 tags: retry, backoff, jitter, idempotency, retry-storm
 
+**Start here: the concepts**
+Retry:
+   - connection failures before the request was sent;
+   - 502, 503, 504;
+   - 429 (only after honouring `Retry-After`);
+   - read timeouts — **only** on idempotent operations.
+
 **The live scenario**
 A team retried every failure 5 times with no delay. When the vendor had a hiccup, our traffic to them went up 6x in seconds — a **retry storm** that turned a 30-second blip into a 15-minute outage.
 They also retried a `POST /payments` that had timed out, and charged two customers twice.
@@ -170,6 +194,9 @@ I use exponential backoff with jitter, a small attempt limit and an overall dead
 ### Q5 [senior] Explain the circuit breaker — its states, how you tuned it, and what your client sees when it's open.
 tags: circuit-breaker, resilience4j, fail-fast, fallback
 
+**Start here: the concepts**
+**CLOSED:** calls flow normally, and failures and slow calls are counted over a sliding window (for example the last 100 calls, or the last 60 s).
+
 **The live scenario**
 A fraud-check vendor went fully down for 10 minutes. Without a breaker, every checkout waited out the 2 s timeout before failing, so checkout latency went from 300 ms to 2.3 s,
 and our thread pools stayed saturated the whole time.
@@ -203,6 +230,9 @@ I tune the minimum calls, the slow-call threshold and which errors count, one br
 ### Q6 [senior] One partner API's slowness took down all our endpoints, even ones that never call that partner. Why, and how do you prevent it?
 tags: bulkhead, thread-pool, isolation, resource-exhaustion
 
+**Start here: the concepts**
+The shared resources were the Tomcat thread pool and the outbound HTTP connection pool. One slow dependency consumed them all — the failure spread sideways.
+
 **The live scenario**
 Our service exposed 12 endpoints. Only `/quotes` called Partner A. When Partner A slowed down, all 200 Tomcat threads were stuck in `/quotes`, so `/orders`, `/profile` and even `/health` stopped answering.
 
@@ -230,6 +260,9 @@ plus timeouts and a breaker. A slow partner can then only degrade its own featur
 
 ### Q7 [mid] The vendor returns errors in their own format. What does your API return to its clients?
 tags: error-handling, problem-details, rfc9457, error-mapping, api-contract
+
+**Start here: the concepts**
+**Translate at the adapter boundary.** The vendor's errors become our domain exceptions (`AddressInvalidException`, `PartnerUnavailableException`), and a `@RestControllerAdvice` maps those to HTTP.
 
 **The live scenario**
 Our mobile app showed raw messages like `"ERR_UPSTREAM_4471: SOAP fault at gw-node-3"`. We were leaking the vendor's stack details and internal hostnames, and every vendor change broke the app's error handling.
@@ -259,6 +292,9 @@ I return RFC 9457 problem details with a stable error code and a correlation id.
 
 ### Q8 [senior] We called a payment provider, the call timed out, and we don't know if the customer was charged. What do you do?
 tags: idempotency-key, payments, timeouts, reconciliation, exactly-once
+
+**Start here: the concepts**
+**A timeout is an unknown outcome.** Never treat it as a failure for a call with side effects.
 
 **The live scenario**
 A `POST /charges` to the payment provider timed out after 5 s. The provider had in fact processed it. Our code retried, and the customer was charged twice; support got 40 complaints in one day.
@@ -292,6 +328,9 @@ Our side keeps a PENDING state, so the customer sees "processing", and a reconci
 ### Q9 [senior] The vendor started returning 429 Too Many Requests during our peak. How do you handle their rate limit?
 tags: rate-limiting, 429, retry-after, throttling, queueing
 
+**Start here: the concepts**
+**Honour `Retry-After`** on a 429, and never retry immediately.
+
 **The live scenario**
 An SMS vendor allowed 100 requests/s per account. A marketing campaign pushed 400/s. They returned 429s, our naive retries made it worse, and 30% of OTP messages were delayed past their 5-minute validity.
 
@@ -317,6 +356,13 @@ Critical traffic like OTPs gets its own priority lane with reserved quota, expir
 
 ### Q10 [senior] When is it acceptable to serve cached or stale data from a third-party API, and how do you design that?
 tags: caching, fallback, stale-while-revalidate, ttl, data-freshness
+
+**Start here: the concepts**
+Classify the data by acceptable staleness, with the business:
+   - FX rates for *display*: minutes are fine;
+   - FX rates for *settlement*: must be the exact rate, and must be stored with the transaction;
+   - stock levels: seconds, and the final check happens at checkout;
+   - credit decisions: never cached.
 
 **The live scenario**
 A product page called a currency-rates API on every request: 3 million calls a day, mostly returning the same value, and when the vendor was down, pages failed.
@@ -354,6 +400,10 @@ pre-fetch small hot datasets, and expose an `asOf` timestamp. It cut vendor call
 ### Q11 [architect] The vendor takes 30 seconds to respond. How do you design the API so your clients aren't left waiting?
 tags: async, 202-accepted, webhooks, polling, long-running-operations
 
+**Start here: the concepts**
+**Accept, don't wait:** `POST /verifications` validates, stores a `PENDING` record, enqueues the work, and returns **202 Accepted** with `Location: /verifications/{id}`.
+   Make it idempotent with a client-supplied key, so a mobile retry returns the same id.
+
 **The live scenario**
 A KYC (identity verification) vendor takes 10–60 seconds per check. Our onboarding API held the HTTP request open, and mobile clients on bad networks timed out, retried, and started a second check.
 
@@ -386,6 +436,14 @@ Vendor webhooks are signature-verified, acknowledged fast, processed idempotentl
 
 ### Q12 [mid] How do you test and observe third-party integrations so you're not surprised in production?
 tags: testing, wiremock, contract-testing, observability, splunk, correlation-id
+
+**Start here: the concepts**
+**Unit-test the adapter** with WireMock (or MockRestServiceServer). Script the failures:
+   - delays beyond the timeout;
+   - 429 with Retry-After;
+   - 500 with an HTML body;
+   - malformed JSON;
+   - connection reset.
 
 **The live scenario**
 Our integration tests used a mock that always returned a perfect 200 in 5 ms. The first time the real vendor returned a 503 with an HTML body, our JSON parser threw and the service returned 500s.
@@ -425,6 +483,9 @@ Before go-live I add correlation ids, structured per-vendor logs and metrics, a 
 
 ### Q13 [architect] One request needs data from four downstream APIs, under an 800 ms SLA. How do you design it?
 tags: aggregation, parallel-calls, completablefuture, partial-response, latency-budget
+
+**Start here: the concepts**
+**Classify the dependencies:** profile is **essential** (no profile, no screen); orders are important; loyalty and recommendations are **optional**.
 
 **The live scenario**
 A "customer 360" screen needs profile, orders, loyalty points and recommendations, each from a different service (two of them external).

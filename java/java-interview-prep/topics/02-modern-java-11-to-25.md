@@ -20,7 +20,11 @@ Java 9 factory methods that return **immutable** collections (no nulls, `Map.of`
 A compact immutable data carrier: `record Money(BigDecimal amount, String ccy) {}` generates the constructor, accessors, `equals`, `hashCode`, `toString`. It is implicitly final, cannot extend a class, and fields are shallow-immutable. Add validation in a compact constructor. Great for DTOs, events and map keys; not for JPA entities (needs a no-arg constructor and mutability).
 
 ### Q5 [intermediate] What are sealed classes and pattern matching for switch?
-`sealed interface Payment permits Card, Upi, Wallet {}` limits who can implement it, so the compiler knows all cases. With pattern matching (final in Java 21):
+**Start here: the concepts**
+A sealed type restricts its direct subtypes. A pattern switch can use that closed set to check whether every case is covered at compile time.
+
+**How I answer it**
+
 ```java
 String label = switch (payment) {
   case Card c   -> "card " + c.last4();
@@ -31,7 +35,11 @@ String label = switch (payment) {
 Also `instanceof` patterns (`if (o instanceof String s)`) and record patterns for destructuring.
 
 ### Q6 [intermediate] What are virtual threads (Java 21) and when do they help?
+**Start here: the concepts**
 Lightweight threads scheduled by the JVM onto a small pool of carrier (OS) threads. A blocking call parks the virtual thread and frees the carrier, so you can run hundreds of thousands of blocking tasks with the simple thread-per-request style. They help **I/O-bound** workloads (HTTP, JDBC); they do nothing for CPU-bound work.
+
+**How I answer it**
+
 ```java
 try (var ex = Executors.newVirtualThreadPerTaskExecutor()) {
   ex.submit(() -> callSlowService());
@@ -43,6 +51,7 @@ Spring Boot 3.2+: `spring.threads.virtual.enabled=true`.
 Virtual threads keep imperative code, normal stack traces and debuggability, with most of the scalability. Reactive gives backpressure and streaming operators but costs a steep learning curve and hard debugging. Default to virtual threads for typical request/response services; keep WebFlux for streaming, backpressure-heavy pipelines or an existing reactive codebase.
 
 ### Q8 [advanced] What are the virtual thread pitfalls (pinning, pools, ThreadLocal)?
+**Start here: the concepts**
 - **Pinning:** blocking inside `synchronized` (before Java 24) pinned the carrier thread; Java 24 (JEP 491) removed most of this. Native calls can still pin.
 - Don't pool virtual threads; create one per task and limit concurrency with a `Semaphore`.
 - Millions of `ThreadLocal` copies are costly -> use **ScopedValue** (final in Java 25).
@@ -61,6 +70,7 @@ G1 is the default since 9. ZGC and Shenandoah give pause times in the low millis
 `takeWhile`/`dropWhile` (9), `toList()` (16, returns unmodifiable list), `mapMulti` (16), `Collectors.teeing` (12) and **Stream Gatherers** (Java 24 final) for custom intermediate operations such as windowing.
 
 ### Q13 [advanced] How would you migrate a large Java 8 app to Java 21/25?
+**Start here: the concepts**
 1. Upgrade build tools (Maven/Gradle, plugins) and run on 11 first; fix `--add-opens`, removed `javax.xml.bind`, `sun.misc.Unsafe` usage.
 2. Move 11 -> 17: strong encapsulation of JDK internals; update Lombok, Mockito, ByteBuddy, Jackson.
 3. Move frameworks: Spring Boot 2 -> 3 means `javax.*` -> `jakarta.*` (use OpenRewrite recipes).
@@ -81,16 +91,19 @@ Small readability wins: `toList()` replaces `collect(Collectors.toList())`; no-a
 Valhalla: value types to remove object-header overhead. Leyden: faster startup/warmup via AOT cache. Panama: safe, fast native-memory and foreign function API (replacing JNI). None needs to be used today; knowing the direction signals that you track the platform.
 
 ### Q18 [design] Your team is on Java 8 with Spring Boot 2.x. Make the case and plan for upgrading.
+**Start here: the concepts**
 - **Why:** Spring Boot 2 and Java 8 are out of free support (security fixes, CVE exposure), better GC/containers, virtual threads, records/sealed types reduce code.
 - **Plan:** inventory dependencies -> automated recipes (OpenRewrite) -> upgrade in small steps with green CI at each step -> performance baseline before/after -> feature-flag/canary rollout -> remove old runtime.
 - **Risks:** `javax` -> `jakarta`, old libraries, reflection, Hibernate 6 query changes.
 - **Measure:** startup time, p95 latency, memory, GC pause, build time.
 
 ### Q19 [design] Design how you would introduce virtual threads into a latency-sensitive Spring Boot service safely.
+**Start here: the concepts**
 - **Requirements:** more concurrent blocking I/O without more platform threads, no regression in p99.
 - **Approach:** enable virtual-thread executors (`spring.threads.virtual.enabled=true`) on a canary, keep CPU-bound work on a bounded pool, replace `synchronized` around I/O with `ReentrantLock` where pinning shows up (JFR `jdk.VirtualThreadPinned`).
 - **Guard rails:** a semaphore per downstream (virtual threads remove the natural pool limit, so you can now overwhelm the DB or a partner API), connection-pool sizing, and `ThreadLocal` audit.
 - **Measure:** p95/p99, throughput, DB pool wait time, carrier-thread pinning; roll back via the property flag.
 
 ### Q20 [design] Design a migration of a shared internal library used by 40 services from Java 8 to a multi-release, LTS-friendly artifact.
+**Start here: the concepts**
 Publish a **multi-release JAR** (or two classifiers) built on the oldest supported baseline, with a deprecation window and semantic versioning. Add a compatibility test matrix (Java 17 / 21 / 25) in CI, an OpenRewrite recipe for consumers, and a dashboard of which service uses which version. Trade-off: supporting too many baselines slows the library; set an explicit policy (for example the last two LTS releases). Failure mode: a transitive dependency drags a consumer back to `javax.*` - use a BOM and enforcer rules.

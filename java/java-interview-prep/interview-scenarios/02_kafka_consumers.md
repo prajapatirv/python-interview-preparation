@@ -13,6 +13,10 @@ Levels: **fresher** (0–2 yrs) · **mid** (3–6) · **senior** (6–10) · **a
 ### Q1 [fresher] What is a consumer group, and what happens if I run more consumers than partitions?
 tags: consumer-groups, partitions, scaling, basics
 
+**Start here: the concepts**
+A consumer group is a set of consumers with the same `group.id` that **share** a topic: every partition is
+   owned by exactly one consumer in the group at a time. That is how Kafka gives you parallelism *and* per-partition ordering.
+
 **The live scenario**
 An order-events topic has 6 partitions. The team scaled the `order-processor` service from 6 to 10 pods
 expecting more throughput. Throughput did not move, and 4 pods showed zero messages processed.
@@ -48,6 +52,9 @@ are idle standbys — they help failover but not throughput. So I size partition
 ### Q2 [fresher] What is an offset, and where does Kafka remember how far my consumer has read?
 tags: offsets, basics, __consumer_offsets
 
+**Start here: the concepts**
+Every record in a partition has an offset — its sequence number in that append-only log.
+
 **The live scenario**
 A developer restarted a consumer and was surprised it did not re-read the whole topic from the beginning — and another
 time was surprised it *did* re-read the last few hundred messages.
@@ -81,6 +88,10 @@ That is why Kafka is at-least-once by default, and why every consumer I build is
 
 ### Q3 [mid] Auto-commit or manual commit? Tell me about losing messages with auto-commit.
 tags: offsets, auto-commit, delivery-semantics, data-loss
+
+**Start here: the concepts**
+Auto-commit runs inside `poll()`. It commits the offsets returned by the *previous* poll, on a timer.
+   If processing is synchronous inside the loop, that is roughly at-least-once. The moment processing becomes asynchronous, the commit can run ahead of the work, and you get **silent loss**.
 
 **The live scenario**
 A notifications service used the plain Kafka client with defaults (`enable.auto.commit=true`, every 5 s). It handed records to an
@@ -123,6 +134,9 @@ spring.kafka.listener.ack-mode=batch   # or record / manual_immediate
 ### Q4 [mid] commitSync or commitAsync — which do you use, and when?
 tags: offsets, commitSync, commitAsync, performance
 
+**Start here: the concepts**
+`commitSync` blocks until the broker confirms, and it retries on retriable errors. It is safe but adds a round-trip per commit.
+
 **The live scenario**
 A high-volume clickstream consumer was committing synchronously after every batch. Under load, the commit round-trips took
 a visible slice of each loop, and p99 processing time crept up.
@@ -154,6 +168,9 @@ In a hand-written consumer I use async in the loop and a final sync on shutdown 
 
 ### Q5 [mid] What does auto.offset.reset do? We started a new consumer group and it processed nothing.
 tags: offsets, auto.offset.reset, new-consumer-group, replay
+
+**Start here: the concepts**
+It applies only when the group has no committed offset for a partition (new group), or the committed offset is no longer valid (the data aged out of retention).
 
 **The live scenario**
 A new `fraud-scoring` service went live with a fresh `group.id`. The business expected it to score the last 3 days of transactions
@@ -189,6 +206,9 @@ and `none` fails fast. I have seen both failure modes: a new service that skippe
 ### Q6 [mid] What is a rebalance, what triggers it, and what actually happens during one?
 tags: rebalancing, consumer-groups, group-coordinator, basics
 
+**Start here: the concepts**
+A rebalance is the group redistributing partitions among its members. One broker acts as the **group coordinator**, and one consumer acts as the leader that computes the assignment (in the classic protocol).
+
 **The live scenario**
 Every time the payments consumer was deployed, the dashboard showed consumption drop to zero for about two minutes, and lag jumped. The team assumed Kafka was slow.
 In reality it was a rebalance.
@@ -223,6 +243,12 @@ which is why deploys show up as lag spikes.
 
 ### Q7 [senior] How do you handle consumer-group rebalancing in production?
 tags: rebalancing, cooperative-sticky, static-membership, deployments, kip-848, lag
+
+**Start here: the concepts**
+**Diagnose the trigger first.** In Splunk, line up the "revoked/assigned" logs against three things:
+   - deploy events (membership change);
+   - "consumer poll timeout has expired" warnings (slow processing);
+   - heartbeat or session expiries (GC pauses, network).
 
 **The live scenario**
 Payments consumer group: 12 partitions, 6 pods on Kubernetes. Every rolling deploy caused 2–3 minutes of near-zero consumption and a lag spike of about 400k messages.
@@ -284,6 +310,11 @@ max.poll.records=200
 ### Q8 [senior] A consumer keeps getting kicked out of the group and the same messages are processed again and again. Diagnose it.
 tags: rebalancing, max.poll.interval.ms, slow-consumer, duplicates, troubleshooting
 
+**Start here: the concepts**
+Kafka checks liveness twice:
+   - a background **heartbeat** thread (`session.timeout.ms`), which proves the process is alive;
+   - `max.poll.interval.ms`, which proves the poll *loop* is making progress.
+
 **The live scenario**
 An invoice-generation consumer fetched 500 records per poll. Each record called a PDF service that sometimes took 2 seconds.
 500 × 2 s = 1,000 s, far beyond the 300 s `max.poll.interval.ms`. The consumer was evicted mid-batch, and its partitions moved.
@@ -321,6 +352,10 @@ add idempotency so replays are harmless, and decouple genuinely long work from t
 ### Q9 [senior] Range, round-robin, sticky, cooperative-sticky, and the new KIP-848 protocol — which assignment strategy do you choose and why?
 tags: rebalancing, assignors, cooperative-sticky, kip-848
 
+**Start here: the concepts**
+**Range:** assigns per topic, by contiguous ranges. It keeps the same partition numbers of co-partitioned topics together, which is the right choice for the join team.
+   Its downside is uneven load across many topics.
+
 **The live scenario**
 A team consumed two co-partitioned topics (`orders` and `payments`, both keyed by orderId) and needed partition 3 of both on the same consumer, to join them in memory.
 Another team just wanted the smoothest possible deploys.
@@ -351,6 +386,9 @@ Switching from eager to cooperative is a two-step rolling change.
 
 ### Q10 [senior] After a rebalance we processed some messages twice. How do you make a consumer idempotent?
 tags: idempotency, duplicates, at-least-once, rebalancing, exactly-once
+
+**Start here: the concepts**
+Duplicates come from rebalances, retries, producer retries without idempotence, and manual replays. You cannot eliminate them at the consumer, so you make processing idempotent.
 
 **The live scenario**
 A loyalty-points service credited points on `OrderCompleted` events. After a rebalance, about 300 customers received double points.
@@ -384,6 +422,9 @@ for a database, the idempotent write is the exactly-once.
 ### Q11 [mid] What is consumer lag, and how do you monitor it?
 tags: lag, monitoring, metrics, burrow, splunk
 
+**Start here: the concepts**
+Lag per partition = log-end offset (latest written) − committed offset of the group. Total lag is the sum across partitions.
+
 **The live scenario**
 The business reported "order confirmation emails arrive 20 minutes late". No service was erroring. Lag on the email consumer group was 1.2 million messages and climbing.
 
@@ -413,6 +454,11 @@ to catch a single stuck one. I alert on sustained growth or SLA breach rather th
 
 ### Q12 [senior] It's 2 a.m. and lag on a critical consumer group is growing fast. Walk me through what you do.
 tags: lag, incident, troubleshooting, runbook, scaling
+
+**Start here: the concepts**
+**Scope it (2 minutes).** Is lag growing on all partitions or one?
+   - All partitions → either a throughput problem (consumers are slower, or producers are faster) or a shared dependency problem.
+   - One partition → a stuck or poison record, or a hot key (Q16, Q20).
 
 **The live scenario**
 At 2:05 a.m. an alert fires: lag on `payment-settlement` has grown from 0 to 300k in 15 minutes. Settlement files are due to the bank at 6 a.m.
@@ -447,6 +493,14 @@ and DLT a poison record. I calculate the catch-up time against the business dead
 
 ### Q13 [architect] Lag only appears under production load, never in performance testing. How do you find out why?
 tags: lag, performance, production-only, capacity, troubleshooting
+
+**Start here: the concepts**
+List what is **different** in production:
+   - **Key distribution:** the test used random keys, but production has a few huge merchants. Hot keys mean hot partitions, so one consumer is saturated while the others idle.
+   - **Downstream contention:** the shared production database is busy with other workloads at 9 a.m., so per-record latency triples.
+   - **Data shape:** real payloads are bigger, and deserialisation or compression cost scales with them.
+   - **Co-tenancy:** noisy neighbours on the nodes, CPU throttling from Kubernetes limits, GC pauses on bigger heaps.
+   - **Rebalances:** autoscaling in production adds and removes pods, and each change rebalances.
 
 **The live scenario**
 In the perf environment, the enrichment consumer handled 20k msg/s easily. In production it fell behind at 8k msg/s, every weekday from 9 to 11 a.m.
@@ -483,6 +537,9 @@ Finally I make perf replay real production key and payload distributions.
 ### Q14 [senior] A sale will bring 10x traffic. How do you scale your Kafka consumers?
 tags: scaling, partitions, capacity, autoscaling, performance
 
+**Start here: the concepts**
+**Do the maths.** 20k/s ÷ 600 msg/s per consumer ≈ 34 consumers. But only 12 partitions means at most 12 active consumers, so 12 × 600 = 7.2k/s. We cannot get there by adding pods alone.
+
 **The live scenario**
 Black Friday: order events go from 2k/s to 20k/s for 6 hours. The `order-processor` group runs 6 pods on a 12-partition topic, and each pod handles about 600 msg/s.
 
@@ -513,6 +570,9 @@ add partitions well ahead of the event, or parallelise by key inside the consume
 ### Q15 [senior] We need more throughput, but events for the same customer must stay in order. How do you parallelise inside a consumer?
 tags: ordering, parallelism, keys, throughput, parallel-consumer
 
+**Start here: the concepts**
+Kafka orders per partition. The business only needs order **per key** (per account), and one partition holds thousands of keys.
+
 **The live scenario**
 An account-ledger consumer must apply events per account in order, but each event costs 50 ms of I/O. With 12 partitions, we were stuck at about 240 events/s.
 
@@ -540,6 +600,11 @@ That took us from 240 to about 4,000 events/s without adding partitions.
 
 ### Q16 [senior] One bad message is blocking a whole partition. How do you handle poison messages?
 tags: poison-message, dlt, retries, error-handling, spring-kafka
+
+**Start here: the concepts**
+Classify the failure.
+   - Non-retryable (bad schema, validation, deserialisation) → retrying will never help, so send it to the **DLT immediately**.
+   - Retryable (database timeout, 503 from a dependency) → retry with backoff, a bounded number of times.
 
 **The live scenario**
 A producer released a version that wrote `amount: "N/A"`. The consumer threw a deserialisation exception, and the default error handling kept retrying the same record forever.
@@ -570,6 +635,9 @@ an ErrorHandlingDeserializer, or @RetryableTopic for non-blocking retries, at th
 
 ### Q17 [senior] The downstream database is down for 20 minutes. What should your Kafka consumer do?
 tags: back-pressure, pause-resume, retries, outage, circuit-breaker
+
+**Start here: the concepts**
+When the dependency is down, every message fails, and that tells you it is not the messages' fault. They must **not** go to the DLT.
 
 **The live scenario**
 The Cassandra cluster behind the `profile-updater` consumer was unavailable for 20 minutes during maintenance. The consumer retried every record a few times, sent thousands of valid events to the DLT,
@@ -602,6 +670,9 @@ probe the dependency, and resume when it recovers — Kafka is the durable buffe
 ### Q18 [architect] A bug processed two hours of events wrongly. How do you replay or reset offsets safely?
 tags: replay, reset-offsets, recovery, incident, idempotency
 
+**Start here: the concepts**
+**Confirm the data is still there:** is retention longer than the window? It almost always is for hours; check it for days.
+
 **The live scenario**
 A pricing consumer applied the wrong currency conversion between 10:00 and 12:00. The fix was deployed at 12:30. Business asked: "Can we just re-run those two hours?"
 
@@ -633,6 +704,11 @@ with a dry-run count and owner sign-off before the run.
 
 ### Q19 [architect] A consumer group has stopped processing entirely, but there are no errors anywhere. What is your runbook?
 tags: stuck-consumer, runbook, troubleshooting, deadlock, incident
+
+**Start here: the concepts**
+**Does the group exist, and is it stable?** Run `kafka-consumer-groups --describe`.
+   - No active members → the consumers are not connected (auth, network, wrong bootstrap after a cert rotation).
+   - "Rebalancing" forever → a rebalance storm.
 
 **The live scenario**
 Lag on `shipment-events` was rising linearly. All pods were Running, health checks were green, and the logs were silent.
@@ -667,6 +743,9 @@ Then I add timeouts everywhere and a liveness signal based on offset progress, n
 
 ### Q20 [architect] One consumer pod is at 100% CPU while the others are idle. What's going on, and how do you fix it?
 tags: hot-partition, keys, skew, scaling, partitioning
+
+**Start here: the concepts**
+**Confirm the skew:** per-partition produce rate and lag, and the top-N keys by volume (from Splunk or a sampling consumer).
 
 **The live scenario**
 Marketplace orders keyed by `sellerId`. One mega-seller generated 40% of all events, so the consumer that owned that seller's partition was pegged at 100%, and its lag grew,

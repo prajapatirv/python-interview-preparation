@@ -23,6 +23,11 @@ the **removed Java EE modules**, and the **GC/container changes** is what separa
 
 ### Q1. What are the most useful Java 9–11 features?
 
+**Start here: the concepts**
+Java 9 to 11 added library and language improvements that solve different problems. Collection factories simplify small unmodifiable collections, while the HTTP client supports reusable connections and asynchronous requests.
+
+**How I answer it**
+
 | Feature | Version | Why it matters |
 |---|---|---|
 | `List.of/Set.of/Map.of` | 9 | immutable literals; reject `null` |
@@ -38,10 +43,16 @@ the **removed Java EE modules**, and the **GC/container changes** is what separa
 
 ### Q2. `trim()` versus `strip()`?
 
+**Start here: the concepts**
 `trim()` removes characters ≤ `U+0020` (ASCII whitespace/control). `strip()` uses `Character.isWhitespace`, so it handles Unicode spaces such as `U+2003` (em space).
 `stripLeading`/`stripTrailing` exist too. For "is this field empty after cleaning?" use `isBlank()` rather than `trim().isEmpty()`.
 
 ### Q3. Show the Java 11 HTTP client and say how it differs from `HttpURLConnection`/RestTemplate.
+
+**Start here: the concepts**
+A reusable HttpClient manages connections. Build a separate HttpRequest for each call and choose send or sendAsync according to how the caller should wait.
+
+**How I answer it**
 
 ```java
 HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();   // reuse: it pools connections
@@ -58,6 +69,7 @@ Example 02 runs it against an embedded server.
 
 ### Q4. What do you check when migrating from Java 8 to 11?
 
+**Start here: the concepts**
 1. **Build**: compiler `release 11`, Maven/Gradle plugins and Lombok/ByteBuddy/Mockito/ASM versions that read newer class files.
 2. **Removed modules**: add `jakarta.xml.bind-api` + runtime (JAXB), `javax.annotation-api`, `javax.activation`, JAX-WS if used.
 3. **Illegal reflective access**: run on 11 with `--illegal-access=warn` (9–15) and fix libraries that emit warnings; upgrade Spring, Hibernate, Jackson, cglib users.
@@ -67,20 +79,29 @@ Example 02 runs it against an embedded server.
 7. **Behavioural**: `Thread.stop`, `Runtime.exec` and class-loader assumptions (`ClassLoader.getSystemClassLoader()` is no longer a `URLClassLoader`) can break.
 8. **Test**: run the full suite, soak test, then roll out gradually behind a canary.
 
+**How I answer it**
+
 > Tip: do 8 → 11 → 17 as separate steps if the dependency tree is old; each hop has different breakage.
 
 ### Q5. What is the module system (JPMS) and do you need it?
 
+**Start here: the concepts**
 Modules (`module-info.java`) add strong encapsulation and explicit dependencies above packages. Most Spring Boot applications stay on the classpath ("unnamed module") and never write a `module-info`.
 You **do** feel it indirectly: JDK internals are sealed, so libraries needing `--add-opens` flags must declare them (`--add-opens java.base/java.lang=ALL-UNNAMED`).
 
 ### Q6. What is `var` and when is it wrong?
 
+**Start here: the concepts**
 Compile-time type inference for locals: `var users = new ArrayList<User>();`. The static type is still fixed.
 Good: long generic types, loops, try-with-resources. Wrong: when the right-hand side hides the type (`var x = service.process();`),
 with `null`, with literals where you want a specific numeric type (`var n = 1;` is `int`), and never for fields or method signatures.
 
 ### Q7. What are records, and how do they differ from Lombok `@Value`?
+
+**Start here: the concepts**
+A record defines a data carrier with final component fields, accessors and value-based methods. Components may still refer to mutable objects.
+
+**How I answer it**
 
 `record Point(int x, int y) {}` declares an immutable carrier with canonical constructor, accessors, `equals`, `hashCode`, `toString`; you can add a *compact constructor* for validation.
 They cannot extend classes, fields are final, and they are language-level so frameworks (Jackson 2.12+, Spring MVC/Data projections, JPA — *not* as entities) understand them natively.
@@ -88,11 +109,13 @@ Use records for DTOs, events, value objects and map keys; keep classes for JPA e
 
 ### Q8. Sealed classes and pattern matching — why do they matter?
 
+**Start here: the concepts**
 `sealed interface Shape permits Circle, Square, Rect` tells the compiler the full set of subtypes, so a `switch` over them is **exhaustive without `default`**; adding a subtype produces a compile error at every `switch` that needs updating.
 Pattern matching (`instanceof` 16, `switch` 21, record patterns 21) removes casts. This is "algebraic data types" for Java, ideal for results (`Approved | Declined | Pending`) and events.
 
 ### Q9. What are virtual threads and when would you not use them?
 
+**Start here: the concepts**
 Virtual threads (Java 21) are cheap, JVM-scheduled threads multiplexed onto a small pool of carrier threads. When one blocks on I/O it is unmounted, so you can write plain blocking code and still serve ~100k concurrent requests.
 They help **I/O-bound, high-concurrency** workloads; they do **not** speed up CPU-bound work and are **not** meant to be pooled.
 Gotchas: pinning while inside `synchronized` (Java 21) or native frames, `ThreadLocal`-heavy code, and resource limits (DB pool, rate limits) still apply — bound with a `Semaphore`.
@@ -100,12 +123,14 @@ Spring Boot 3.2+: `spring.threads.virtual.enabled=true`. Example 03 shows 5,000 
 
 ### Q10. Should we upgrade to 17 or 21? How do you justify it?
 
+**Start here: the concepts**
 Frame it as **risk and value**: Java 8 still receives patches from vendors such as Temurin and Corretto, but the ecosystem has moved on (Spring Boot 3 / Spring Framework 6 require 17; Hibernate 6 and newer cloud SDKs and clients increasingly drop 8), so staying means freezing your dependency versions.
 Value: better GC (G1/ZGC), startup/CDS, container support, language features that reduce code, security fixes, and being able to upgrade Spring Boot.
 Risk: reflection-heavy libraries, build tooling, and a `javax→jakarta` rename if Boot 3 is also in scope. Propose: 8 → 11 now with a measured canary, 17 on the Boot 3 upgrade, 21 when virtual threads or the LTS cadence justify it.
 
 ### Q11. What changed for GC and memory between 8 and 11+?
 
+**Start here: the concepts**
 G1 became the default (9); ZGC (11 experimental, 15 production, 21 generational) and Shenandoah offer sub-10 ms pauses; unified logging (`-Xlog`); Metaspace replaced PermGen already in 8;
 `-XX:+UseContainerSupport` is on by default; compact strings (9) reduce heap for Latin-1 text; CDS archives speed startup.
 Practical advice: leave G1 at defaults, set `-XX:MaxRAMPercentage`, enable `-XX:+HeapDumpOnOutOfMemoryError`, and only tune when GC logs show a problem.

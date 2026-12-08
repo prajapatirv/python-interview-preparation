@@ -137,3 +137,7 @@ The next batch covered nine Python scaling questions. Their worked examples redu
 ## 12. Python index completion and Java guide reuse (2026-12-08)
 
 All 345 existing Python index questions now have a quick answer and a worked offline foundation. The short-answer coverage metric shows zero remaining gaps in both stacks. Java guide loading also exposes 94 previously unrecognized authored explanations. The [audit](CURRENT_STATE_AUDIT.md) distinguishes index completion from the remaining deep-dive and guide review, and records the release verification.
+
+## Java and GenAI release, 8 December 2026
+
+All 739 remaining Java cards now expose a question-specific offline opening. The seven-stage GenAI path covers 131 original Java and Python cards. Independent human review remains open for the 425 foundation drafts. The [current audit](CURRENT_STATE_AUDIT.md) records coverage and review priorities.

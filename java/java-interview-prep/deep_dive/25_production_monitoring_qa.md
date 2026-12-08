@@ -43,6 +43,14 @@ senior-Java scenario banks (memory leak, high CPU, slow API, exhausted connectio
 
 ### Q1. A service is at near 100% CPU with normal traffic and pods fail health checks. How do you find the cause?
 
+**Start here: the concepts**
+Normal traffic with high CPU means each request is doing more work, or something is
+spinning. I find the hottest thread with `top -H`, convert its id to hex and match it in a thread dump,
+then confirm with a flame graph from JFR or async-profiler. Common causes are a hot loop, regex
+backtracking, serialisation, excessive logging or GC, and the fix follows the evidence.
+
+**How I answer it**
+
 **Short answer.** Normal traffic with high CPU means each request is doing more work, or something is
 spinning. I find the hottest thread with `top -H`, convert its id to hex and match it in a thread dump,
 then confirm with a flame graph from JFR or async-profiler. Common causes are a hot loop, regex
@@ -87,6 +95,15 @@ dumps pause the JVM, so use them deliberately.
 
 ### Q2. A Java 17 service crashes with heap exhaustion every 3-4 days; restart fixes it temporarily. What do you do?
 
+**Start here: the concepts**
+That pattern is a memory leak: objects are retained and heap-after-GC creeps up until
+it hits the limit. I confirm with GC logs and heap metrics, capture heap dumps at two points, and use
+Eclipse MAT to find which object graph grows and the GC-root path that holds it. Then I fix the
+retention, usually an unbounded cache or collection, a `ThreadLocal`, or a listener, and verify with a
+soak test.
+
+**How I answer it**
+
 **Short answer.** That pattern is a memory leak: objects are retained and heap-after-GC creeps up until
 it hits the limit. I confirm with GC logs and heap metrics, capture heap dumps at two points, and use
 Eclipse MAT to find which object graph grows and the GC-root path that holds it. Then I fix the
@@ -127,6 +144,15 @@ finding the cause.
 
 ### Q3. Database connections are exhausted. What could be wrong?
 
+**Start here: the concepts**
+The pool is empty because connections are held too long or never returned. I look at
+Hikari active/pending metrics and the database's own session list to see what the connections are
+doing: slow queries, long transactions, a connection leak, or an external call made inside a
+transaction. The fix is to shorten the hold time and fix leaks; raising the pool size usually just
+moves the overload to the database.
+
+**How I answer it**
+
 **Short answer.** The pool is empty because connections are held too long or never returned. I look at
 Hikari active/pending metrics and the database's own session list to see what the connections are
 doing: slow queries, long transactions, a connection leak, or an external call made inside a
@@ -165,6 +191,14 @@ A small pool (10-20 per instance) is usually right.
 ---
 
 ### Q4. Kafka consumer lag keeps growing although consumers and heartbeats look healthy. What next?
+
+**Start here: the concepts**
+I look at lag per partition, not the total. One stuck partition means a poison message,
+a blocked thread or a hot key; uniform lag means consumers are simply too slow; a saw-tooth means
+rebalances. Then I check processing time per record and downstream latency, and fix at that layer:
+batch the writes, add a retry/DLQ path, tune poll settings, or add partitions and consumers.
+
+**How I answer it**
 
 **Short answer.** I look at lag per partition, not the total. One stuck partition means a poison message,
 a blocked thread or a hot key; uniform lag means consumers are simply too slow; a saw-tooth means
@@ -205,6 +239,14 @@ the partition drains in minutes. Alert added on per-partition lag and DLQ rate.
 
 ### Q5. What is the difference between liveness and readiness, and how do you design health checks?
 
+**Start here: the concepts**
+Liveness answers "should the orchestrator restart me?" and readiness answers "should I
+receive traffic now?". Liveness must be cheap and depend only on the process itself; readiness can
+include dependencies and warm-up. If liveness depends on the database, a DB blip restarts every pod
+at once and turns a partial outage into a full one.
+
+**How I answer it**
+
 **Short answer.** Liveness answers "should the orchestrator restart me?" and readiness answers "should I
 receive traffic now?". Liveness must be cheap and depend only on the process itself; readiness can
 include dependencies and warm-up. If liveness depends on the database, a DB blip restarts every pod
@@ -234,6 +276,13 @@ in-flight requests (`server.shutdown=graceful`), so rolling deploys do not drop 
 
 ### Q6. Which Actuator endpoints do you expose in production, and how do you secure them?
 
+**Start here: the concepts**
+Only what operations needs: `health`, `info`, and `prometheus` (and `metrics` if
+useful). I keep `env`, `heapdump`, `threaddump` and writable `loggers` off the public surface, move
+management to a separate internal port, and put it behind Spring Security or network policy.
+
+**How I answer it**
+
 **Short answer.** Only what operations needs: `health`, `info`, and `prometheus` (and `metrics` if
 useful). I keep `env`, `heapdump`, `threaddump` and writable `loggers` off the public surface, move
 management to a separate internal port, and put it behind Spring Security or network policy.
@@ -261,6 +310,14 @@ revert. Never leave it raised.
 ---
 
 ### Q7. How do you avoid high-cardinality metrics, and how do you get correct percentiles?
+
+**Start here: the concepts**
+Every unique tag-value combination creates a new time series, so tags must be
+bounded: route template, method, status, not user id or raw URL. For percentiles I publish histogram
+buckets and compute `histogram_quantile` in Prometheus, because client-side percentiles cannot be
+aggregated across instances.
+
+**How I answer it**
 
 **Short answer.** Every unique tag-value combination creates a new time series, so tags must be
 bounded: route template, method, status, not user id or raw URL. For percentiles I publish histogram
@@ -290,6 +347,14 @@ correct. Business metrics: inject `MeterRegistry` and create `Counter`/`Timer` (
 
 ### Q8. How do you trace one request across microservices and in logs?
 
+**Start here: the concepts**
+A trace id (and a correlation id for business flows) is created at the edge, propagated
+in headers to every service and Kafka message, and written into every log line through MDC. With
+OpenTelemetry or Micrometer Tracing I get spans per hop, and in Splunk I filter by that one id to see
+the whole journey.
+
+**How I answer it**
+
 **Short answer.** A trace id (and a correlation id for business flows) is created at the edge, propagated
 in headers to every service and Kafka message, and written into every log line through MDC. With
 OpenTelemetry or Micrometer Tracing I get spans per hop, and in Splunk I filter by that one id to see
@@ -313,6 +378,13 @@ lines with the same id.
 ---
 
 ### Q9. How do you handle a P1 production incident and do the RCA?
+
+**Start here: the concepts**
+Stabilise first: assess impact, roll back or mitigate, communicate on a fixed cadence,
+and preserve evidence. Only then do the root-cause analysis with a timeline, using metrics, traces,
+logs and dumps, and close with corrective and preventive actions so the incident does not recur.
+
+**How I answer it**
 
 **Short answer.** Stabilise first: assess impact, roll back or mitigate, communicate on a fixed cadence,
 and preserve evidence. Only then do the root-cause analysis with a timeline, using metrics, traces,
@@ -340,6 +412,14 @@ tone. Measure MTTD, MTTR and recurrence.
 
 ### Q10. What do you alert on, and how do you reduce alert noise?
 
+**Start here: the concepts**
+I alert on symptoms users feel: error rate, latency percentiles against an SLO, and
+saturation that predicts an outage. Resource metrics like CPU stay on dashboards as diagnostics. To
+cut noise I use SLO burn-rate alerts, sensible durations, deduplication and runbook links, and I
+review alerts that fired without action.
+
+**How I answer it**
+
 **Short answer.** I alert on symptoms users feel: error rate, latency percentiles against an SLO, and
 saturation that predicts an outage. Resource metrics like CPU stay on dashboards as diagnostics. To
 cut noise I use SLO burn-rate alerts, sensible durations, deduplication and runbook links, and I
@@ -361,6 +441,13 @@ link a runbook, and be reviewed monthly: delete or retune anything that fires wi
 ---
 
 ### Q11. "Tell me about a production issue you solved." How do you structure it?
+
+**Start here: the concepts**
+Use STAR with numbers: the situation and impact, how you investigated with evidence,
+the root cause, the fix, and the prevention. Keep your own contribution explicit and quantify
+before and after.
+
+**How I answer it**
 
 **Short answer.** Use STAR with numbers: the situation and impact, how you investigated with evidence,
 the root cause, the fix, and the prevention. Keep your own contribution explicit and quantify
@@ -384,6 +471,13 @@ gap you closed.
 ---
 
 ### Q12. What do you check after a production deployment?
+
+**Start here: the concepts**
+I compare golden signals with the pre-release baseline: latency percentiles, error
+rate, throughput, saturation, plus dependency health and Kafka lag. I release by canary with a
+pre-agreed rollback condition and keep a closer watch for the first hour and the first traffic peak.
+
+**How I answer it**
 
 **Short answer.** I compare golden signals with the pre-release baseline: latency percentiles, error
 rate, throughput, saturation, plus dependency health and Kafka lag. I release by canary with a
@@ -409,6 +503,16 @@ the canary widens.
 ---
 
 ### Q13. What tools and techniques do you use to measure application performance?
+
+**Start here: the concepts**
+I measure at four levels and always start from a baseline of p50/p95/p99 latency,
+throughput, error rate and resource use. Metrics (Actuator, Micrometer, Prometheus, Grafana) tell me
+*what* is slow, distributed tracing (OpenTelemetry, Jaeger, Zipkin) tells me *where*, profiling (JFR,
+async-profiler, thread and heap dumps, GC logs) tells me *why*, and load testing (k6, JMeter, Gatling)
+tells me *whether the fix works*. I never tune on assumption: measure, find the bottleneck, change one
+thing, re-run the same workload and compare before and after.
+
+**How I answer it**
 
 **Short answer.** I measure at four levels and always start from a baseline of p50/p95/p99 latency,
 throughput, error rate and resource use. Metrics (Actuator, Micrometer, Prometheus, Grafana) tell me

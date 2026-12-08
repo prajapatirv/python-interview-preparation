@@ -50,6 +50,7 @@ Annotate DTOs (`@NotNull`, `@Size`, `@Email`, custom constraint) and add `@Valid
 `RestTemplate`: blocking, in maintenance mode. `WebClient`: reactive and non-blocking. `RestClient` (6.1): modern blocking fluent API, the replacement for RestTemplate. HTTP Interface clients: declare an interface with `@GetExchange` and Spring generates the client; Boot 4 adds `@ImportHttpServices` to register them with little configuration. Always set connect/read timeouts.
 
 ### Q15 [advanced] What's new and important in Spring Framework 7 / Boot 4?
+**Start here: the concepts**
 - Built-in resilience: `@Retryable`, `@ConcurrencyLimit`, `@EnableResilientMethods` (Spring Retry features moved into core).
 - First-class **API versioning** in `@RequestMapping` (MVC and WebFlux).
 - **JSpecify** null-safety annotations across the portfolio.
@@ -80,4 +81,5 @@ Layers: `api` (controllers/DTO) -> `application` (services/use-cases, transactio
 Start with a **modular monolith** (Spring Modulith 2.0 can verify module boundaries) when the domain is unclear and the team is small; split into services only for independent scaling, different release cadence, team ownership or fault isolation. Microservices add network failure, distributed transactions and operational cost - pay only when the benefit is real.
 
 ### Q23 [design] Design a configuration and secrets strategy for a Spring Boot service across dev, test and prod.
+**Start here: the concepts**
 Layer config: defaults in the jar, environment-specific values from Spring Cloud Config / Kubernetes ConfigMaps, secrets from Vault / Azure Key Vault / AWS Secrets Manager injected at runtime (never in git or images). Use profiles sparingly, `@ConfigurationProperties` with validation for fail-fast startup, and rotate secrets without redeploying (refresh scope or sidecar). Trade-off: central config servers add a startup dependency - cache the last good config. Audit who can read prod secrets.

@@ -26,6 +26,7 @@ Model for your **queries**, not for normalisation. Embed data read together (ord
 A distributed JSON document database with a memory-first architecture. Terms: **bucket -> scope -> collection** (like database -> schema -> table), documents keyed by id, **vBuckets** (1024 shards spread over nodes), services (Data, Query, Index, Search, Eventing, Analytics) that can be scaled separately (Multi-Dimensional Scaling), and XDCR for cross-cluster replication.
 
 ### Q7 [intermediate] How do you query in Couchbase?
+**Start here: the concepts**
 Primary access is by key (fastest, `get`). For queries use **SQL++ / N1QL**: `SELECT o.id, o.total FROM orders o WHERE o.customerId = $1 AND o.status = "PAID"`. N1QL needs a **GSI** (global secondary index) matching the filter; without an index you get a primary scan (slow) or an error. Use `EXPLAIN` to confirm the index is used, and covering indexes to avoid fetching documents.
 
 ### Q8 [intermediate] Couchbase consistency, durability and concurrency?
@@ -65,7 +66,9 @@ Key = userId, one JSON document per user (preferences, flags), key-value reads, 
 Documents per product with an `attributes` map (different per category), index category/brand/price in the DB, and replicate to OpenSearch/Elasticsearch for full-text, facets and ranking via CDC or events. Writes go to the source of truth; search is eventually consistent and rebuildable.
 
 ### Q20 [intermediate] Honest answer: "How much NoSQL have you actually done?"
+**Start here: the concepts**
 Say it plainly: "My production database work is mostly Oracle and PostgreSQL. I've had basic exposure to Couchbase - key-value access and N1QL with indexes - and I've used OpenSearch/Elasticsearch and cache stores. I understand the modelling and consistency trade-offs, and I would ramp up quickly because the hard part - data modelling around access patterns and idempotent writes - is the same discipline I use in SQL."
 
 ### Q21 [design] Design a data model and consistency strategy for an order-history service on a document or wide-column store.
+**Start here: the concepts**
 Model for the read path: one document per order (embedding line items), keyed by customer id plus time for 'recent orders' queries; for Cassandra, a table per query with a partition key that bounds partition size. Choose consistency per operation (for example `LOCAL_QUORUM` for writes and reads, eventual for analytics). Handle duplicates with idempotent upserts and a version field. Failure modes: unbounded arrays inside a document, hot partitions, and cross-document transactions you assumed existed.
