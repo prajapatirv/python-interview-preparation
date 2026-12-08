@@ -44,7 +44,7 @@ Kafka: high throughput, retention/replay, event streaming, ordering per key, man
 Producers publish to an **exchange** (direct, topic, fanout, headers) which routes to **queues** by binding key. Consumers `ack` after processing (`nack`/requeue on failure); use publisher confirms, durable queues + persistent messages, prefetch (QoS) to limit in-flight messages, and a dead-letter exchange with TTL/`x-delivery-limit` for poison messages. Quorum queues are the recommended HA type.
 
 ### Q13 [advanced] How does replication and `min.insync.replicas` work?
-Writes go to the partition leader and followers copy it; the **ISR** (in-sync replicas) are followers caught up. With `acks=all`, a write succeeds only when all ISR have it, and fails if ISR size < `min.insync.replicas`. RF=3, min.isr=2 survives one broker loss without data loss or unavailability. `unclean.leader.election` should stay off.
+The partition leader and eligible caught-up followers form its in-sync replica set (ISR). With replication factor 3, minimum ISR 2 and `acks=all`, a healthy three-member ISR can lose one broker and still acknowledge writes after leader election. If only two members were in sync before the loss, losing one of those leaves too few to acknowledge writes. Producers may need to retry during failover.
 
 ### Q14 [advanced] How do you size partitions and choose keys?
 Partitions >= max consumers you want in parallel; start from target throughput / per-partition throughput (~10 MB/s is a rough rule), leave growth room (you can add but not reduce, and adding changes key mapping). Choose a key with even distribution and the ordering unit you need (orderId, accountId). Beware hot keys (one huge customer) - consider salting if ordering allows.

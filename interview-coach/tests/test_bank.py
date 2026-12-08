@@ -57,8 +57,26 @@ def test_index_bullets():
     assert qs[0]["body"].startswith("Tuples are immutable.")
 
 
+def test_index_foundation_preserves_summary_link_and_following_card():
+    qs = bank.parse_index(
+        "- **Q:** First?\n  **A:** Short answer.\n  [sample.py:2](sample.py#L2)\n"
+        "  **Start here: the concepts**\n  Explanation.\n"
+        "- **Q:** Second?\n  **A:** Plain answer."
+    )
+    assert bank.section(qs[0], "concepts") == "Explanation."
+    assert bank.section(qs[0], "answer") == "Short answer.\n[sample.py:2](sample.py#L2)"
+    assert "Explanation." in qs[0]["body"]
+    assert qs[1]["sections"] == [] and qs[1]["body"] == "Plain answer."
+
+
 def test_stable_id_is_deterministic():
     assert bank.stable_id("a", "b") == bank.stable_id("a", "b") != bank.stable_id("a", "c")
+
+
+def test_guide_opening_keeps_unheaded_explanation_and_existing_sections():
+    sections = bank.guide_sections("**Simple answer:** First line\ncontinues.\n\nExample.\n\n**Key points:**\n- One")
+    assert [(s["key"], s["md"]) for s in sections] == [
+        ("concepts", "First line\ncontinues."), ("answer", "Example."), ("key-points", "- One")]
 
 
 def test_pinned_qid_is_read_in_either_order_and_kept_out_of_the_body():

@@ -1,6 +1,6 @@
 # Plan: every Java question gets a real, simple-language answer (then AI deep-dive)
 
-Status: **started 2026-10-15**. Java first; Python after Java reaches the exit criteria below.
+Started 2026-10-15. Java review and Python enhancement are both active. The [current state audit](CURRENT_STATE_AUDIT.md) supersedes the historical counts below. The [Interview Labs roadmap](MASTER_PLAN.md) tracks the next delivery phases.
 
 ## 1. The problem (from your screenshots)
 
@@ -118,7 +118,7 @@ Review update (2026-12-07). All 425 foundation cards in the 14 topic files have 
 Principle agreed: the detailed answer is the product and works offline; AI ("Go deeper (optional AI)") is an
 optional extra the learner pays for.
 
-## 10. Current action report (2026-12-07)
+## 10. Action report (2026-12-07)
 
 | Action | Result and remaining work |
 |---|---|
@@ -127,3 +127,13 @@ optional extra the learner pays for.
 | Leadership personalization | Five project-specific prompts now connect the résumé preparation notes to decisions and evidence a candidate can describe. The virtual-thread adoption answer can be delivered as a proposed pilot. Personal STAR answers still need the candidate's account of what they did and what happened. [Leadership chapter](java/java-interview-prep/interview-scenarios/40_leadership_foundations.md) |
 | Publication | The user confirmed the GitHub destination and approved pushing the reviewed changes to `origin/main`. |
 | Python review | Resumed at the user's request. The concurrency chapter now distinguishes pure-Python CPU work in a GIL-enabled interpreter, optional free-threaded execution, and native operations that release the GIL. [Python concurrency chapter](python/python-interview-prep/deep_dive/07_concurrency.md) |
+
+## 11. Review update (2026-12-08)
+
+The Kafka replication and database deadlock cards now agree with their short answers on the failure conditions and retry behavior. Both still await independent sign-off. Two Python core batches added offline foundations to 17 existing index questions. The measured short-answer gap fell from 338 to 321, including 91 remaining in Python core. The [current state audit](CURRENT_STATE_AUDIT.md) records the source checks, card IDs and verification results.
+
+The next batch covered nine Python scaling questions. Their worked examples reduced the scaling gap from 72 to 63 and the total Python gap from 321 to 312.
+
+## 12. Python index completion and Java guide reuse (2026-12-08)
+
+All 345 existing Python index questions now have a quick answer and a worked offline foundation. The short-answer coverage metric shows zero remaining gaps in both stacks. Java guide loading also exposes 94 previously unrecognized authored explanations. The [audit](CURRENT_STATE_AUDIT.md) distinguishes index completion from the remaining deep-dive and guide review, and records the release verification.

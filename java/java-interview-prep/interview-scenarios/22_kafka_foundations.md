@@ -666,7 +666,7 @@ tags: kafka, replication, min-insync-replicas, acks, isr, durability, basics
 - **Unclean leader election**: promoting an out-of-sync replica to leader when the ISR is empty. This is controlled by `unclean.leader.election.enable`.
 
 **The live scenario**
-A payments topic runs at about 5,000 msg/s with RF=3, `min.insync.replicas=2` and `acks=all`. At peak, a broker's disk fails. The ISR for its partitions shrinks from 3 to 2. Leaders on that broker move to followers that already hold every acknowledged message. Producers see a brief latency blip and then carry on, with no lost payments. An hour later a second broker is lost during maintenance. The ISR is now 1, below the minimum of 2, so producers get `NotEnoughReplicasException`. The team prefers this to silently accepting writes that exist on only one machine. Reads continue, and writes resume when a broker returns.
+Illustrative incident. A payments topic runs at about 5,000 msg/s with RF=3, `min.insync.replicas=2` and `acks=all`. At peak, a broker's disk fails. The ISR for its partitions shrinks from 3 to 2. Leaders on that broker move to followers that already hold every acknowledged message. Producers see a brief latency blip and then carry on, with no lost payments. An hour later a second broker is lost during maintenance. The ISR is now 1, below the minimum of 2, so producers get `NotEnoughReplicasException`. The team prefers this to silently accepting writes that exist on only one machine. Reads continue, and writes resume when a broker returns.
 
 **What the interviewer is really checking**
 Whether you understand that durability comes from three settings working together (RF, `acks`, `min.insync.replicas`), and that you can explain the trade between availability and data safety.
@@ -684,9 +684,9 @@ Whether you understand that durability comes from three settings working togethe
 6. **Keep unclean leader election off.** Turning it on trades consistency for availability: a stale replica becomes leader and acknowledged messages are silently lost. Off is the default.
 
 **Trade-offs and what can go wrong**
-- Min ISR is only enforced for `acks=all`. With `acks=1` or `0` it is ignored, which is a common mistake.
+- With `acks=1`, a leader acknowledgment alone gives the producer no evidence that followers have copied its write. With `acks=0`, the producer receives no acknowledgment. In Kafka 4.0, the minimum ISR also matters for consumer visibility. [Kafka 4.0 topic configuration](https://kafka.apache.org/40/configuration/topic-level-configs/#min.insync.replicas)
 - `min.insync.replicas=1` with `acks=all` gives a false sense of safety.
-- Setting min ISR equal to RF (3 of 3) means one broker restart blocks all writes.
+- With minimum ISR 3 and three replicas, losing one in-sync replica prevents acknowledged writes with `acks=all` on the affected partition.
 - `acks=all` adds latency because the slowest ISR member sets the pace.
 - A slow follower (GC pause, bad disk, network) shrinks the ISR and can push you under the minimum.
 - Producers must retry and handle `NotEnoughReplicasException`, or messages are dropped on the client side.

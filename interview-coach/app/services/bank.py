@@ -145,6 +145,8 @@ def parse_index(text: str) -> list[dict]:
             cur["objective"] = m.group(1).lower()
         elif mode == "q" and (m := ROLES_RE.match(line.strip())):
             cur["roles"] = [role.strip().lower() for role in m.group(1).split(",") if role.strip()]
+        elif line == "---":
+            cur, mode = None, None
         elif line.startswith("**") or not line.strip():
             cur, mode = (None, None) if line.startswith("**") else (cur, mode)
         elif mode == "q":
@@ -152,7 +154,12 @@ def parse_index(text: str) -> list[dict]:
         else:
             cur["answer"].append(line.strip())
     for q in out:
-        q["body"] = "\n".join(q.pop("answer")).strip()
+        lines = q.pop("answer")
+        q["body"] = "\n".join(lines).strip()
+        if "**Start here: the concepts**" in lines:
+            start = lines.index("**Start here: the concepts**")
+            q["sections"] = _sections(lines[start:])
+            q["sections"].append({"key": "answer", "label": "Answer", "md": "\n".join(lines[:start]).strip()})
     return out
 
 
@@ -203,6 +210,10 @@ def _finish(q: dict) -> None:
     while lines and lines[-1].strip() in ("", "---"):
         lines.pop()
     q["body"] = "\n".join(lines).strip()
+    q["sections"] = _sections(lines)
+
+
+def _sections(lines: list[str]) -> list[dict]:
     sections, cur, in_fence = [], None, False
     for line in lines:
         if line.lstrip().startswith("```"):
@@ -215,11 +226,20 @@ def _finish(q: dict) -> None:
             cur["lines"].append(line)
     for s in sections:
         s["md"] = "\n".join(s.pop("lines")).strip()
-    q["sections"] = sections
+    return sections
 
 
 def section(q: dict, key: str) -> str:
     return next((s["md"] for s in q.get("sections", []) if s["key"] == key), "")
+
+
+def guide_sections(body: str) -> list[dict]:
+    """Expose the guide's authored opening, including details before its first section heading."""
+    introduction, _, rest = body.removeprefix("**Simple answer:** ").partition("\n\n")
+    lines = ["**Start here: the concepts**", introduction]
+    if rest.strip():
+        lines.extend(["**How I answer it**", *rest.splitlines()])
+    return [s for s in _sections(lines) if s["md"]]
 
 
 ALT_LABEL_RE = re.compile(r"^another strong answer\s*\((.*)\)\s*$", re.I)

@@ -96,7 +96,7 @@ print("text() ->", text())  # <b><i>hi</i></b>
 
 
 # ---------------------------------------------------------------- class-based decorator with state
-section("class-based decorator — needed when the decorator itself needs state")
+section("class-based decorator with an inspectable call count")
 
 
 class CountCalls:

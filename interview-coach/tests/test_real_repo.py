@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from app import config
-from app.services import tracks
+from app.services import bank, tracks
 from app.services.library import Library
 
 pytestmark = pytest.mark.skipif(not (config.WORKSPACE_ROOT / "java" / "java-interview-prep").is_dir(),
@@ -35,6 +35,16 @@ def test_existing_banks_load_completely(lib):
     assert by_kind["java"]["scenario"] >= 988          # all banks incl. profile pack 70-78, company packs 80-87, target companies 90-94, reported pack
     assert by_kind["python"]["deepdive"] >= 380
     assert by_kind["python"]["index"] >= 300
+
+
+def test_every_python_index_entry_has_a_foundation_and_a_quick_answer(lib):
+    cards = [q for q in lib.questions("python") if q["kind"] == "index"]
+    assert len(cards) >= 345
+    for card in cards:
+        assert bank.section(card, "concepts"), card["title"]
+        assert bank.section(card, "answer"), card["title"]
+        if bank.CODE_LINK_RE.search(card["body"]):
+            assert bank.section(card, "code"), card["title"]
 
 
 def test_topics_match_the_job_requirement(lib):

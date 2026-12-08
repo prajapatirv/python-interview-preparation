@@ -503,27 +503,27 @@ On PostgreSQL 16, sample `pg_blocking_pids(pid)` for sessions waiting on locks. 
 - **Transaction:** a group of database statements that succeed or fail together. It exists so money is never taken from one account without being added to another.
 - **Lock:** a "reserved" sign the database puts on a row or table while a transaction changes it. Other transactions that want the same row must wait. Locks exist so two people never overwrite each other's work.
 - **Deadlock:** Transaction A holds row 1 and waits for row 2. Transaction B holds row 2 and waits for row 1. Neither can ever continue, because each waits for the other.
-- **Deadlock detector and victim:** the database notices the cycle and aborts one transaction, the "victim", so the other can proceed. Oracle reports `ORA-00060`, PostgreSQL reports `deadlock detected` (SQLSTATE `40P01`), SQL Server uses error 1205, and MySQL InnoDB uses error 1213.
+- **Deadlock detector and victim:** PostgreSQL 16 resolves a cycle by aborting one transaction with SQLSTATE `40P01`. Oracle can roll back the statement that receives `ORA-00060`; earlier work in that transaction can remain pending. [PostgreSQL locking](https://www.postgresql.org/docs/16/explicit-locking.html#LOCKING-DEADLOCKS) and [Oracle Database Administrator's Guide](https://docs.oracle.com/cd/G47991_01/admin/database-administrators-guide.pdf#page=294).
 - **Deadlock trace:** the database's record of the cycle, with the sessions and SQL statements involved. Oracle writes it to a trace file and the alert log, and PostgreSQL writes it to the server log.
 - **Foreign key (FK):** a column that points to a row in another table. If the FK column has no index, the database may scan or lock far more than the row you meant, which widens lock footprints.
 - **Idempotent:** safe to run twice with the same end result. This matters when retrying.
 
 **The live scenario**
-At 10:05 on a sale day, an order service handling about 400 requests/second starts returning HTTP 500 on roughly 3% of checkouts, about 12 failures per second. Latency is normal and CPU is low. A Splunk search for `ORA-00060` shows a spike. Two code paths update the `inventory` and `orders` tables in opposite order. Under light load they rarely collided, but at peak they collide constantly.
+Illustrative incident. At 10:05 on a sale day, an order service handling about 400 requests/second starts returning HTTP 500 on roughly 3% of checkouts, about 12 failures per second. Latency is normal and CPU is low. A Splunk search for `ORA-00060` shows a spike. Two code paths update the `inventory` and `orders` tables in opposite order. Under light load they rarely collided, but at peak they collide constantly.
 
 **What the interviewer is really checking**
 Whether you understand that a deadlock is a lock-ordering problem rather than a "database bug". They also want to see a disciplined sequence: stabilise, read the evidence, fix the root cause, and make the application resilient.
 
 **How I answer it**
-1. **Confirm it is a deadlock, not slow blocking.** The database picks a victim and returns an error immediately. Blocking just makes callers wait. The fixes differ, so I check the error code first.
+1. **Confirm it is a deadlock, not slow blocking.** Deadlock detection reports a cycle after the database checks the waiting sessions. Blocking just makes callers wait. The fixes differ, so I check the error code first.
 2. **Mitigate first.** Deadlocks resolve themselves, so the damage is failed requests. I add a safe retry, or turn off the newly released feature or batch job if a deploy triggered it. This stops customer impact while I investigate.
-3. **Read the deadlock trace.** It shows both statements, the rows they locked and the order. I map each statement to a code path. In Oracle, note that `ORA-00060` rolls back only the failing statement, not the whole transaction, so the application must roll back explicitly.
+3. **Read the deadlock trace.** It identifies the waiting sessions and conflicting resources. I correlate the reported SQL with request traces to reconstruct the earlier statements that acquired the locks. In Oracle, note that `ORA-00060` rolls back only the failing statement, not the whole transaction, so the application must roll back explicitly.
 4. **Fix the lock order.** Every code path must touch tables and rows in the same order, for example always `inventory` before `orders`, and rows sorted by primary key. Then a cycle cannot form, because everyone queues in the same line.
 ```sql
 SELECT * FROM inventory WHERE id IN (7, 3, 9) ORDER BY id FOR UPDATE
 ```
 5. **Shorten transactions.** Locks are held until commit, so do slow work such as HTTP calls, file I/O and heavy computation outside the transaction. A shorter window means fewer collisions.
-6. **Index foreign keys.** Without an index the database does more work and may lock more than needed, which enlarges the collision window.
+6. **Check access paths.** If a parent update or delete is scanning a large child table, inspect the foreign-key lookup plan. An appropriate index can shorten that operation. Opposite lock order still needs its own fix.
 7. **Retry the victim safely.** Retry the whole transaction, not one statement, with a small limit (say 3 attempts), backoff and random jitter. Only retry if the operation is idempotent, or the retry can't double-charge or double-ship.
 8. **Blameless RCA.** Write a timeline, the root cause (inconsistent lock order), and actions: a code-review rule, a concurrency test and an alert.
 
@@ -541,12 +541,12 @@ SELECT * FROM inventory WHERE id IN (7, 3, 9) ORDER BY id FOR UPDATE
 - Alert on a deadlock rate above a baseline. Test concurrency before release.
 
 **Follow-ups to expect**
-- *How is a deadlock different from a long-running lock wait?* -> A wait ends when the holder commits. A deadlock is a cycle that never ends unless the database kills one transaction.
+- *How is a deadlock different from a long-running lock wait?* -> A lock wait can clear when the holder releases its lock. A deadlock has a cycle, so the database or an intervening cancellation must break it.
 - *Can you eliminate deadlocks completely?* -> Not guaranteed, but consistent lock ordering and short transactions make them rare, so keep a safe retry as a backstop.
 - *What if the cycle involves two different services?* -> Look at the trace for the SQL involved, align ordering through a shared convention, or serialise the work with a queue or a single-owner pattern.
 
 **60-second answer**
-A deadlock happens when two transactions each hold a lock the other needs, so neither can proceed. The database detects the cycle and aborts one victim, giving `ORA-00060` in Oracle or `deadlock detected` in PostgreSQL. In an incident I first reduce customer impact with a safe, limited retry, or by rolling back a recent change. Then I read the deadlock trace to see both statements and find the code paths. The real fix is to lock tables and rows in the same order everywhere, keep transactions short, and index foreign keys. I retry the whole transaction with backoff and only if it is idempotent. Finally I run a blameless RCA and add alerts on deadlock counts.
+A deadlock happens when two transactions each hold a lock the other needs, so neither can proceed. PostgreSQL aborts one transaction. Oracle may undo only the affected statement, so I explicitly roll back the business transaction before starting a fresh attempt. In an incident I first reduce customer impact with a safe, limited retry, or by rolling back a recent change. Then I read the deadlock trace to see both statements and find the code paths. The real fix is to lock tables and rows in the same order everywhere, keep transactions short, and check the access path for each statement in the cycle. I retry the whole transaction with backoff and only if it is idempotent. Finally I run a blameless RCA and add alerts on deadlock counts.
 
 ### Q11 [senior] Memory keeps growing slowly for days then the pod restarts.
 tags: java, memory-leak, heap-dump, garbage-collection, kubernetes, incident-response, basics

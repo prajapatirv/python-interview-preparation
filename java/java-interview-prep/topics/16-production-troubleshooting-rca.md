@@ -43,7 +43,7 @@ Mismatched idle timeouts (LB timeout shorter/longer than the app's keep-alive), 
 Find top SQL (AWR/`v$sql`/`pg_stat_statements`), check recent plan changes, missing index, a runaway report, lock waits, connection storm. Mitigate: kill/limit the offending session, add index online, scale reads to a replica, enable caching, throttle the caller. Then fix the query and add a slow-query alert.
 
 ### Q11 [advanced] Deadlock between two transactions in the database.
-The DB picks a victim (`ORA-00060` / `deadlock detected`). Read the deadlock trace to get both statements, then fix ordering (always lock tables/rows in the same order), shorten transactions, index foreign keys, and retry the victim transaction safely.
+PostgreSQL detects the cycle and aborts a transaction with SQLSTATE `40P01`. Oracle can roll back just the statement that receives `ORA-00060`. Roll back the failed business operation before retrying it in a fresh transaction. Read the deadlock report to identify the locks and conflicting statements, then align lock order across both code paths.
 
 ### Q12 [advanced] Memory keeps growing slowly for days then the pod restarts.
 Classic leak: compare heap dumps taken hours apart (histogram diff), check static maps/caches without eviction, unclosed streams, listeners, `ThreadLocal`, large metrics label sets (cardinality), Hibernate session caches in long loops, Netty direct memory. Add a size-bounded cache with metrics and an alert on heap-after-GC trend.

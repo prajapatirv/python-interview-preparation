@@ -187,8 +187,9 @@ class Library:
             for q in bank.parse_index(_read(root / stack.index)):
                 # show the linked example code under the short answer, so it reads well offline
                 if code := bank.code_excerpts(q["body"], index_dir):
-                    q["sections"] = [{"key": "answer", "label": "Answer", "md": q["body"]},
-                                     {"key": "code", "label": "The code that shows it", "md": code}]
+                    if not q["sections"]:
+                        q["sections"].append({"key": "answer", "label": "Answer", "md": q["body"]})
+                    q["sections"].append({"key": "code", "label": "The code that shows it", "md": code})
                 num = q["section"][:2]
                 t = by_folder.get(num) if num.isdigit() else None
                 t = t or classify(stack.topics, q["title"], q["section"])
@@ -256,6 +257,10 @@ class Library:
         for t in stack.topics:
             for q in t.questions:
                 src = found.get(cls._norm_title(q["title"]))
+                if src is None and q["kind"] == "guide" and q["body"].startswith("**Simple answer:** "):
+                    if not bank.section(q, "concepts"):
+                        q["sections"] = bank.guide_sections(q["body"])
+                    continue
                 if q["kind"] == "scenario" or src is None or any(s["key"] == "concepts" for s in q["sections"]):
                     continue
                 own = q["sections"] or [{"key": "original", "label": "Original short answer", "md": q["body"]}]

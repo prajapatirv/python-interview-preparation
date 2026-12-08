@@ -792,13 +792,15 @@ tags: java, memory-leak, garbage-collection, heap-dump, threadlocal, eclipse-mat
 - **Heap**: the memory area where Java objects live. It has a fixed maximum size (`-Xmx`).
 - **Garbage collector (GC)**: a background process that frees objects the program can no longer reach, so you don't call `free()` yourself.
 - **GC root**: a starting point the GC always trusts. Examples are static fields, local variables on a running thread's stack, and live threads. An object is *reachable* if you can follow references from a root to it. The GC frees only unreachable objects.
-- **Memory leak in Java**: objects you will never use again but that are still reachable, so the GC must keep them. The heap grows until `OutOfMemoryError`.
+- **Memory leak in Java**: objects you will never use again but that are still reachable, so the GC must keep them. Unbounded retention can eventually exhaust the heap.
 - **ThreadLocal**: a variable with one separate value per thread. Pooled threads (such as Tomcat workers) live for the whole application, so a value left in a ThreadLocal lives just as long.
 - **Classloader**: the object that loads classes. A class and its static fields stay alive while its classloader is reachable. Application servers create a new classloader on each redeploy, and class metadata lives in **Metaspace** (Java 8+; older versions used PermGen).
 - **Heap dump**: a snapshot file of every object on the heap. **Eclipse MAT** opens it. The **dominator tree** shows which objects keep the most memory alive. **Path to GC roots** shows the reference chain that stops an object from being freed.
 
 **The live scenario**
-An order service has a 4 GB heap. After about three days, old-generation usage climbs from 1.5 GB to nearly 4 GB. Full GCs run every few seconds, p99 latency goes from 200 ms to 6 s, and then pods die with `OutOfMemoryError`. A restart "fixes" it for another three days. The heap dump shows a `static HashMap<String, UserSession>` with 2 million entries and no eviction. Nothing was wrongly freed. The map simply kept everything reachable.
+Illustrative incident. An order service has a 4 GB heap. After about three days, old-generation usage climbs from 1.5 GB to nearly 4 GB. Full GCs run every few seconds, p99 latency goes from 200 ms to 6 s, and then pods die with `OutOfMemoryError`. A restart "fixes" it for another three days. The heap dump shows a `static HashMap<String, UserSession>` with 2 million entries and no eviction. Nothing was wrongly freed. The map simply kept everything reachable.
+
+Try section 3 of the [runnable JVM example](../examples/05_jvm_gc_performance/01_memory_leaks_gc_and_strings.java). Predict which references survive the first GC request. Compare the reported heap deltas before and after the map is cleared. GC timing and the measured deltas can vary between runs.
 
 **What the interviewer is really checking**
 Whether you understand that GC works on *reachability, not usefulness*, and whether you can name realistic leak patterns and the tools to find them. A senior should also mention heap versus off-heap/Metaspace.
@@ -808,11 +810,11 @@ Whether you understand that GC works on *reachability, not usefulness*, and whet
 2. **Name the common causes.**
    - Static maps or caches with no eviction. A static field is a GC root, so everything in it lives forever.
    - Listeners or callbacks registered but never removed. The event source holds them.
-   - `ThreadLocal` not cleared on pooled threads. Call `remove()` in a `finally` block, because the thread never dies.
+   - `ThreadLocal` not cleared on pooled threads. Call `remove()` in a `finally` block, so the worker can process the next request without retaining this request's data.
    - Unclosed resources (streams, connections, JDBC statements). They hold native memory or handles, which can run out even when the heap looks fine.
    - Classloader leaks on redeploy. One lingering reference, such as a thread or driver registration, keeps the whole old classloader alive, and Metaspace grows with each redeploy.
    - A mutable `HashMap` key. If a field used by `hashCode()` changes after insertion, the entry sits in the wrong bucket. You can't find it or remove it, but the map still references it.
-3. **Confirm it is a leak.** Look at heap *after* full GCs. If that floor keeps rising, it is a leak. A high but stable floor means the heap is simply too small.
+3. **Test the retention hypothesis.** Compare the live heap after comparable collections under steady traffic. A rising floor can also come from cache warm-up or more active sessions. Check whether expired sessions are still reachable after their expiry window.
 4. **Capture a heap dump** (or set `-XX:+HeapDumpOnOutOfMemoryError`):
    `jcmd <pid> GC.heap_dump /tmp/heap.hprof`
 5. **Analyse it in MAT.** Open the dominator tree, find the biggest retainer, then use "path to GC roots" to see the exact field or thread holding it. Fix that reference, not the symptom.
@@ -826,15 +828,15 @@ Whether you understand that GC works on *reachability, not usefulness*, and whet
 
 **How I'd monitor it**
 - Heap used after each full GC (a rising floor), GC pause time and frequency, and Metaspace usage.
-- Alert on old-gen usage above about 80% after GC.
+- Compare post-GC live size with active sessions, cache entries and the normal warm-up curve. Investigate sustained growth after traffic stabilizes.
 - Compare two heap dumps taken hours apart to see which class counts grow.
-- Use Native Memory Tracking (`-XX:NativeMemoryTracking`) if the process RSS grows but the heap is flat.
+- On HotSpot 21, start with `-XX:NativeMemoryTracking=summary` to measure JVM native allocations. Run `jcmd <pid> VM.native_memory baseline`, then `jcmd <pid> VM.native_memory summary.diff` under comparable load. Third-party native allocations can require OS-level tools. [JDK 21 troubleshooting guide](https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-guide.pdf)
 - In Splunk, search for `OutOfMemoryError` and GC-log pause spikes.
 
 **Follow-ups to expect**
 - *Does `WeakHashMap` solve cache leaks?* -> Only partly. Keys are weakly held and entries vanish when the key is unreachable. Values that strongly reference their key still leak, and it gives no size or TTL control.
-- *Why are ThreadLocals dangerous in thread pools?* -> Pool threads never die, so each thread's stored value (and its classloader) stays reachable unless `remove()` is called.
-- *How do you tell a leak from a too-small heap?* -> A leak shows a steadily rising post-GC floor. A too-small heap shows a flat but high floor with frequent GCs.
+- *Why are ThreadLocals dangerous in thread pools?* -> A worker can outlive many requests. Clear a request-scoped value in a finally block so later tasks can reuse the thread safely.
+- *How do you tell a leak from a too-small heap?* -> Replay the same workload after warm-up. Compare retained session counts with the number of active sessions and trace references to expired objects. Repeat after eviction; retained counts should settle and latency should recover.
 
 **60-second answer**
 The GC only frees objects nobody can reach, so a Java leak means objects that are still reachable but never used again. Typical causes are static caches with no eviction, listeners never removed, ThreadLocals not cleared on pooled threads, unclosed resources, old classloaders kept alive after redeploys, and mutable keys in a HashMap. I first check whether heap after full GC keeps rising. Then I take a heap dump with `jcmd <pid> GC.heap_dump <file>`, open it in Eclipse MAT, and read the dominator tree and path to GC roots to see who holds the objects. I fix the reference, for example by bounding the cache or calling `remove()` in a `finally`. I don't just raise the heap, and I alert on a rising post-GC heap floor.

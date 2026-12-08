@@ -416,7 +416,7 @@ function qCard(q, opts = {}) {
         '<div class="actions"><button class="btn good" data-a="master">' + (S.mastered.has(q.id) ? 'Unmark' : 'I can answer this') + '</button>' +
         (hasFull(q) ? '' : '<button class="btn" data-a="basics">Explain from basics</button>') +
         '<button class="btn" data-a="deeper" title="Optional: uses your Anthropic API key. The full answer above works without it.">' +
-        'Go deeper (optional AI)</button><button class="btn" data-a="practice">Practice this</button>' +
+        'Go deeper</button><button class="btn" data-a="practice">Practice this</button>' +
         (quick && q.sections && q.sections.length ? '<button class="btn" data-a="full">Full answer</button>' : '') + '</div>';
     const aiBox = document.createElement('div'); aiBox.className = 'ai'; aiBox.style.display = 'none';
     body.appendChild(aiBox);
@@ -431,7 +431,7 @@ function qCard(q, opts = {}) {
         const btn = ev.target, depth = (+btn.dataset.depth || 1);
         if (depth > 6) return;
         streamAI({ mode: 'explain', question_id: q.id, depth, text: btn.dataset.prev || '' }, show(), text => {
-          btn.dataset.depth = depth + 1; btn.dataset.prev = (btn.dataset.prev + '\n' + text).slice(-6000);
+          btn.dataset.depth = depth + 1; btn.dataset.prev = ((btn.dataset.prev || '') + '\n' + text).slice(-6000);
           btn.textContent = depth >= 6 ? 'Deepest level reached' : 'Go even deeper (level ' + (depth + 1) + ')';
         });
       }
