@@ -265,7 +265,7 @@ def test_mock_round_uses_authored_checkpoints_and_flags_reversed_wording(lib):
 
 def test_aws_edition_coverage_and_pal_provenance(lib):
     topics = lib.stack("aws").topics
-    assert len(topics) == 24
+    assert len(topics) == 27
     ids, pal = set(), []
     for topic in topics:
         cards = topic.questions
@@ -277,7 +277,12 @@ def test_aws_edition_coverage_and_pal_provenance(lib):
                 assert bank.section(card, field), (card["id"], field)
             pal.extend(s["key"] for s in card["sections"] if s["key"].startswith("pal-practice-"))
     assert sorted(pal) == [f"pal-practice-q{i:02}" for i in range(1, 16)]
-    assert ids == {f"aws-{g:02}-{n:02}" for g in range(1, 25) for n in range(1, 11)}
+    assert ids == {f"aws-{g:02}-{n:02}" for g in range(1, 28) for n in range(1, 11)}
+    for group in (1, 25, 26, 27):
+        for n in range(1, 11):
+            card = lib.question(f"aws-{group:02}-{n:02}")
+            assert "https://docs.aws.amazon.com/" in bank.section(card, "official-reference")
+            assert "Independent technical review pending" in bank.section(card, "source-and-review")
     found = lib.find_questions("duplicate records", "aws", 0, 10)["questions"]
     assert "aws-01-05" in {q["id"] for q in found}
     assert all(q["stack"] == "aws" for q in found)

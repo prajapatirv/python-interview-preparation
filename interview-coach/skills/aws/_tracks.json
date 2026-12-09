@@ -60,6 +60,11 @@
           "topic": "aws-20",
           "weight": "core",
           "why": "Follow a request from metrics to traces and audit events."
+        },
+        {
+          "topic": "aws-25",
+          "weight": "also",
+          "why": "Preview infrastructure changes, handle replacements and manage stacks across environments."
         }
       ]
     },
@@ -114,6 +119,21 @@
           "topic": "aws-24",
           "weight": "core",
           "why": "Build grounded answers, evaluate outputs and isolate tenant data."
+        },
+        {
+          "topic": "aws-25",
+          "weight": "also",
+          "why": "Preview infrastructure changes, handle replacements and manage stacks across environments."
+        },
+        {
+          "topic": "aws-26",
+          "weight": "also",
+          "why": "Model infrastructure in code, test synthesized templates and control deployment permissions."
+        },
+        {
+          "topic": "aws-27",
+          "weight": "also",
+          "why": "Train, deploy and evaluate models across real-time, batch and asynchronous workloads."
         }
       ]
     },
@@ -169,6 +189,11 @@
           "topic": "aws-24",
           "weight": "core",
           "why": "Build grounded answers, evaluate outputs and isolate tenant data."
+        },
+        {
+          "topic": "aws-26",
+          "weight": "also",
+          "why": "Model infrastructure in code, test synthesized templates and control deployment permissions."
         }
       ]
     }

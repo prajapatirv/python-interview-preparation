@@ -28,7 +28,7 @@ Cards can supply a **Practice checkpoints** section with one independently asses
 
 ## Study AWS
 
-Select **AWS** to browse 24 topic sets or choose a foundations, architecture or serverless study plan. The 15 PAL cases appear on their matching topic cards. In **Learn**, read the case and expand its original option and reasoning when ready. Choose **Quick answer** for the current recommendation. The [AWS review report](../AWS/README.md) maps each original question and records the independent review status.
+Select **AWS** to browse 27 topic sets or choose a foundations, architecture or serverless study plan. The 15 PAL cases appear on their matching topic cards. In **Learn**, read the case and expand its original option and reasoning when ready. Choose **Quick answer** for the current recommendation. The [AWS review report](../AWS/README.md) maps each original question and records the independent review status.
 
 ## Find and read a question
 

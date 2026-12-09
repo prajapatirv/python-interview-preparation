@@ -32,3 +32,5 @@ For each review, record the supported runtime or framework version, the exact cl
 ## AWS knowledge-bank update
 
 The native AWS bank, curated GenAI links, study plans and local mocks are implemented. The [AWS review and prioritized backlog](AWS/README.md) tracks factual approval, per-service coverage, legacy-bank enrichment and production checks.
+
+The first service expansion adds ten original cards each for CloudFormation, CDK and SageMaker AI. The SQS documentation pass is complete. Continue service-sized checks with Lambda event-source retries and permissions; record independent reviewer decisions separately.

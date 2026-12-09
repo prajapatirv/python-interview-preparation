@@ -254,6 +254,7 @@ function inline(s) {
        .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
        .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, text, href) => {
          href = href.replace(/&amp;/g, '&');
+         if (/^#\/(?:aws|java|python)\/q\/[a-z0-9-]+$/.test(href)) return '<a href="' + esc(href) + '">' + text + '</a>';
          if (/^https?:\/\//.test(href)) return '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + text + '</a>';
          if (/\.md(#.*)?$/.test(href)) return '<a href="#" data-doc-rel="' + esc(href.split('#')[0]) + '">' + text + '</a>';
          return text;
