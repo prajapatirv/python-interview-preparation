@@ -9,7 +9,7 @@ from fastapi.responses import PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from .. import config
-from ..services import ai, auth, bank, checker, evaluation, insights, retrieve, submissions, tracks
+from ..services import ai, auth, bank, checker, evaluation, insights, rehearsal, retrieve, submissions, tracks
 
 router = APIRouter(prefix="/api")
 
@@ -153,6 +153,21 @@ async def ask_ai(req: AiRequest, request: Request):
     if ctx.get("jd_topics"):
         headers["X-AI-Topics"] = json.dumps(ctx["jd_topics"], ensure_ascii=True)
     return StreamingResponse(ai.stream_answer(body, ctx), media_type="text/plain; charset=utf-8", headers=headers)
+
+
+class RehearsalAnswer(BaseModel):
+    question_id: str
+    answer: str = Field(min_length=1, max_length=12000)
+
+
+@router.post("/round/compare")
+def compare_round_answer(req: RehearsalAnswer, request: Request):
+    q = lib(request).question(req.question_id)
+    if q is None:
+        raise HTTPException(404, "unknown question")
+    if not req.answer.strip():
+        raise HTTPException(422, "answer is empty")
+    return rehearsal.compare(q, req.answer)
 
 
 class CheckRequest(BaseModel):

@@ -83,3 +83,42 @@ def test_global_question_search_and_pagination(client):
     assert first["questions"][0]["id"] != second["questions"][0]["id"]
     assert client.get("/api/questions/search", params={"q": "xyznohit"}).json()["total"] == 0
     assert client.get("/api/questions/search", params={"q": "Kafka", "offset": -1}).status_code == 422
+
+
+def test_local_round_compares_only_selected_card_and_never_calls_ai(client, monkeypatch):
+    from app.services import ai
+
+    def unexpected_provider():
+        raise AssertionError("local practice accessed an AI provider")
+
+    q = next(q for q in client.get("/api/topics/java/kafka").json()["questions"]
+             if q["kind"] == "scenario" and q["num"] == 1)
+    monkeypatch.setattr(ai, "mode", unexpected_provider)
+    def compare(answer):
+        return client.post("/api/round/compare", json={"question_id": q["id"], "answer": answer})
+
+    result = compare("Use the cooperative-sticky assignor.").json()
+    assert result["question_id"] == q["id"]
+    assert any(p["excerpt"] for p in result["points"])
+    assert "max.poll.interval.ms" in result["follow_up"]
+    unrelated = compare("A sandwich tastes delicious.").json()
+    assert unrelated["points"] and all(not p["excerpt"] for p in unrelated["points"])
+    assert compare("   ").status_code == 422
+    assert client.post("/api/round/compare", json={"question_id": "unknown", "answer": "hello"}).status_code == 404
+
+
+def test_local_round_understands_glossary_expansion_and_handles_code_only_cards():
+    from app.services import rehearsal
+
+    card = {"id": "jvm", "body": "The JVM manages application memory.", "sections": []}
+    result = rehearsal.compare(card, "The Java virtual machine manages application memory.")
+    assert "jvm" in result["points"][0]["terms"]
+    assert rehearsal.compare({**card, "body": "```java\nreturn 42;\n```"}, "42")["points"] == []
+
+
+def test_one_shared_plural_word_does_not_establish_a_passage_match():
+    from app.services import rehearsal
+
+    card = {"id": "offset", "body": "Consumers commit offsets.", "sections": []}
+    result = rehearsal.compare(card, "Consumers.")
+    assert not result["points"][0]["excerpt"]

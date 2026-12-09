@@ -17,6 +17,15 @@ search work from the bank itself, at no cost. For the AI coach, run `ant auth lo
 stored) or put `ANTHROPIC_API_KEY=...` in `.env`, then restart; the AI pill shows which one is in use. See the
 workspace README, "AI: offline by default, sign-in optional".
 
+## Practice a mock interview without an AI key
+
+1. Open your experience plan and choose **Mock interview on my focus topics**. The selected chips are the plan's core topics. Change them if needed, choose a level and round length, and leave **Local answer comparison** selected.
+2. Answer the question from memory. On **Submit answer**, the Coach sends the card ID and your answer to its own server. This mode makes no model or embedding API calls, even when the server has an AI key.
+3. Read each reference point alongside the matching words from your response. For example, an answer about using a cooperative-sticky assignor can match that passage on the Kafka rebalancing card. A sentence about an unrelated topic leaves it for review. **Show model answer** opens the full authored explanation.
+4. Try the suggested follow-up aloud, then use **Revise answer** to practice again or continue. The summary links to each original question and distinguishes skipped questions. Local comparisons stay in the current round and do not change five-dimension score history.
+
+The matcher selects up to five distinct passages from the card's concepts, answer, trade-offs, monitoring and spoken summary. It compares meaningful terms in each response passage, recognizes glossary expansions such as JVM and Java virtual machine, and displays the best supporting excerpt when overlap meets the threshold. Use the comparison to spot topics to revisit. Correct paraphrases may have little overlap, and reversing a claim can preserve most of its words. Code-only answers without prose require manual comparison against the model answer.
+
 ## Find and read a question
 
 Choose **Find questions**, enter a title, keyword, acronym or card ID, and select **All questions**, **Java**, **Python** or **GenAI path**. For example, search for `vector database` within GenAI. Open a result to read its explanation and expand **Explain the terms in this answer** when a definition is available. Use **Back to search results** to keep your query, scope and page. **Link to this question** opens the permanent card address you can bookmark or share.

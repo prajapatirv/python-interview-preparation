@@ -985,11 +985,13 @@ function renderAsk(main) {
 }
 
 function renderMock(main) {
-  const chosen = new Set(store.get('mockTopics', []));
-  main.innerHTML = '<h1>Mock interview</h1><p class="sub">Questions come from your bank (scenario questions first). Answer as you would in the room; the coach scores five dimensions and asks a follow-up.</p>' +
+  const topics = curStack().topics.filter(t => t.total);
+  const chosen = new Set(store.get('mockTopics', []).filter(id => topics.some(t => t.id === id)));
+  main.innerHTML = '<h1>Mock interview</h1><p class="sub">Choose your topics and answer from memory. Local practice compares your wording with points from the selected question. No AI key is needed.</p>' +
     '<div class="card" id="m-setup"><h3 style="margin-top:0">Topics</h3><div class="check-list" id="m-topics">' +
-    curStack().topics.filter(t => t.total).map(t => '<button class="chip' + (chosen.has(t.id) ? ' on' : '') + '" data-t="' + t.id + '">' + esc(t.title) + '</button>').join('') +
+    topics.map(t => '<button class="chip' + (chosen.has(t.id) ? ' on' : '') + '" data-t="' + t.id + '">' + esc(t.title) + '</button>').join('') +
     '</div><div class="form-row"><label>Level <select id="m-level"><option value="">any</option>' + LEVELS.map(l => '<option>' + l + '</option>').join('') + '</select></label>' +
+    '<label>Feedback <select id="m-mode"><option value="local">Local answer comparison</option><option value="score">Five-dimension scorecard</option></select></label>' +
     '<label>Questions <select id="m-n"><option>3</option><option selected>5</option><option>8</option><option>10</option></select></label></div>' +
     '<div class="actions"><button class="btn primary" id="m-go">Start the round</button></div></div><div id="m-run"></div><div id="m-history"></div>';
   $('#m-topics').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return;
@@ -997,25 +999,57 @@ function renderMock(main) {
   $('#m-go').onclick = async () => {
     const qs = await api('/api/round/' + S.stack + '?n=' + $('#m-n').value + '&level=' + $('#m-level').value + '&topics=' + [...chosen].join(','));
     if (!qs.length) { $('#m-run').innerHTML = '<p class="empty">No questions for that selection.</p>'; return; }
-    runRound(qs);
+    runRound(qs, $('#m-mode').value === 'local');
   };
   renderHistory();
 }
-async function runRound(list) {
+async function runRound(list, local) {
   const run = $('#m-run'), results = [];
   $('#m-setup').style.display = 'none';
+  const stack = S.stack;
   for (let i = 0; i < list.length; i++) {
     const q = await api('/api/question/' + list[i].id);
+    if (!run.isConnected) return;
     const sc = await new Promise(resolve => {
       run.innerHTML = '<div class="card"><p class="sub">Question ' + (i + 1) + ' of ' + list.length + ' &middot; <span class="lv ' + q.level + '">' + q.level + '</span></p>' +
-        '<h2 style="margin-top:0">' + inline(q.title) + '</h2><textarea id="m-ans" placeholder="Your answer. Start with a real situation, then your decisions, trade-offs and how you would monitor it."></textarea>' +
+        '<h2 style="margin-top:0">' + inline(q.title) + '</h2><textarea id="m-ans" aria-label="Your interview answer" maxlength="12000" placeholder="Explain your answer in your own words and give an example."></textarea>' +
         '<div class="actions"><button class="btn primary" id="m-sub">Submit answer</button><button class="btn" id="m-skip">Skip</button></div><div class="ai" id="m-out" style="display:none"></div><div id="m-next"></div></div>';
       $('#m-ans').focus();
       $('#m-skip').onclick = () => resolve(null);
-      $('#m-sub').onclick = () => {
+      $('#m-sub').onclick = async () => {
         const answer = $('#m-ans').value.trim(); if (!answer) return;
         $('#m-sub').disabled = true; $('#m-skip').disabled = true;
         const out = $('#m-out'); out.style.display = '';
+        if (local) {
+          try {
+            const comparison = await api('/api/round/compare', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ question_id: q.id, answer }) });
+            if (!run.isConnected) return;
+            const points = comparison.points;
+            const hits = points.filter(p => p.excerpt).length;
+            out.innerHTML = '<h3>Compare your answer</h3><p>' + (points.length ? hits + ' of ' + points.length +
+              ' reference points share wording with your answer.' : 'Read the model answer to compare this example manually.') +
+              ' Matching words can appear in an incorrect answer. A paraphrase can also go unrecognized.</p><ul>' +
+              points.map(p => '<li><strong>' + (p.excerpt ? 'Similar wording' : 'Review this point') + '</strong><div>' +
+                inline(p.reference) + '</div>' + (p.excerpt ? '<blockquote>Your words: ' + esc(p.excerpt) + '</blockquote>' : '') +
+                '</li>').join('') + '</ul>' + (comparison.follow_up ? '<p><strong>Follow-up</strong> ' + inline(comparison.follow_up) + '</p>' : '');
+            $('#m-ans').readOnly = true;
+            $('#m-next').innerHTML = '<div class="actions"><button class="btn" id="m-retry">Revise answer</button>' +
+              '<button class="btn" id="m-model">Show model answer</button><button class="btn primary" id="m-nx">' +
+              (i + 1 < list.length ? 'Next question' : 'Finish') + '</button></div><div id="m-model-box"></div>';
+            $('#m-model').onclick = () => { $('#m-model-box').innerHTML = sectionsHtml(q, false); };
+            $('#m-retry').onclick = () => {
+              $('#m-next').innerHTML = ''; out.style.display = 'none'; $('#m-ans').readOnly = false;
+              $('#m-sub').disabled = false; $('#m-skip').disabled = false; $('#m-ans').focus();
+            };
+            $('#m-nx').onclick = () => resolve({ hits, total: points.length });
+          } catch (err) {
+            if (!run.isConnected) return;
+            out.textContent = 'Comparison failed. ' + err.message;
+            $('#m-sub').disabled = false; $('#m-skip').disabled = false;
+          }
+          return;
+        }
         streamAI({ mode: 'interview', question_id: q.id, answer, level: q.level }, out, t => {
           const s = parseScores(t); if (s) recordScore(q, s);
           $('#m-next').innerHTML = '<div class="actions"><button class="btn" id="m-model">Show model answer</button><button class="btn primary" id="m-nx">' + (i + 1 < list.length ? 'Next question' : 'Finish') + '</button></div><div id="m-model-box"></div>';
@@ -1027,6 +1061,15 @@ async function runRound(list) {
     results.push({ q, sc });
   }
   const scored = results.filter(r => r.sc);
+  if (local) {
+    run.innerHTML = '<div class="card"><h2>Round summary</h2><p>' + scored.length + ' answered, ' +
+      (results.length - scored.length) + ' skipped.</p><ul>' + results.map(({q, sc}) =>
+        '<li><a href="#/' + esc(stack) + '/q/' + esc(q.id) + '">' + esc(q.title) + '</a> &mdash; ' +
+        (sc ? (sc.total ? sc.hits + ' of ' + sc.total + ' points with similar wording' : 'Manual comparison') : 'Skipped') +
+        '</li>').join('') + '</ul><button class="btn primary" id="m-again">New round</button></div>';
+    $('#m-again').onclick = () => render();
+    return;
+  }
   const avg = {};
   DIMS.forEach(([k]) => { avg[k] = scored.length ? scored.reduce((a, r) => a + (r.sc[k] || 0), 0) / scored.length : 0; });
   const weakest = DIMS.slice().sort((a, b) => avg[a[0]] - avg[b[0]])[0];

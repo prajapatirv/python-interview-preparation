@@ -100,3 +100,9 @@ Local release checks passed for all 61 Java examples, JavaPrepLive compilation t
 Cards offer expandable definitions for 22 common Java and GenAI terms. Six source answers now begin with worked examples covering immutability, functional interfaces, equality and hash codes, vector search, document permissions and token sampling. Quick revision falls back to a stored explanation when the card lacks a spoken summary.
 
 Browser verification covered a GenAI-scoped search, opening a result, returning to the same results, loading a direct card bookmark, glossary definitions and keyboard activation. Independent factual review and testing with first-time learners remain open.
+
+## Offline mock interviews
+
+The experience plan's focus-topic button starts a mock setup with local answer comparison selected. Each submission resolves the original question ID and compares response excerpts with up to five passages from its authored answer. The feedback shows the reference and the learner's wording. Revision and model-answer reveal work inside the round. Local comparisons have their own summary and leave the five-dimension score history untouched.
+
+A Chrome walkthrough verified topic preselection, submit, revise, reveal, skip and finish. The unrelated response in that round matched zero of five reference points. API tests exercise relevant and unrelated answers, glossary expansion, missing questions and code-only references. The comparison measures wording overlap. Factual correctness and equivalent paraphrases still require judgment. See the [mock interview guide](interview-coach/README.md#practice-a-mock-interview-without-an-ai-key).
