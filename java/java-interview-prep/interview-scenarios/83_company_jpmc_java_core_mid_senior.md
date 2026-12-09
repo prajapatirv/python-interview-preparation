@@ -94,6 +94,11 @@ That you know the contract, the concrete failure, and the practical way to get i
 **60-second answer**
 "The contract is: if two objects are equal, their hash codes must be equal. Hash collections first use the hash to pick a bucket and only then call equals. If you override equals but not hashCode, two equal keys go to different buckets, so a HashSet keeps duplicates and HashMap.get returns null. I actually saw that cause duplicate trade confirmations. Today I use records for value objects, because they generate both methods correctly. Otherwise I build both from the same immutable fields. For JPA entities I avoid an id-based hash, because the id changes when the entity is saved."
 
+**Practice checkpoints**
+- Equal keys must have the same hash code.
+- Unequal keys may share a hash code.
+- Changing a key field used in the hash code can make an existing map entry unreachable by lookup.
+
 ### Q3 [mid] Why is String immutable, and when do you use StringBuilder?
 tags: string, immutability, string-pool, stringbuilder, security, performance, jpmc
 

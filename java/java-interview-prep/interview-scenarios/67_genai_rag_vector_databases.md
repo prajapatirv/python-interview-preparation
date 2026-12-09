@@ -303,6 +303,11 @@ Audit logs of retrieved document ids per user, and alerts on any cross-tenant ac
 **60-second answer**
 "A filter restricts which records are eligible, and similarity ranks within them. For tenancy, I build the filter on the server from the authenticated identity, never from the request. A filter a user can set is a convenience, not authorization, and getting that wrong is a data breach. In Spring AI, I pass a Supplier to the retriever that reads the tenant from context, using FilterExpressionBuilder rather than string concatenation. For stricter isolation, per-tenant collections or Postgres row-level security. And I always have a test proving tenant A can't retrieve tenant B's data."
 
+**Practice checkpoints**
+- The server derives allowed tenants from the authenticated identity.
+- The browser can change a tenant filter, so the server must validate access.
+- Apply permission filters during retrieval before passing documents to the model.
+
 ### Q8 [senior] Keyword search vs semantic search vs hybrid search. How do you merge the results?
 tags: hybrid-search, bm25, keyword-search, semantic-search, rrf, reciprocal-rank-fusion, reported-genai
 

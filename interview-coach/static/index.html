@@ -1014,6 +1014,7 @@ async function runRound(list, local) {
       run.innerHTML = '<div class="card"><p class="sub">Question ' + (i + 1) + ' of ' + list.length + ' &middot; <span class="lv ' + q.level + '">' + q.level + '</span></p>' +
         '<h2 style="margin-top:0">' + inline(q.title) + '</h2><textarea id="m-ans" aria-label="Your interview answer" maxlength="12000" placeholder="Explain your answer in your own words and give an example."></textarea>' +
         '<div class="actions"><button class="btn primary" id="m-sub">Submit answer</button><button class="btn" id="m-skip">Skip</button></div><div class="ai" id="m-out" style="display:none"></div><div id="m-next"></div></div>';
+      let previousMatches = null;
       $('#m-ans').focus();
       $('#m-skip').onclick = () => resolve(null);
       $('#m-sub').onclick = async () => {
@@ -1026,13 +1027,20 @@ async function runRound(list, local) {
               body: JSON.stringify({ question_id: q.id, answer }) });
             if (!run.isConnected) return;
             const points = comparison.points;
-            const hits = points.filter(p => p.excerpt).length;
+            const matches = new Set(points.filter(p => p.status === 'similar').map(p => p.reference));
+            const hits = matches.size;
+            const revision = previousMatches ? '<p>Since your previous answer: ' +
+              [...matches].filter(p => !previousMatches.has(p)).length + ' newly matched, ' +
+              [...previousMatches].filter(p => !matches.has(p)).length + ' no longer matched.</p>' : '';
+            const labels = { similar: 'Similar wording', missing: 'Review this point', check_meaning: 'Check the meaning' };
             out.innerHTML = '<h3>Compare your answer</h3><p>' + (points.length ? hits + ' of ' + points.length +
-              ' reference points share wording with your answer.' : 'Read the model answer to compare this example manually.') +
-              ' Matching words can appear in an incorrect answer. A paraphrase can also go unrecognized.</p><ul>' +
-              points.map(p => '<li><strong>' + (p.excerpt ? 'Similar wording' : 'Review this point') + '</strong><div>' +
-                inline(p.reference) + '</div>' + (p.excerpt ? '<blockquote>Your words: ' + esc(p.excerpt) + '</blockquote>' : '') +
+              ' reference points matched the wording check.' : 'Read the model answer to compare this example manually.') +
+              ' Read the passages together to check technical correctness.</p>' + revision + '<ul>' +
+              points.map(p => '<li><strong>' + labels[p.status] + '</strong><div>' + inline(p.reference) +
+                '</div>' + (p.excerpt ? '<blockquote>Your words: ' + esc(p.excerpt) + '</blockquote>' : '') +
+                (p.reason ? '<p>' + esc(p.reason) + '</p>' : '') +
                 '</li>').join('') + '</ul>' + (comparison.follow_up ? '<p><strong>Follow-up</strong> ' + inline(comparison.follow_up) + '</p>' : '');
+            previousMatches = matches;
             $('#m-ans').readOnly = true;
             $('#m-next').innerHTML = '<div class="actions"><button class="btn" id="m-retry">Revise answer</button>' +
               '<button class="btn" id="m-model">Show model answer</button><button class="btn primary" id="m-nx">' +

@@ -237,3 +237,28 @@ def test_source_map_agrees_with_the_live_deck():
         if r["review_status"] in ("pilot-tested", "pilot-modelled"):
             assert r["example_ref"], f"{r['source_child']} is marked {r['review_status']} without a linked program"
     assert {r["coach_parent_id"] for r in rows} == set(deck)       # every card has at least one mapped child
+
+
+def test_mock_round_uses_authored_checkpoints_and_flags_reversed_wording(lib):
+    from app.services.rehearsal import compare
+
+    q = lib.question("9423eabb2581")
+    def first(answer):
+        points = compare(q, answer)["points"]
+        assert len(points) == 3
+        assert points[0]["reference"] == "Equal keys must have the same hash code."
+        return points[0]
+
+    assert first("Equal keys require identical hashCodes.")["status"] == "similar"
+    points = compare(q, "Equal keys require identical hashCodes.")["points"]
+    assert points[1]["status"] == "missing"
+    reversed_claim = first("Equal keys do not need the same hash code.")
+    assert reversed_claim["status"] == "check_meaning"
+    assert "do not" in reversed_claim["excerpt"]
+    collision = compare(q, "Unequal keys must always share a hash code.")["points"][1]
+    assert collision["status"] == "check_meaning"
+    assert "possible or required" in collision["reason"]
+    assert first("I wrote a spreadsheet yesterday.")["status"] == "missing"
+    q = lib.question("0c144d5b1f08")
+    p = compare(q, "The backend derives allowed tenants from the signed-in identity.")["points"][0]
+    assert p["status"] == "similar"
