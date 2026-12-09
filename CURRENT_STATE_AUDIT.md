@@ -114,3 +114,5 @@ The offline matcher now separates similar wording, missing evidence and claims t
 The Coach now loads 3,385 canonical cards across Java, Python and AWS. The AWS edition maps 255 source entries to 240 cards, including 15 PAL variants. The GenAI path includes all ten AWS Bedrock cards and now has 141 entries. See the [AWS import and assessment report](AWS/README.md) for source provenance, checks, coverage gaps and outstanding review.
 
 The AWS bank now includes 30 original CloudFormation, CDK and SageMaker AI questions in addition to the 240 imported topic cards. All ten SQS cards have official documentation check notes. Independent reviewer approval remains open.
+
+All ten imported Lambda cards now have official references and practical checks. Together with earlier work, 26 of 240 imported AWS cards have individual documentation checks; 214 remain.

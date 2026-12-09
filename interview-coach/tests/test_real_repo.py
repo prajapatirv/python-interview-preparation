@@ -278,7 +278,7 @@ def test_aws_edition_coverage_and_pal_provenance(lib):
             pal.extend(s["key"] for s in card["sections"] if s["key"].startswith("pal-practice-"))
     assert sorted(pal) == [f"pal-practice-q{i:02}" for i in range(1, 16)]
     assert ids == {f"aws-{g:02}-{n:02}" for g in range(1, 28) for n in range(1, 11)}
-    for group in (1, 25, 26, 27):
+    for group in (1, 2, 25, 26, 27):
         for n in range(1, 11):
             card = lib.question(f"aws-{group:02}-{n:02}")
             assert "https://docs.aws.amazon.com/" in bank.section(card, "official-reference")

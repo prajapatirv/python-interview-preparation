@@ -14,7 +14,7 @@ The current bank has **270 AWS cards across 27 topics**. The document import acc
 | [AWS CDK](topics/26.md) | Predict how renaming a construct affects the logical ID and inspect the synthesized template. |
 | [Amazon SageMaker AI](topics/27.md) | Choose batch, asynchronous, serverless or provisioned real-time inference for a workload. |
 
-All 30 supplement cards and 16 imported cards link to AWS documentation checked for their service guidance. The SQS review now covers every card, with practical checks for empty polling, failure isolation, stale receipt handles, per-worker backlog and cross-account permissions. The other 224 imported cards still need individual source checks. Independent technical sign-off remains pending. No live AWS deployments were performed.
+All 30 supplement cards and 26 imported cards link to AWS documentation checked for their service guidance. The SQS review now covers every card, with practical checks for empty polling, failure isolation, stale receipt handles, per-worker backlog and cross-account permissions. The other 214 imported cards still need individual source checks. Independent technical sign-off remains pending. No live AWS deployments were performed.
 
 ## Imported edition
 
@@ -47,7 +47,7 @@ Source SHA-256: `28be3c63b84adcc5c4c19829e33518fd75b623006a21164b5bfd676b652d509
 - The SQS/RDS card separates a visibility extension from protection against a repeated business effect. Its worked check commits order 42, interrupts the worker before deletion, and verifies that retrying leaves one durable result. The matching Python queue chapter now also distinguishes producer deduplication, consumer redelivery, SNS retries and replay. [SQS visibility](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html) and [FIFO deduplication](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html)
 - The legacy EC2 option remains available for exam context. The learner-facing answer explains scheduled start/stop and how to evaluate steady production commitments. [EC2 Scheduled Instances notice](https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_PurchaseScheduledInstances.html)
 - The EFS card separates shared multi-AZ files from database transaction semantics. The tracing card recommends OpenTelemetry for new instrumentation and explains the X-Ray SDK maintenance transition. [EFS consistency](https://docs.aws.amazon.com/efs/latest/ug/features.html) and [AWS instrumentation migration](https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-migration.html)
-- Sixteen imported cards now have service-specific documentation check notes, including all ten SQS cards. All 240 expose provenance and pending independent review. No example was deployed to an AWS account. The two DMS exercises now distinguish migration setup from cutover validation; two EC2 cost exercises distinguish a single instance schedule from a fleet rollout. The existing Java ECS execution-role comparison keeps its original bookmark.
+- Twenty-six imported cards now have service-specific documentation check notes, including every SQS and Lambda card. All 240 expose provenance and pending independent review. No example was deployed to an AWS account. The two DMS exercises now distinguish migration setup from cutover validation; two EC2 cost exercises distinguish a single instance schedule from a fleet rollout. The existing Java ECS execution-role comparison keeps its original bookmark.
 
 ## Requirements, architecture and acceptance
 
@@ -74,3 +74,7 @@ Source SHA-256: `28be3c63b84adcc5c4c19829e33518fd75b623006a21164b5bfd676b652d509
 The Coach suite passed 114 tests. Four live Supabase cases were skipped without credentials. Ruff, 297 index line links and 36 Java/Python content pairs passed. A clean preview extracted all 255 source IDs, and all 240 AWS cards produced points in the offline mock. Chrome verified AWS-scoped search, the original card URL, both answer modes, PAL reveal and return to results. Existing headings in the edited Python queue chapter matched the baseline.
 
 Supplement validation: all 30 titles ranked first for an exact-title AWS search and matched their stored direct answer in offline practice. Chrome followed the CDK-to-CloudFormation replacement link and the AWS-to-Python retry link. The Coach suite passed 114 tests, with four live Supabase tests skipped without credentials.
+
+## Lambda service review
+
+All ten Lambda cards now include service guidance checked against official references and a practical check. Start with S3 invocation and execution-role permissions, then compare SQS partial responses for standard and FIFO queues. Rehearse the crash-after-commit case before changing concurrency or retry limits. The exercises are local study scenarios; live account behavior and independent sign-off remain unverified.
