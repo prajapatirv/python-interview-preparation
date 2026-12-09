@@ -326,7 +326,7 @@ function go(view, topic) {
 let previousRoute = '';
 function route() {
   const [, stack, view, topic] = location.hash.split('?')[0].split('/');
-  if (view === 'q' && /^#\/(java|python)\/(search|genai)(\?|$)/.test(previousRoute)) {
+  if (view === 'q' && /^#\/(java|python|aws)\/(search|genai)(\?|$)/.test(previousRoute)) {
     history.replaceState({ returnTo: previousRoute }, '');
   }
   previousRoute = location.hash;
@@ -412,13 +412,23 @@ function termsHtml(text) {
 function sectionsHtml(q, quick) {
   if (!q.sections || !q.sections.length) return '<div class="md">' + md(q.body) + '</div>';
   const available = q.sections.filter(s => s.md && s.md.trim());
-  const brief = ['spoken', 'concepts', 'answer'].map(key => available.find(s => s.key === key)).find(Boolean);
+  const priority = available.some(s => s.key === 'why') && available.some(s => s.key === 'how') ?
+    ['answer', 'spoken', 'concepts'] : ['spoken', 'concepts', 'answer'];
+  const brief = priority.map(key => available.find(s => s.key === key)).find(Boolean);
   const secs = quick ? [brief || available[0]].filter(Boolean) : available;
   if (!secs.length) return '<div class="md">' + md(q.body) + '</div>';
-  return secs.map(s => '<div class="sec ' + esc(s.key) + '"><div class="lbl">' +
+  return secs.map(s => {
+    if (s.key.startsWith('pal-practice-')) {
+      const [scenario, ...rationale] = s.md.split('\n\n');
+      return '<div class="sec"><strong>' + esc(s.label) + '</strong><p>' + inline(scenario) +
+        '</p><details><summary>Reveal the original option and reasoning</summary><div class="md">' +
+        md(rationale.join('\n\n')) + '</div></details></div>';
+    }
+    return '<div class="sec ' + esc(s.key) + '"><div class="lbl">' +
     esc(s.key === 'concepts' ? 'The idea in plain language' : s.label) +
     '</div><div class="md">' + md(s.md) + '</div></div>' +
-    (s.key === 'concepts' ? termsHtml(q.title + ' ' + s.md) : '')).join('');
+    (s.key === 'concepts' ? termsHtml(q.title + ' ' + s.md) : '');
+  }).join('');
 }
 // a card that already carries the concepts-first answer needs no AI to be understood
 const hasFull = q => (q.sections || []).some(s => s.key === 'concepts');
@@ -437,12 +447,15 @@ function qCard(q, opts = {}) {
     body.innerHTML = practice
       ? '<p class="sub" style="margin-top:12px">Answer out loud or type it first, then get feedback or reveal the model answer.</p><textarea placeholder="Your answer..."></textarea>' +
         '<div class="actions"><button class="btn primary" data-a="grade">Get feedback</button><button class="btn" data-a="check">Check my answer</button><button class="btn" data-a="improve">Rewrite my answer</button><button class="btn" data-a="reveal">Reveal model answer</button></div><div class="ans"></div>'
-      : '<div class="ans">' + sectionsHtml(q, quick) + '</div>' +
+      : (q.sections && q.sections.length > 1 ? '<div class="actions" role="group" aria-label="Answer detail">' +
+          '<button class="btn" data-a="quick" aria-pressed="' + quick + '">Quick answer</button>' +
+          '<button class="btn" data-a="full" aria-pressed="' + !quick + '">Learn</button></div>' : '') +
+        '<div class="ans">' + sectionsHtml(q, quick) + '</div>' +
         '<div class="actions"><button class="btn good" data-a="master">' + (S.mastered.has(q.id) ? 'Unmark' : 'I can answer this') + '</button>' +
         (hasFull(q) ? '' : '<button class="btn" data-a="basics">Explain from basics</button>') +
         '<button class="btn" data-a="deeper" title="Optional: uses your Anthropic API key. The full answer above works without it.">' +
         'Go deeper</button><button class="btn" data-a="practice">Practice this</button>' +
-        (quick && q.sections && q.sections.length ? '<button class="btn" data-a="full">Full answer</button>' : '') + '</div>';
+        '</div>';
     const aiBox = document.createElement('div'); aiBox.className = 'ai'; aiBox.style.display = 'none';
     body.appendChild(aiBox);
     const permalink = document.createElement('a');
@@ -465,7 +478,10 @@ function qCard(q, opts = {}) {
         });
       }
       else if (a === 'practice') { body.remove(); body = null; openWith({ practice: true }); }
-      else if (a === 'full') { $('.ans', body).innerHTML = sectionsHtml(q, false); ev.target.remove(); }
+      else if (a === 'quick' || a === 'full') {
+        $('.ans', body).innerHTML = sectionsHtml(q, a === 'quick');
+        body.querySelectorAll('[aria-pressed]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.a === a)));
+      }
       else if (a === 'reveal') { $('.ans', body).innerHTML = sectionsHtml(q, false); }
       else if (a === 'check') {
         const answer = $('textarea', body).value.trim();
@@ -1266,7 +1282,7 @@ async function renderSearch(main) {
   const hash = location.hash;
   const params = new URLSearchParams(hash.split('?')[1]);
   const query = (params.get('q') || '').trim().slice(0, 300);
-  const scopes = { all: 'All questions', java: 'Java', python: 'Python', genai: 'GenAI path' };
+  const scopes = { all: 'All questions', java: 'Java', python: 'Python', aws: 'AWS', genai: 'GenAI path' };
   const scope = Object.hasOwn(scopes, params.get('scope')) ? params.get('scope') : 'all';
   const offset = Math.max(0, parseInt(params.get('offset'), 10) || 0);
   main.innerHTML = '<h1>Find questions</h1><form class="toolbar" role="search"><label>Question or keyword ' +
@@ -1302,7 +1318,7 @@ async function renderQuestionPage(main, id) {
     const q = await api('/api/question/' + encodeURIComponent(id));
     if (location.hash !== hash) return;
     const from = history.state && history.state.returnTo;
-    const back = /^#\/(java|python)\/(search|genai)(\?|$)/.test(from || '') ?
+    const back = /^#\/(java|python|aws)\/(search|genai)(\?|$)/.test(from || '') ?
       '<a href="' + esc(from) + '">' + (from.includes('/search') ? 'Back to search results' : 'Back to GenAI path') + '</a> / ' : '';
     main.innerHTML = '<p>' + back + '<a href="#/' + esc(q.stack) + '/topic/' + esc(q.topic) + '">' +
       esc(q.stack + ' / ' + q.topic) + '</a></p><h1>Question and answer</h1>';
@@ -1320,7 +1336,7 @@ async function renderGenAI(main) {
     if (S.view !== 'genai') return;
     const count = stages.reduce((total, stage) => total + stage.questions.length, 0);
     main.innerHTML = '<h1>GenAI learning path</h1><p class="sub">' + count +
-      ' questions across Java and Python. Choose a stage to see its questions.</p><p><a href="' +
+      ' questions across Java, Python and AWS. Choose a stage to see its questions.</p><p><a href="' +
       esc(searchLink(S.stack, '', 'genai')) + '">Search the GenAI path</a></p>' +
       stages.map(stage => '<details class="card"><summary><strong>' + esc(stage.title) +
         '</strong> (' + stage.questions.length + ')</summary><p>' + esc(stage.objective) +

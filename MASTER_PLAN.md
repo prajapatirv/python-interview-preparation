@@ -28,3 +28,7 @@ For each review, record the supported runtime or framework version, the exact cl
 - The [knowledge architecture](interview-coach/docs/knowledge/architecture.md), [content model](interview-coach/docs/knowledge/content.md) and [delivery plan](interview-coach/docs/knowledge/delivery.md) own storage, provenance, permissions and rollout. Keep source-specific metadata and immutable revisions there.
 - Extend the existing Coach provider entry point for AI integration. Keep card selection and curated retrieval independent of a provider. Before adding another live provider, test equivalent streaming, cancellation, output limits, usage reporting and credential failure. Add per-request accounting and enforce a budget before dispatch.
 - Keep level navigation within a card. Retrieve the chosen card's own sections or its linked foundation. Show available material and identify a missing level explicitly. Reuse existing practice, revision and progress views and retain their question IDs.
+
+## AWS knowledge-bank update
+
+The native AWS bank, curated GenAI links, study plans and local mocks are implemented. The [AWS review and prioritized backlog](AWS/README.md) tracks factual approval, per-service coverage, legacy-bank enrichment and production checks.

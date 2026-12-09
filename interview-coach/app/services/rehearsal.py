@@ -66,7 +66,7 @@ def _passages(text, *, reference=False):
 
 
 def compare(question, answer):
-    sections = ("concepts", "answer", "tradeoffs", "monitoring", "spoken")
+    sections = ("concepts", "answer", "why", "how", "tradeoffs", "monitoring", "spoken")
     checkpoints = list(_passages(bank.section(question, "practice-checkpoints"), reference=True))
     groups = [checkpoints] if checkpoints else [
         list(_passages(bank.section(question, key), reference=True)) for key in sections

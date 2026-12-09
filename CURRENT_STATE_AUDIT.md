@@ -108,3 +108,7 @@ The experience plan's focus-topic button starts a mock setup with local answer c
 A Chrome walkthrough verified topic preselection, submit, revise, reveal, skip and finish. The unrelated response in that round matched zero of five reference points. API tests exercise relevant and unrelated answers, glossary expansion, missing questions and code-only references. The comparison measures wording overlap. Factual correctness and equivalent paraphrases still require judgment. See the [mock interview guide](interview-coach/README.md#practice-a-mock-interview-without-an-ai-key).
 
 The offline matcher now separates similar wording, missing evidence and claims that need a meaning check. The first two curated checkpoint sets cover Java equality/hash codes and permission-aware GenAI retrieval. Other cards keep their passage-based fallback. In the Java browser regression, reversing the equality rule raised a review flag. Replacing it with a supported paraphrase gained exactly one checkpoint and left the collision rule open. These cases establish specific behavior. A broader quality benchmark still needs independently labeled candidate answers.
+
+## AWS edition
+
+The Coach now loads 3,355 canonical cards across Java, Python and AWS. The AWS edition maps 255 source entries to 240 cards, including 15 PAL variants. The GenAI path includes all ten AWS Bedrock cards and now has 141 entries. See the [AWS import and assessment report](AWS/README.md) for source provenance, checks, coverage gaps and outstanding review.

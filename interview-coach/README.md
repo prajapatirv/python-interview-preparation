@@ -26,9 +26,13 @@ workspace README, "AI: offline by default, sign-in optional".
 
 Cards can supply a **Practice checkpoints** section with one independently assessable claim per bullet. The Java equality contract and GenAI tenant-filter questions use these authored checkpoints. Otherwise the matcher selects up to five distinct passages from the card's concepts, answer, trade-offs, monitoring and spoken summary. It compares meaningful terms in each response passage, recognizes glossary expansions such as JVM and Java virtual machine, and displays the best supporting excerpt when overlap meets the threshold. Use the comparison to spot topics to revisit. Correct paraphrases may have little overlap, and reversing a claim can preserve most of its words. When passages differ in explicit negation or switch between possibility and requirement, **Check the meaning** shows both passages and withholds wording credit. The check cannot catch every reversal. Revising an answer shows how many points were newly matched or lost. Code-only answers without prose require manual comparison against the model answer.
 
+## Study AWS
+
+Select **AWS** to browse 24 topic sets or choose a foundations, architecture or serverless study plan. The 15 PAL cases appear on their matching topic cards. In **Learn**, read the case and expand its original option and reasoning when ready. Choose **Quick answer** for the current recommendation. The [AWS review report](../AWS/README.md) maps each original question and records the independent review status.
+
 ## Find and read a question
 
-Choose **Find questions**, enter a title, keyword, acronym or card ID, and select **All questions**, **Java**, **Python** or **GenAI path**. For example, search for `vector database` within GenAI. Open a result to read its explanation and expand **Explain the terms in this answer** when a definition is available. Use **Back to search results** to keep your query, scope and page. **Link to this question** opens the permanent card address you can bookmark or share.
+Choose **Find questions**, enter a title, keyword, acronym or card ID, and select **All questions**, **Java**, **Python**, **AWS** or **GenAI path**. For example, search for `vector database` within GenAI. Open a result to read its explanation and expand **Explain the terms in this answer** when a definition is available. Use **Back to search results** to keep your query, scope and page. **Link to this question** opens the permanent card address you can bookmark or share.
 
 ## What a learner can do
 

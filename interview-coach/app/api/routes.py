@@ -79,7 +79,7 @@ def track_plan(stack: str, track: str, request: Request, add: str = "", remove: 
 
 @router.get("/questions/search")
 def find_questions(request: Request, q: str = Query(min_length=1, max_length=300),
-                   scope: Literal["all", "java", "python", "genai"] = "all",
+                   scope: Literal["all", "java", "python", "aws", "genai"] = "all",
                    offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100)):
     return lib(request).find_questions(q, scope, offset, limit)
 

@@ -44,7 +44,7 @@ def test_every_java_card_has_an_offline_concept(lib):
         assert opening.count("```") % 2 == 0, question["id"]
 
 
-def test_genai_path_resolves_original_cards_and_covers_both_topic_packs(lib):
+def test_genai_path_resolves_original_cards_and_covers_all_topic_packs(lib):
     stages = lib.genai_path()
     questions = [q for stage in stages for q in stage["questions"]]
     ids = {q["id"] for q in questions}
@@ -54,12 +54,12 @@ def test_genai_path_resolves_original_cards_and_covers_both_topic_packs(lib):
     assert len(ids) == len(expected)
     assert len(stages) == 7
     for stage in stages:
-        assert {q["stack"] for q in stage["questions"]} == {"java", "python"}
+        assert {q["stack"] for q in stage["questions"]} == {"java", "python", "aws"}
     for q in questions:
         original = lib.question(q["id"])
         assert all(original[k] == v for k, v in q.items())
         assert bank.section(original, "concepts"), q["id"]
-    for stack, topic in [("java", "genai"), ("python", "python-genai")]:
+    for stack, topic in [("java", "genai"), ("python", "python-genai"), ("aws", "aws-24")]:
         assert {q["id"] for q in lib.questions(stack, topic)} <= ids
 
 
@@ -262,3 +262,25 @@ def test_mock_round_uses_authored_checkpoints_and_flags_reversed_wording(lib):
     q = lib.question("0c144d5b1f08")
     p = compare(q, "The backend derives allowed tenants from the signed-in identity.")["points"][0]
     assert p["status"] == "similar"
+
+def test_aws_edition_coverage_and_pal_provenance(lib):
+    topics = lib.stack("aws").topics
+    assert len(topics) == 24
+    ids, pal = set(), []
+    for topic in topics:
+        cards = topic.questions
+        assert len(cards) == 10
+        for card in cards:
+            assert card["id"] not in ids
+            ids.add(card["id"])
+            for field in ("answer", "concepts", "why", "how", "source-and-review"):
+                assert bank.section(card, field), (card["id"], field)
+            pal.extend(s["key"] for s in card["sections"] if s["key"].startswith("pal-practice-"))
+    assert sorted(pal) == [f"pal-practice-q{i:02}" for i in range(1, 16)]
+    assert ids == {f"aws-{g:02}-{n:02}" for g in range(1, 25) for n in range(1, 11)}
+    found = lib.find_questions("duplicate records", "aws", 0, 10)["questions"]
+    assert "aws-01-05" in {q["id"] for q in found}
+    assert all(q["stack"] == "aws" for q in found)
+    assert "no longer be purchased" in bank.section(lib.question("aws-05-10"), "answer")
+    for track in tracks.summaries("aws"):
+        assert tracks.plan(lib, "aws", track["id"])["total"] > 0

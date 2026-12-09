@@ -324,7 +324,7 @@ class Library:
         for card, title, words, tags, body in rows:
             if scope == "genai" and card["id"] not in genai:
                 continue
-            if scope in {"java", "python"} and scope != card["stack"]:
+            if scope not in {"all", "genai"} and scope != card["stack"]:
                 continue
             matched = (terms & words) | (terms & tags) | (terms & body)
             if not matched and phrase != card["id"] and phrase != title:

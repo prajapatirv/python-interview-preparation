@@ -40,11 +40,11 @@ libraries together.
 
 - One producer, one logical consumer group.
 - A message is **deleted once acknowledged** — it's gone.
-- Consumers compete for messages; each is processed once (at-least-once).
+- Workers compete for messages. Redelivery can repeat a completed operation, so give the business operation a stable ID.
 - **No replay.** Once consumed, it's unrecoverable.
 - Ordering is usually **best-effort** (SQS Standard) unless you pay for FIFO.
 
-**A message broker / log** (Kafka, EventBridge, Pulsar) supports **publish-subscribe**:
+**A partitioned event log** such as Kafka also supports publish-subscribe:
 
 - One producer, **many independent consumers**, each tracking its own position.
 - Messages are **retained by policy**, not deleted on read.
@@ -82,26 +82,19 @@ not a limitation.
 | Service | Pattern | Retention | Fan-out | Ordering | Best for |
 |---|---|---|---|---|---|
 | **SQS Standard** | Queue (P2P) | Up to 14 days | No | **Best-effort** | Task offloading, worker queues |
-| **SQS FIFO** | Ordered queue | Up to 14 days | No | **Strict** per group | Ordered tasks, dedup (300–3,000 msg/s) |
-| **SNS** | Pub/sub (push) | **None** | **Yes** (SQS, Lambda, HTTP, email) | No | Notifications, broadcast |
+| **SQS FIFO** | Ordered queue | Up to 14 days | No | **Strict** per group | Ordered tasks, send deduplication |
+| **SNS Standard** | Pub/sub (push) | Protocol-specific delivery retries | **Yes** (SQS, Lambda, HTTP, email) | No | Notifications, broadcast |
 | **SNS + SQS** | Pub/sub + queuing | Queue TTL | **Yes** | Per queue | **Fan-out to multiple processors** |
 | **Kafka / MSK** | Event streaming | Days → forever | Yes (consumer groups) | Per partition | High throughput, replay, analytics |
-| **EventBridge** | Event bus (rules) | None | Yes | No | AWS service integration, scheduling |
+| **EventBridge** | Event bus (rules) | Optional archive | Yes | No | AWS service integration, scheduling |
 
 **The critical points:**
 
-1. **SNS alone has no durability.** If a subscriber is down when the message is published, **it is
-   lost**. SNS retries HTTP endpoints for a while, but there's no buffer. This is why
-   **SNS → SQS** is the standard pattern rather than SNS → Lambda directly: the queue absorbs the
-   outage.
+1. **SNS retries failed deliveries** according to the subscription protocol. A subscription dead-letter queue can retain failed deliveries after retries are exhausted. Give each subscriber an SQS queue when its workers need to pull messages at their own pace. [SNS delivery policies](https://docs.aws.amazon.com/sns/latest/dg/sns-message-delivery-retries.html)
 
-2. **SQS Standard is at-least-once and unordered** — duplicates are explicitly possible and messages
-   can arrive out of order. **SQS FIFO** gives exactly-once processing and strict ordering per message
-   group, but caps at 300 msg/s (3,000 with batching) and costs more.
+2. **SQS FIFO orders messages within a group.** A repeated send with the same deduplication ID within five minutes is suppressed. A worker can still commit a database update and crash before deleting the message. Enforce a unique event ID in the transaction. For capacity planning, check the FIFO mode, message-group distribution and regional quota. [FIFO deduplication](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html) and [high-throughput FIFO](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/high-throughput-fifo.html)
 
-3. **Kafka's differentiator is retention and replay.** Add a new consumer group six months later and
-   it can read everything from the beginning. No queue can do that. If "we'll want to reprocess this
-   history with new logic" is even plausible, that's the deciding factor.
+3. **Kafka consumers can reread events still covered by retention.** An independent group can reprocess retained data while live consumers continue. AWS also supports replay from an enabled SNS FIFO archive. Choose based on the required replay window and subscriber behavior. [SNS FIFO replay](https://docs.aws.amazon.com/sns/latest/dg/fifo-message-archiving-replay.html)
 
 4. **EventBridge for AWS-native glue** — routing based on event content, scheduled rules,
    third-party SaaS integrations. Weaker throughput than Kafka, far less operational burden.

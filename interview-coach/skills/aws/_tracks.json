@@ -1,0 +1,176 @@
+{
+  "levels_reliable": true,
+  "kinds": [
+    "crib"
+  ],
+  "weights": {
+    "core": 1,
+    "also": 0.5,
+    "aware": 0.25
+  },
+  "tracks": [
+    {
+      "id": "foundation",
+      "label": "Cloud foundations",
+      "range": "First AWS interviews",
+      "title": "Cloud foundations",
+      "expect": "First AWS interviews.",
+      "advice": "Define the service first. Walk through one request and name the component that owns the data.",
+      "quota": {
+        "fresher": 2,
+        "mid": 1
+      },
+      "focus": [
+        {
+          "topic": "aws-07",
+          "weight": "core",
+          "why": "Trace private network paths and control inbound access."
+        },
+        {
+          "topic": "aws-14",
+          "weight": "core",
+          "why": "Distinguish delegation, trust and effective permissions."
+        },
+        {
+          "topic": "aws-05",
+          "weight": "core",
+          "why": "Match demand forecasts to capacity and purchasing decisions."
+        },
+        {
+          "topic": "aws-08",
+          "weight": "core",
+          "why": "Choose object retention, access and recovery controls."
+        },
+        {
+          "topic": "aws-01",
+          "weight": "core",
+          "why": "Trace receive, commit and deletion through a retry."
+        },
+        {
+          "topic": "aws-02",
+          "weight": "core",
+          "why": "Protect downstream services and handle partial batch failures."
+        },
+        {
+          "topic": "aws-11",
+          "weight": "core",
+          "why": "Separate failover, read scaling, encryption and migration."
+        },
+        {
+          "topic": "aws-20",
+          "weight": "core",
+          "why": "Follow a request from metrics to traces and audit events."
+        }
+      ]
+    },
+    {
+      "id": "architecture",
+      "label": "Architecture interviews",
+      "range": "Service selection and failure analysis",
+      "title": "Architecture interviews",
+      "expect": "Service selection and failure analysis.",
+      "advice": "Identify the constraints, choose a design, and explain how you would test it after a failure.",
+      "quota": {
+        "mid": 2,
+        "senior": 2
+      },
+      "focus": [
+        {
+          "topic": "aws-06",
+          "weight": "core",
+          "why": "Route traffic, drain targets and validate service health."
+        },
+        {
+          "topic": "aws-07",
+          "weight": "core",
+          "why": "Trace private network paths and control inbound access."
+        },
+        {
+          "topic": "aws-11",
+          "weight": "core",
+          "why": "Separate failover, read scaling, encryption and migration."
+        },
+        {
+          "topic": "aws-12",
+          "weight": "core",
+          "why": "Choose keys and protect writes under concurrent access."
+        },
+        {
+          "topic": "aws-04",
+          "weight": "core",
+          "why": "Choose event routing, durable orchestration and retry behavior."
+        },
+        {
+          "topic": "aws-21",
+          "weight": "core",
+          "why": "Translate recovery objectives into tested restore and cutover decisions."
+        },
+        {
+          "topic": "aws-23",
+          "weight": "core",
+          "why": "Compare savings against availability, performance and ownership."
+        },
+        {
+          "topic": "aws-24",
+          "weight": "core",
+          "why": "Build grounded answers, evaluate outputs and isolate tenant data."
+        }
+      ]
+    },
+    {
+      "id": "serverless",
+      "label": "Serverless and GenAI",
+      "range": "Application engineering",
+      "title": "Serverless and GenAI",
+      "expect": "Application engineering.",
+      "advice": "Trace one user request through permissions, retries, persistence and observability.",
+      "quota": {
+        "fresher": 1,
+        "mid": 2,
+        "senior": 2
+      },
+      "focus": [
+        {
+          "topic": "aws-02",
+          "weight": "core",
+          "why": "Protect downstream services and handle partial batch failures."
+        },
+        {
+          "topic": "aws-01",
+          "weight": "core",
+          "why": "Trace receive, commit and deletion through a retry."
+        },
+        {
+          "topic": "aws-03",
+          "weight": "core",
+          "why": "Route one publication to independent subscribers."
+        },
+        {
+          "topic": "aws-04",
+          "weight": "core",
+          "why": "Choose event routing, durable orchestration and retry behavior."
+        },
+        {
+          "topic": "aws-12",
+          "weight": "core",
+          "why": "Choose keys and protect writes under concurrent access."
+        },
+        {
+          "topic": "aws-18",
+          "weight": "core",
+          "why": "Design an API boundary with authentication, metering and throttling."
+        },
+        {
+          "topic": "aws-20",
+          "weight": "core",
+          "why": "Follow a request from metrics to traces and audit events."
+        },
+        {
+          "topic": "aws-24",
+          "weight": "core",
+          "why": "Build grounded answers, evaluate outputs and isolate tenant data."
+        }
+      ]
+    }
+  ]
+}
