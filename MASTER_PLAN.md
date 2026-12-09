@@ -33,4 +33,4 @@ For each review, record the supported runtime or framework version, the exact cl
 
 The native AWS bank, curated GenAI links, study plans and local mocks are implemented. The [AWS review and prioritized backlog](AWS/README.md) tracks factual approval, per-service coverage, legacy-bank enrichment and production checks.
 
-The first service expansion adds ten original cards each for CloudFormation, CDK and SageMaker AI. The SQS documentation pass is complete. The Lambda retry and permissions review is also complete. Next, review SNS subscription delivery, filtering and dead-letter queues so learners can trace an SNS-to-SQS-to-Lambda workflow. Record independent reviewer decisions separately.
+The first service expansion adds ten original cards each for CloudFormation, CDK and SageMaker AI. The SQS documentation pass is complete. The Lambda retry and permissions review is also complete. The SNS delivery and filtering review now connects the three services through linked failure scenarios. The next service-sized review covers EventBridge routing and Step Functions workflow retries. Record independent reviewer decisions separately.

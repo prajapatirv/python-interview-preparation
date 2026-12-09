@@ -116,3 +116,5 @@ The Coach now loads 3,385 canonical cards across Java, Python and AWS. The AWS e
 The AWS bank now includes 30 original CloudFormation, CDK and SageMaker AI questions in addition to the 240 imported topic cards. All ten SQS cards have official documentation check notes. Independent reviewer approval remains open.
 
 All ten imported Lambda cards now have official references and practical checks. Together with earlier work, 26 of 240 imported AWS cards have individual documentation checks; 214 remain.
+
+The SNS service review brings the count to 36 of 240 imported cards with individual documentation checks. All ten SNS cards retain their source IDs and now include practical checks. Independent technical approval remains pending.
