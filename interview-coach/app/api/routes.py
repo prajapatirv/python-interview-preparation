@@ -2,8 +2,9 @@
 import json
 import random
 import time
+from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -74,6 +75,13 @@ def track_plan(stack: str, track: str, request: Request, add: str = "", remove: 
     if plan is None:
         raise HTTPException(404, "unknown track")
     return plan
+
+
+@router.get("/questions/search")
+def find_questions(request: Request, q: str = Query(min_length=1, max_length=300),
+                   scope: Literal["all", "java", "python", "genai"] = "all",
+                   offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100)):
+    return lib(request).find_questions(q, scope, offset, limit)
 
 
 @router.get("/search/{stack}")

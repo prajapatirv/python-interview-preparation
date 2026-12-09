@@ -1,0 +1,112 @@
+[
+  {
+    "term": "JVM",
+    "name": "Java virtual machine",
+    "meaning": "The program that runs compiled Java code. Each running Java application has a JVM that manages its memory and executes its instructions."
+  },
+  {
+    "term": "GC",
+    "name": "garbage collection",
+    "meaning": "The JVM reclaims space from objects the application can no longer reach. A cache that keeps a reference to an object can keep it alive."
+  },
+  {
+    "term": "JIT",
+    "name": "just-in-time compiler",
+    "meaning": "The JVM can compile frequently executed code into machine instructions while the application runs."
+  },
+  {
+    "term": "OOM",
+    "name": "out of memory",
+    "meaning": "An allocation failed. The error message helps identify which resource ran out, such as heap space or native thread capacity."
+  },
+  {
+    "term": "DTO",
+    "name": "data transfer object",
+    "meaning": "A value used to carry data across a boundary. An order response can contain an order ID and status without exposing the database entity."
+  },
+  {
+    "term": "DI",
+    "name": "dependency injection",
+    "meaning": "A class receives a collaborator from outside. For example, an order service receives a repository in its constructor."
+  },
+  {
+    "term": "JPA",
+    "name": "Java Persistence API",
+    "meaning": "A specification, now called Jakarta Persistence, for mapping Java objects to database records. An entity can represent one row of an orders table."
+  },
+  {
+    "term": "API",
+    "name": "application programming interface",
+    "meaning": "A contract for requesting work or data. A booking service might accept an order ID and return the booking status."
+  },
+  {
+    "term": "SLO",
+    "name": "service level objective",
+    "meaning": "A measurable service target, such as completing 99 out of 100 requests within a stated time."
+  },
+  {
+    "term": "p99",
+    "name": "99th percentile",
+    "meaning": "If 100 requests are ordered by duration, the p99 is near the slow end. It describes the experience of slower requests that an average can hide."
+  },
+  {
+    "term": "RAG",
+    "name": "retrieval augmented generation",
+    "meaning": "An application looks up relevant material and gives it to a model with the question. A policy assistant can retrieve a leave policy before drafting its reply."
+  },
+  {
+    "term": "LLM",
+    "name": "large language model",
+    "meaning": "A model trained to predict tokens, or pieces of text. It can produce fluent answers even when its claims are wrong."
+  },
+  {
+    "term": "MCP",
+    "name": "Model Context Protocol",
+    "meaning": "A common way for an application to discover and call tools or read resources. An assistant still needs permission to read a customer order."
+  },
+  {
+    "term": "ANN",
+    "name": "approximate nearest neighbor",
+    "meaning": "A search that trades some accuracy for speed. It quickly finds vectors that are likely to be close to the query vector."
+  },
+  {
+    "term": "embedding",
+    "name": "vector representation",
+    "meaning": "A list of numbers representing features of an input. A search system compares embeddings to find passages with similar meaning."
+  },
+  {
+    "term": "token",
+    "name": "piece of text",
+    "meaning": "A unit a language model reads or generates. A single word can be split into several tokens, which affects context limits and cost."
+  },
+  {
+    "term": "hallucination",
+    "name": "unsupported model output",
+    "meaning": "A response can sound convincing while giving an invented detail. Compare its claims with trusted evidence before relying on them."
+  },
+  {
+    "term": "idempotency",
+    "name": "safe retries",
+    "meaning": "A repeated request has the same intended effect as one request. A payment service can reuse a request key so a retry cannot charge the customer twice."
+  },
+  {
+    "term": "deadlock",
+    "name": "circular wait",
+    "meaning": "Two transactions can each hold a lock the other needs. Neither can finish until the database interrupts one or another policy breaks the cycle."
+  },
+  {
+    "term": "ISR",
+    "name": "in-sync replicas",
+    "meaning": "Kafka replicas that are keeping up with the leader. The in-sync set helps determine whether the broker can acknowledge a write."
+  },
+  {
+    "term": "PECS",
+    "name": "producer extends consumer super",
+    "meaning": "In Java generics, an extends wildcard lets you read a value as the bound type. A super wildcard lets you add values of that type."
+  },
+  {
+    "term": "ACL",
+    "name": "access control list",
+    "meaning": "A list of permissions for a resource. Check the caller's permissions before returning a document or using it to generate an answer."
+  }
+]

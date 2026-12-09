@@ -419,6 +419,8 @@ Whether you know that each type of set decides duplicates in a different way (`e
 tags: java8, functional-interface, lambda, method-reference, predicate, streams, basics
 
 **Start here: the concepts**
+Think of a rule that answers one question about a number. In Java, a `Predicate<Integer>` can hold the rule `n -> n > 0`. Calling `test(3)` gives true and `test(-1)` gives false. A lambda works here because there is just one abstract operation to implement.
+
 - **Interface:** a contract that lists methods a class must provide. Callers depend on the contract, not on the concrete class.
 - **Abstract method:** a method declared without a body. Any class implementing the interface must supply it.
 - **Functional interface:** an interface with exactly one abstract method (a "single abstract method", or SAM). Because there is only one method to fill in, Java can treat a small piece of code as that method. It may also have `default` and `static` methods, and methods that match `Object` ones (like `equals` in `Comparator`), without breaking the rule.

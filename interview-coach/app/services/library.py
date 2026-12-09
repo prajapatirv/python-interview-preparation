@@ -28,10 +28,11 @@ import json
 import re
 import threading
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 
 from .. import config
-from . import bank
+from . import bank, retrieve
 
 EXAMPLE_SUFFIXES = (".java", ".py")
 # Sources without their own level label get "mid" — an honest middle, not a claim of seniority.
@@ -299,6 +300,43 @@ class Library:
         if not s:
             return []
         return [q for t in s.topics if topic_id in (None, "", t.id) for q in t.questions]
+
+    @cached_property
+    def _search_index(self):
+        terms = json.loads((config.STATIC_DIR / "learning-terms.json").read_text(encoding="utf-8"))
+        aliases = [(retrieve.tokens(t["term"]), retrieve.tokens(t["name"])) for t in terms]
+        genai = {q["id"] for stage in self.genai_path() for q in stage["questions"]}
+        rows = []
+        for card in self._by_id.values():
+            title = card["title"].casefold()
+            tags, words, body = retrieve.question_fields(card)
+            for short, expanded in aliases:
+                if set(short) <= words or set(expanded) <= words:
+                    tags.update(short + expanded)
+            rows.append((card, title, words, tags, body))
+        return rows, genai
+
+    def find_questions(self, query: str, scope: str, offset: int, limit: int) -> dict:
+        rows, genai = self._search_index
+        phrase = query.strip().casefold()
+        terms = set(retrieve.tokens(phrase))
+        matches = []
+        for card, title, words, tags, body in rows:
+            if scope == "genai" and card["id"] not in genai:
+                continue
+            if scope in {"java", "python"} and scope != card["stack"]:
+                continue
+            matched = (terms & words) | (terms & tags) | (terms & body)
+            if not matched and phrase != card["id"] and phrase != title:
+                continue
+            rank = (phrase in (title, card["id"]), len(matched), phrase in title,
+                    3 * len(terms & words) + 2 * len(terms & tags), len(terms & body))
+            matches.append((rank, card))
+        matches.sort(key=lambda hit: hit[0], reverse=True)
+        return {"total": len(matches), "questions": [
+            {k: card[k] for k in ("id", "title", "stack", "topic", "level")}
+            for _, card in matches[offset:offset + limit]
+        ]}
 
     def genai_path(self) -> list[dict]:
         """Resolve curated objectives against the current library, retaining original question IDs."""

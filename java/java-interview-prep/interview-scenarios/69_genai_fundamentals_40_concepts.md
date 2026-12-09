@@ -105,6 +105,8 @@ A correct mental model at a developer's level, without pretending to be a resear
 tags: temperature, top-p, top-k, nucleus-sampling, softmax, determinism, genai-fundamentals, reported-genai
 
 **Start here: the concepts**
+Imagine the next word could be "tea," "coffee," or "juice." Temperature changes how strongly the model favors the leading choice. Top-k limits how many choices remain. Top-p keeps enough of the highest-probability choices to reach a chosen total probability. The model then samples from the remaining choices.
+
 - The model outputs a score (a logit) per possible token, and these become probabilities.
 - **Temperature** reshapes those probabilities. **Top-k** keeps only the k most likely tokens. **Top-p** keeps the smallest set whose cumulative probability reaches p.
 

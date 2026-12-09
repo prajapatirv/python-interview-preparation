@@ -22,7 +22,7 @@ The short-answer metric uses fewer than 60 whitespace-separated words and covers
 
 ## Review evidence
 
-The previous structural pass covered 368 technical foundation cards and 57 leadership cards. The repository's Answer Map review ledger lists 255 Java cards and zero Python cards. The ledger now flags 45 edited Java answer bodies. The two revisions below received a documentation check on 8 December. Independent human review of the revised text remains open.
+The previous structural pass covered 368 technical foundation cards and 57 leadership cards. The repository's Answer Map review ledger lists 255 Java cards and zero Python cards. The ledger now flags 46 edited Java answer bodies. The two revisions below received a documentation check on 8 December. Independent human review of the revised text remains open.
 
 | Public ID | Review question |
 |---|---|
@@ -73,7 +73,7 @@ Before the Java and GenAI pass, a dedicated foundation was absent on 739 Java ca
 
 ## Java and GenAI completion on 8 December 2026
 
-All 2,386 Java cards have a populated offline concept section. The 739 newly covered cards reuse explanatory material from the original answers, with new prose for code-first answers, comparison tables and behavioral prompts. The 425 previously drafted foundation cards still need independent factual sign-off. Start with the 45 entries flagged by `python interview-coach/scripts/review_status.py --changed`, record reviewer decisions against the current revision, then continue through the foundation set. A changed body may reflect editorial restructuring.
+All 2,386 Java cards have a populated offline concept section. The 739 newly covered cards reuse explanatory material from the original answers, with new prose for code-first answers, comparison tables and behavioral prompts. The 425 previously drafted foundation cards still need independent factual sign-off. Start with the entries flagged by `python interview-coach/scripts/review_status.py --changed`, record reviewer decisions against the current revision, then continue through the foundation set. A changed body may reflect editorial restructuring.
 
 The Coach's **GenAI path** opens from either stack. Its [question inventory](interview-coach/app/services/genai_path.json) maps 99 Java and 32 Python card IDs. It includes the 109 cards in the two named topic packs and 22 related cards elsewhere. The counts refer to original cards, including related interview variants. Each entry resolves to its original source, language, ID and offline explanation. The 23 new Python introductions bring total Python concept coverage to 369 of 729. The other 360 Python cards fall outside this path.
 
@@ -92,3 +92,11 @@ For hands-on practice, trace a similarity calculation in the [Java vector search
 The original IDs, source labels and topic assignments matched the previous release for all 3,115 cards. A local browser rendered all 131 GenAI bookmarks, and their HTTP question endpoints returned the original source and a populated concepts section.
 
 Local release checks passed for all 61 Java examples, JavaPrepLive compilation targeting Java 21, all 65 Python examples, Ruff, 297 index line links and 36 cross-language pairs. Across the four test suites, 230 tests passed and four live Supabase cases were skipped without credentials.
+
+## Question discovery and readability
+
+**Find questions** searches the 3,115-card library by title, keywords, common acronym expansions or public ID. Results can be limited to Java, Python or the 131-card GenAI path. Search URLs retain query, scope and page. Each result opens the original card, where readers can return to the results or navigate to its topic.
+
+Cards offer expandable definitions for 22 common Java and GenAI terms. Six source answers now begin with worked examples covering immutability, functional interfaces, equality and hash codes, vector search, document permissions and token sampling. Quick revision falls back to a stored explanation when the card lacks a spoken summary.
+
+Browser verification covered a GenAI-scoped search, opening a result, returning to the same results, loading a direct card bookmark, glossary definitions and keyboard activation. Independent factual review and testing with first-time learners remain open.

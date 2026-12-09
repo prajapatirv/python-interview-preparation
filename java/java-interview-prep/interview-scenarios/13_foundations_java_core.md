@@ -13,6 +13,8 @@ Levels: **fresher** (0–2 yrs) · **mid** (3–6) · **senior** (6–10) · **a
 tags: immutable, final, thread-safety, defensive-copy, record, string, basics
 
 **Start here: the concepts**
+An immutable object keeps the same value for its lifetime. Imagine a booking that stores a list of passengers. If the caller can add a passenger through its original list, the booking can still change. Take a defensive copy and ensure its elements cannot change either.
+
 - **Object:** a thing in memory with data (fields) and behaviour (methods).
 - **Mutable:** its data *can be changed* after it is created. A `List` you can `add()` to is mutable.
 - **Immutable:** its data *can never be changed* after it is created. To "change" it you build a *new* object. `String` is the everyday example: `"abc".toUpperCase()` does not alter `"abc"`, it returns a different string.

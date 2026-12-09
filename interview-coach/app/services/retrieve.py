@@ -26,7 +26,7 @@ def tokens(text: str) -> list[str]:
     return out
 
 
-def _fields(q: dict) -> tuple[set, set, set]:
+def question_fields(q: dict) -> tuple[set, set, set]:
     tags = set()
     for t in q.get("tags", []):
         tags.update(tokens(t.replace("-", " ")))
@@ -38,7 +38,7 @@ def search(questions: list[dict], query: str, k: int = 5, level: str = "") -> li
     qt = set(tokens(query))
     if not qt or not questions:
         return []
-    fields = [_fields(q) for q in questions]
+    fields = [question_fields(q) for q in questions]
     n = len(questions)
     df = {t: sum(1 for tg, ti, bo in fields if t in tg or t in ti or t in bo) for t in qt}
     scored = []

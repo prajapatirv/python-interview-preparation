@@ -17,6 +17,10 @@ search work from the bank itself, at no cost. For the AI coach, run `ant auth lo
 stored) or put `ANTHROPIC_API_KEY=...` in `.env`, then restart; the AI pill shows which one is in use. See the
 workspace README, "AI: offline by default, sign-in optional".
 
+## Find and read a question
+
+Choose **Find questions**, enter a title, keyword, acronym or card ID, and select **All questions**, **Java**, **Python** or **GenAI path**. For example, search for `vector database` within GenAI. Open a result to read its explanation and expand **Explain the terms in this answer** when a definition is available. Use **Back to search results** to keep your query, scope and page. **Link to this question** opens the permanent card address you can bookmark or share.
+
 ## What a learner can do
 
 | Screen | What it does | Needs a key? |

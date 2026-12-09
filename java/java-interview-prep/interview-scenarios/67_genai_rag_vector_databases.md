@@ -15,6 +15,8 @@ with no libraries and a seeded dataset. Spring AI class names were checked again
 tags: vector-database, embeddings, semantic-search, nearest-neighbour, top-k, pgvector, qdrant, reported-genai
 
 **Start here: the concepts**
+Imagine searching a handbook for "time off" when the policy is titled "annual leave." A vector search compares number lists that represent the query and passages, so it can find related wording. An exact lookup by policy ID is still the simpler choice when you know the ID.
+
 - A **vector database** stores embeddings and finds the ones nearest to a query vector.
 - **Embedding:** numbers that represent meaning. **Metadata:** source, topic, date. **Similarity:** how close two vectors are. **Top-k:** the best k matches.
 
@@ -258,6 +260,8 @@ That there's no magic number, and that you decide with measurement.
 tags: metadata-filter, tenant-isolation, authorization, filterexpressionbuilder, security, spring-ai, reported-genai
 
 **Start here: the concepts**
+Imagine two teams each have a document called "Salary bands." A search filter can narrow the results to one team. The server must first establish which teams the signed-in reader may access, because the reader can change a filter sent by their browser.
+
 - A **filter** restricts which records are eligible. **Similarity** then ranks them.
 - Together: search within the right data, not just the closest data.
 

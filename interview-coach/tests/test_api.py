@@ -68,3 +68,18 @@ def test_jd_mode_ranks_topics(client):
                                      "text": "Strong Kafka: partitions, consumer groups, rebalancing. Java equals/hashCode."})
     tops = json.loads(r.headers["x-ai-topics"])
     assert tops[0]["id"] == "kafka"
+
+def test_global_question_search_and_pagination(client):
+    exact = client.get("/api/questions/search", params={"q": "What is a consumer group?"}).json()
+    card = exact["questions"][0]
+    assert card["title"] == "What is a consumer group?"
+    assert client.get("/api/question/" + card["id"]).json()["stack"] == card["stack"]
+    by_id = client.get("/api/questions/search", params={"q": card["id"]}).json()
+    assert by_id["questions"][0]["id"] == card["id"]
+    params = {"q": "Kafka", "scope": "java", "limit": 1}
+    first = client.get("/api/questions/search", params=params).json()
+    second = client.get("/api/questions/search", params={**params, "offset": 1}).json()
+    assert first["total"] == second["total"] > 1
+    assert first["questions"][0]["id"] != second["questions"][0]["id"]
+    assert client.get("/api/questions/search", params={"q": "xyznohit"}).json()["total"] == 0
+    assert client.get("/api/questions/search", params={"q": "Kafka", "offset": -1}).status_code == 422

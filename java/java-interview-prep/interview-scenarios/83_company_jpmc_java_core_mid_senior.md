@@ -59,6 +59,8 @@ Whether you understand the mechanics well enough to explain real bugs (mutable k
 tags: equals, hashcode, contract, hashset, records, lombok, jpa-entity, jpmc
 
 **Start here: the concepts**
+Suppose two CustomerId objects both represent customer 42. A map must be able to store a value under one and find it using the other. Equal keys must have the same hash code so the map looks in the right place. Different keys may still share a hash code.
+
 - `equals()` answers "are these two objects the same value?" `hashCode()` gives a number used to pick a bucket.
 - **The rule:** if `a.equals(b)` is true, then `a.hashCode() == b.hashCode()` must be true. The reverse is not required: different objects may share a hash.
 

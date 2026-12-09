@@ -103,7 +103,7 @@ button.chip.on { background: var(--accent-soft); color: var(--accent); border-co
 .toggles label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 
 .q { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
-.q > .qh { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; cursor: pointer; }
+.q > .qh { width: 100%; background: transparent; color: inherit; font: inherit; text-align: left; border: 0; display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; cursor: pointer; }
 .q > .qh .t { flex: 1; font-weight: 550; }
 .q.mastered > .qh .t::after { content: "  \2713"; color: var(--good); }
 .lv { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: 2px 7px; border-radius: 4px; white-space: nowrap; border: 1px solid currentColor; }
@@ -165,6 +165,7 @@ select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; ba
     <span class="seg" id="stacks"></span>
     <nav class="views" id="views">
       <button data-view="home">Topics</button>
+      <button data-view="search">Find questions</button>
       <button data-view="genai">GenAI path</button>
       <button data-view="ask">Ask anything</button>
       <button data-view="mock">Mock interview</button>
@@ -322,8 +323,14 @@ function go(view, topic) {
   const h = '#/' + S.stack + '/' + view + (topic ? '/' + topic : '');
   if (location.hash !== h) location.hash = h; else route();
 }
+let previousRoute = '';
 function route() {
-  const [, stack, view, topic] = (location.hash || '').split('/');
+  const [, stack, view, topic] = location.hash.split('?')[0].split('/');
+  if (view === 'q' && /^#\/(java|python)\/(search|genai)(\?|$)/.test(previousRoute)) {
+    history.replaceState({ returnTo: previousRoute }, '');
+  }
+  previousRoute = location.hash;
+  $('#modal').classList.remove('open');
   if (stack && S.stacks.some(s => s.id === stack)) { S.stack = stack; store.set('stack', stack); }
   S.view = view || 'home'; S.topic = topic || null;
   document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.view === (S.view === 'topic' || S.view === 'plan' ? 'home' : S.view)));
@@ -345,6 +352,7 @@ function render() {
   const main = $('#main');
   const v = S.view;
   if (v === 'topic' && S.topic) return renderTopic(main, S.topic);
+  if (v === 'search') return renderSearch(main);
   if (v === 'genai') return renderGenAI(main);
   if (v === 'plan') return renderPlan(main);
   if (v === 'ask') return renderAsk(main);
@@ -354,7 +362,7 @@ function render() {
   if (v === 'knowledge') return renderKnowledge(main);
   if (v === 'progress') return renderProgress(main);
   if (v === 'review') return renderReview(main);
-  if (v === 'q' && S.topic) { renderHome(main); openQuestion(S.topic).catch(() => {}); return; }   // deep link to one question
+  if (v === 'q' && S.topic) return renderQuestionPage(main, S.topic);
   return renderHome(main);
 }
 
@@ -393,21 +401,36 @@ function parseScores(text) {
 }
 
 // ---------------------------------------------------------------- question card
+let learningTerms = [];
+function termsHtml(text) {
+  const words = new Set(text.toLowerCase().match(/[a-z0-9]+/g) || []);
+  const terms = learningTerms.filter(t => words.has(t.term.toLowerCase()) || words.has(t.term.toLowerCase() + 's'));
+  return terms.length ? '<details class="sec"><summary>Explain the terms in this answer</summary><dl>' +
+    terms.map(t => '<dt><strong>' + esc(t.term) + '</strong> (' + esc(t.name) + ')</dt><dd>' + esc(t.meaning) + '</dd>').join('') +
+    '</dl></details>' : '';
+}
 function sectionsHtml(q, quick) {
   if (!q.sections || !q.sections.length) return '<div class="md">' + md(q.body) + '</div>';
-  const secs = quick ? q.sections.filter(s => s.key === 'spoken') : q.sections;
-  return secs.map(s => '<div class="sec ' + esc(s.key) + '"><div class="lbl">' + esc(s.label) + '</div><div class="md">' + md(s.md) + '</div></div>').join('');
+  const available = q.sections.filter(s => s.md && s.md.trim());
+  const brief = ['spoken', 'concepts', 'answer'].map(key => available.find(s => s.key === key)).find(Boolean);
+  const secs = quick ? [brief || available[0]].filter(Boolean) : available;
+  if (!secs.length) return '<div class="md">' + md(q.body) + '</div>';
+  return secs.map(s => '<div class="sec ' + esc(s.key) + '"><div class="lbl">' +
+    esc(s.key === 'concepts' ? 'The idea in plain language' : s.label) +
+    '</div><div class="md">' + md(s.md) + '</div></div>' +
+    (s.key === 'concepts' ? termsHtml(q.title + ' ' + s.md) : '')).join('');
 }
 // a card that already carries the concepts-first answer needs no AI to be understood
 const hasFull = q => (q.sections || []).some(s => s.key === 'concepts');
 function qCard(q, opts = {}) {
   const el = document.createElement('div');
   el.className = 'q' + (S.mastered.has(q.id) ? ' mastered' : '');
-  el.innerHTML = '<div class="qh"><span class="lv ' + q.level + '">' + q.level + '</span><span class="t">' + inline(q.title) +
+  el.innerHTML = '<button type="button" class="qh" aria-expanded="false"><span class="lv ' + q.level + '">' + q.level + '</span><span class="t">' + inline(q.title) +
     '</span>' + (q.objective ? '<span class="kind" title="What this question asks you to do">' + esc(q.objective) + '</span>' : '') +
-    '<span class="kind">' + (KIND_LABEL[q.kind] || q.kind) + '</span></div>';
+    '<span class="kind">' + (KIND_LABEL[q.kind] || q.kind) + '</span></button>';
   let body = null;
   const open = () => {
+    $('.qh', el).setAttribute('aria-expanded', String(!body));
     if (body) { body.remove(); body = null; return; }
     body = document.createElement('div'); body.className = 'qb';
     const practice = opts.practice ?? S.filters.practice, quick = opts.quick ?? S.filters.quick;
@@ -422,6 +445,10 @@ function qCard(q, opts = {}) {
         (quick && q.sections && q.sections.length ? '<button class="btn" data-a="full">Full answer</button>' : '') + '</div>';
     const aiBox = document.createElement('div'); aiBox.className = 'ai'; aiBox.style.display = 'none';
     body.appendChild(aiBox);
+    const permalink = document.createElement('a');
+    permalink.href = '#/' + q.stack + '/q/' + q.id;
+    permalink.textContent = 'Link to this question';
+    body.appendChild(permalink);
     body.onclick = ev => {
       const a = ev.target.dataset && ev.target.dataset.a; if (!a) return;
       const show = () => { aiBox.style.display = ''; return aiBox; };
@@ -1181,6 +1208,60 @@ async function renderReview(main) {
   } catch (e) { box.innerHTML = '<blockquote>' + esc(e.message) + '</blockquote>'; }
 }
 
+function searchLink(stack, query, scope, offset = 0) {
+  return '#/' + stack + '/search?' + new URLSearchParams({ q: query, scope, offset });
+}
+async function renderSearch(main) {
+  const hash = location.hash;
+  const params = new URLSearchParams(hash.split('?')[1]);
+  const query = (params.get('q') || '').trim().slice(0, 300);
+  const scopes = { all: 'All questions', java: 'Java', python: 'Python', genai: 'GenAI path' };
+  const scope = Object.hasOwn(scopes, params.get('scope')) ? params.get('scope') : 'all';
+  const offset = Math.max(0, parseInt(params.get('offset'), 10) || 0);
+  main.innerHTML = '<h1>Find questions</h1><form class="toolbar" role="search"><label>Question or keyword ' +
+    '<input name="q" type="search" maxlength="300" required placeholder="Try garbage collection or RAG" value="' + esc(query) +
+    '"></label><label>Search in <select name="scope">' + Object.entries(scopes).map(([k, v]) =>
+      '<option value="' + k + '"' + (scope === k ? ' selected' : '') + '>' + v + '</option>').join('') +
+    '</select></label><button class="btn primary">Search</button></form><section id="found" aria-live="polite"></section>';
+  const form = main.querySelector('form'), results = main.querySelector('#found');
+  form.onsubmit = e => {
+    e.preventDefault();
+    const text = form.elements.q.value.trim();
+    if (text) location.hash = searchLink(S.stack, text, form.elements.scope.value);
+  };
+  if (!query) { form.elements.q.focus(); return; }
+  results.textContent = 'Searching...';
+  try {
+    const data = await api('/api/questions/search?' + new URLSearchParams({ q: query, scope, offset }));
+    if (location.hash !== hash) return;
+    results.innerHTML = data.questions.length ? '<p>' + (offset + 1) + ' to ' + (offset + data.questions.length) +
+      ' of ' + data.total + ' matching questions</p><ol start="' + (offset + 1) + '">' +
+      data.questions.map(q => '<li><a href="#/' + esc(q.stack) + '/q/' + esc(q.id) + '">' + inline(q.title) +
+        '</a> <small>' + esc(q.stack + ' / ' + q.topic + ' / ' + q.level) + '</small></li>').join('') + '</ol>' :
+      '<p>No questions on this page. Try a shorter phrase or choose All questions.</p>';
+    const page = (label, start) => '<a class="btn" href="' + esc(searchLink(S.stack, query, scope, start)) + '">' + label + '</a>';
+    if (offset) results.innerHTML += page('Previous results', Math.max(0, offset - 25));
+    if (offset + 25 < data.total) results.innerHTML += page('Next results', offset + 25);
+  } catch (err) { results.textContent = 'Search failed. ' + err.message; }
+}
+async function renderQuestionPage(main, id) {
+  const hash = location.hash;
+  main.textContent = 'Loading question...';
+  try {
+    const q = await api('/api/question/' + encodeURIComponent(id));
+    if (location.hash !== hash) return;
+    const from = history.state && history.state.returnTo;
+    const back = /^#\/(java|python)\/(search|genai)(\?|$)/.test(from || '') ?
+      '<a href="' + esc(from) + '">' + (from.includes('/search') ? 'Back to search results' : 'Back to GenAI path') + '</a> / ' : '';
+    main.innerHTML = '<p>' + back + '<a href="#/' + esc(q.stack) + '/topic/' + esc(q.topic) + '">' +
+      esc(q.stack + ' / ' + q.topic) + '</a></p><h1>Question and answer</h1>';
+    main.appendChild(qCard(q, { expanded: true, practice: false, quick: false }));
+  } catch (err) {
+    if (location.hash === hash) main.innerHTML = '<p>Question unavailable. ' + esc(err.message) +
+      '</p><a href="#/' + S.stack + '/search">Find another question</a>';
+  }
+}
+
 async function renderGenAI(main) {
   main.innerHTML = '<h1>GenAI learning path</h1><p>Loading questions...</p>';
   try {
@@ -1188,7 +1269,8 @@ async function renderGenAI(main) {
     if (S.view !== 'genai') return;
     const count = stages.reduce((total, stage) => total + stage.questions.length, 0);
     main.innerHTML = '<h1>GenAI learning path</h1><p class="sub">' + count +
-      ' questions across Java and Python. Choose a stage to see its questions.</p>' +
+      ' questions across Java and Python. Choose a stage to see its questions.</p><p><a href="' +
+      esc(searchLink(S.stack, '', 'genai')) + '">Search the GenAI path</a></p>' +
       stages.map(stage => '<details class="card"><summary><strong>' + esc(stage.title) +
         '</strong> (' + stage.questions.length + ')</summary><p>' + esc(stage.objective) +
         '</p><ul>' + stage.questions.map(q => '<li><a href="#/' + encodeURIComponent(q.stack) +
@@ -1218,7 +1300,7 @@ async function loadStacks() {
   S.stacks = await api('/api/stacks');
   if (!S.stacks.some(s => s.id === S.stack)) S.stack = S.stacks[0].id;
   $('#stacks').innerHTML = S.stacks.map(s => '<button data-stack="' + s.id + '">' + esc(s.title) + '</button>').join('');
-  $('#stacks').querySelectorAll('button').forEach(b => b.onclick = () => { S.stack = b.dataset.stack; store.set('stack', S.stack); go(S.view === 'topic' ? 'home' : S.view); });
+  $('#stacks').querySelectorAll('button').forEach(b => b.onclick = () => { S.stack = b.dataset.stack; store.set('stack', S.stack); go(['topic', 'q'].includes(S.view) ? 'home' : S.view); });
 }
 (async function boot() {
   try {
@@ -1230,7 +1312,7 @@ async function loadStacks() {
     pill.title = S.status.ai.provider === 'claude'
       ? 'Answers stream from the Claude API. Signed in with: ' + (S.status.ai.credentials || '?')
       : 'Offline mock: every stored answer still works. For the AI coach, run "ant auth login" (or set ANTHROPIC_API_KEY) and restart.';
-    await loadStacks();
+    [learningTerms] = await Promise.all([api('/static/learning-terms.json'), loadStacks()]);
     route();
   } catch (e) {
     $('#main').innerHTML = '<p class="empty">Could not reach the server: ' + esc(e.message) + '</p>';
