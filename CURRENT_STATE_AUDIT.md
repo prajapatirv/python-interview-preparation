@@ -118,3 +118,5 @@ The AWS bank now includes 30 original CloudFormation, CDK and SageMaker AI quest
 All ten imported Lambda cards now have official references and practical checks. Together with earlier work, 26 of 240 imported AWS cards have individual documentation checks; 214 remain.
 
 The SNS service review brings the count to 36 of 240 imported cards with individual documentation checks. All ten SNS cards retain their source IDs and now include practical checks. Independent technical approval remains pending.
+
+On 10 December 2026, all ten EventBridge and Step Functions cards received individual documentation checks and worked interview exercises. This brings the total to 46 of 240 imported cards, with 194 still awaiting source checks. The exercises cover event selection, replay, local-time scheduling, workflow execution and failure handling. Independent technical approval remains pending.

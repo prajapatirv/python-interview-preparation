@@ -14,7 +14,7 @@ The current bank has **270 AWS cards across 27 topics**. The document import acc
 | [AWS CDK](topics/26.md) | Predict how renaming a construct affects the logical ID and inspect the synthesized template. |
 | [Amazon SageMaker AI](topics/27.md) | Choose batch, asynchronous, serverless or provisioned real-time inference for a workload. |
 
-All 30 supplement cards and 36 imported cards link to AWS documentation checked for their service guidance. The SQS review now covers every card, with practical checks for empty polling, failure isolation, stale receipt handles, per-worker backlog and cross-account permissions. The other 204 imported cards still need individual source checks. Independent technical sign-off remains pending. No live AWS deployments were performed.
+All 30 supplement cards and 46 imported cards link to AWS documentation checked for their service guidance. The other 194 imported cards still need individual source checks. Independent technical sign-off remains pending. No live AWS deployments were performed.
 
 ## Imported edition
 
@@ -47,7 +47,7 @@ Source SHA-256: `28be3c63b84adcc5c4c19829e33518fd75b623006a21164b5bfd676b652d509
 - The SQS/RDS card separates a visibility extension from protection against a repeated business effect. Its worked check commits order 42, interrupts the worker before deletion, and verifies that retrying leaves one durable result. The matching Python queue chapter now also distinguishes producer deduplication, consumer redelivery, SNS retries and replay. [SQS visibility](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html) and [FIFO deduplication](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/FIFO-queues-exactly-once-processing.html)
 - The legacy EC2 option remains available for exam context. The learner-facing answer explains scheduled start/stop and how to evaluate steady production commitments. [EC2 Scheduled Instances notice](https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_PurchaseScheduledInstances.html)
 - The EFS card separates shared multi-AZ files from database transaction semantics. The tracing card recommends OpenTelemetry for new instrumentation and explains the X-Ray SDK maintenance transition. [EFS consistency](https://docs.aws.amazon.com/efs/latest/ug/features.html) and [AWS instrumentation migration](https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-migration.html)
-- Thirty-six imported cards now have service-specific documentation check notes, including every SQS, Lambda and SNS card. All 240 expose provenance and pending independent review. No example was deployed to an AWS account. The two DMS exercises now distinguish migration setup from cutover validation; two EC2 cost exercises distinguish a single instance schedule from a fleet rollout. The existing Java ECS execution-role comparison keeps its original bookmark.
+- Every SQS, Lambda, SNS, EventBridge and Step Functions card now includes a service-specific documentation check. All 240 imported cards expose provenance and pending independent review. The two DMS exercises distinguish migration setup from cutover validation. Two EC2 cost exercises distinguish a single instance schedule from a fleet rollout.
 
 ## Requirements, architecture and acceptance
 
@@ -82,3 +82,7 @@ All ten Lambda cards now include service guidance checked against official refer
 ## SNS service review
 
 All ten SNS cards include AWS references and a practical exercise. Start with fan-out, run the filter-scope thought experiment, then compare a denied queue delivery with a successful delivery followed by a failing Lambda worker. The failure-diagnosis card links to the SQS redrive and Lambda partial-batch cards. No live AWS resources were provisioned.
+
+## EventBridge and Step Functions service review
+
+For a mock interview, start with an invoice event. Explain which rule matches a paid invoice, then trace what happens if EventBridge cannot start the target workflow. Once the workflow starts, explain which task should retry and how many attempts it gets. Compare your answer with cards 04.01, 04.10 and 04.07 in the [EventBridge and Step Functions topic](topics/04.md).
