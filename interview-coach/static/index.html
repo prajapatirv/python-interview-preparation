@@ -186,6 +186,16 @@ nav.views button { min-height: 36px; }
   .track-pick { grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr)); gap: 8px; }
   .toolbar input[type=search] { min-width: min(100%, 160px); }
 }
+.study-controls { padding: 14px 16px; margin-bottom: 14px; }
+.study-controls .toolbar { margin: 0 0 8px; }
+.study-controls .chip { min-height: 32px; }
+.study-controls .toggles { border-top: 1px solid var(--line); padding-top: 10px; margin: 10px 0 0; }
+.list-summary { display: flex; align-items: center; justify-content: space-between; min-height: 36px; gap: 8px; margin-bottom: 8px; }
+.list-summary p { margin: 0; font-weight: 600; }
+.list-summary button { font-size: 13px; }
+.q:has(> .qh[aria-expanded="true"]) { border-color: var(--accent); }
+.qh::after { content: ""; flex: 0 0 7px; height: 7px; margin: 5px 3px 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.qh[aria-expanded="true"]::after { transform: translateY(3px) rotate(225deg); }
 </style>
 </head>
 <body>
@@ -494,7 +504,7 @@ function qCard(q, opts = {}) {
     body = document.createElement('div'); body.className = 'qb';
     const practice = opts.practice ?? S.filters.practice, quick = opts.quick ?? S.filters.quick;
     body.innerHTML = practice
-      ? '<p class="sub" style="margin-top:12px">Answer out loud or type it first, then get feedback or reveal the model answer.</p><textarea placeholder="Your answer..."></textarea>' +
+      ? '<p class="sub" style="margin-top:12px">Answer out loud or type it first, then get feedback or reveal the model answer.</p><textarea aria-label="Your practice answer" placeholder="Your answer..."></textarea>' +
         '<div class="actions"><button class="btn primary" data-a="grade">Get feedback</button><button class="btn" data-a="check">Check my answer</button><button class="btn" data-a="improve">Rewrite my answer</button><button class="btn" data-a="reveal">Reveal model answer</button></div><div class="ans"></div>'
       : (q.sections && q.sections.length > 1 ? '<div class="actions" role="group" aria-label="Answer detail">' +
           '<button class="btn" data-a="quick" aria-pressed="' + quick + '">Quick answer</button>' +
@@ -815,10 +825,16 @@ async function loadTopic(id) {
 }
 async function renderTopic(main, id) {
   main.innerHTML = '<p class="empty">Loading...</p>';
+  const loading = main.firstElementChild;
   let t;
-  try { t = await loadTopic(id); } catch (e) { main.innerHTML = '<p class="empty">Unknown topic.</p>'; return; }
+  try { t = await loadTopic(id); } catch (e) {
+    if (loading.isConnected) loading.textContent = 'Could not load this topic.';
+    return;
+  }
+  if (!loading.isConnected) return;
   const f = S.filters;
   const plan = await loadPlan();
+  if (!loading.isConnected) return;
   const pt = plan && plan.topics.find(x => x.id === id);
   const planLevel = pt ? new Map(pt.questions.map(q => [q.id, q])) : null;
   const scopeKey = 'topicScope/' + S.stack;
@@ -834,13 +850,14 @@ async function renderTopic(main, id) {
     '<p class="sub"><a href="#/' + S.stack + '/home">' + esc(curStack().title) + '</a> / topic</p>' +
     '<h1>' + esc(t.title) + '</h1><p class="sub">' + esc(t.summary) + '</p>' +
     '<div class="layout"><div>' +
-      '<div class="toolbar"><input type="search" id="tq" placeholder="Search this topic (e.g. rebalancing, timeout, idempotent)" value="' + esc(f.q) + '"></div>' +
+      '<div class="study-controls card"><div class="toolbar"><input type="search" id="tq" aria-label="Search this topic" placeholder="Search this topic" value="' + esc(f.q) + '"></div>' +
       (pt ? '<div class="track-note" id="scope"></div>' : '') +
       (pdfDeck ? '<div class="toolbar"><label>PDF category <select id="pdf-category"></select></label>' +
         '<label>Subtopic <select id="pdf-subtopic"></select></label></div>' : '') +
-      '<div class="toolbar" id="lv"></div><div class="toolbar" id="kd"></div>' +
+      '<div class="toolbar" id="lv" role="group" aria-label="Question level"></div><div class="toolbar" id="kd" role="group" aria-label="Question format"></div>' +
       '<div class="toggles"><label><input type="checkbox" id="tp"' + (f.practice ? ' checked' : '') + '> Practice mode (answer first)</label>' +
-      '<label><input type="checkbox" id="tk"' + (f.quick ? ' checked' : '') + '> Quick revision (60-second answers)</label></div>' +
+      '<label><input type="checkbox" id="tk"' + (f.quick ? ' checked' : '') + '> Quick revision (60-second answers)</label></div></div>' +
+      '<div class="list-summary"><p id="result-count" role="status"></p><button type="button" class="btn" id="reset-filters" hidden>Clear filters</button></div>' +
       '<div id="ql"></div></div>' +
     '<aside class="side"><div class="card"><h3>Your progress</h3><div id="prog"></div></div>' +
       '<div class="card"><h3>Coach tools</h3><div class="actions" style="margin-top:0">' +
@@ -877,11 +894,26 @@ async function renderTopic(main, id) {
   }
   lv.innerHTML = '<button class="chip' + (!f.level ? ' on' : '') + '" data-l="">All levels</button>' +
     LEVELS.map(l => '<button class="chip' + (f.level === l ? ' on' : '') + '" data-l="' + l + '">' + (pt && plan.levels_reliable ? plan.stage_label[l] : l) + ' <span style="opacity:.7">' + LEVEL_HINT[l] + '</span></button>').join('');
-  lv.onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; f.level = b.dataset.l; persist(); renderTopic(main, id); };
+  lv.onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; f.level = b.dataset.l; updateFilters(); };
   const kd = $('#kd');
   kd.innerHTML = kindsPresent.map(k => '<button class="chip' + (f.kinds.includes(k) ? ' on' : '') + '" data-k="' + k + '">' + KIND_LABEL[k] + ' (' + t.questions.filter(q => q.kind === k).length + ')</button>').join('');
   kd.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
-    f.kinds = f.kinds.includes(k) ? f.kinds.filter(x => x !== k) : f.kinds.concat(k); persist(); renderTopic(main, id); };
+    f.kinds = f.kinds.includes(k) ? f.kinds.filter(x => x !== k) : f.kinds.concat(k); updateFilters(); };
+  function updateFilters() {
+    persist(); S.shown = 40; list();
+  }
+  $('#reset-filters').onclick = () => {
+    f.q = ''; f.level = ''; f.kinds = [];
+    $('#tq').value = '';
+    if (pdfDeck) {
+      category = ''; subtopic = '';
+      $('#pdf-category').value = '';
+      $('#pdf-subtopic').replaceChildren(new Option('All subtopics', ''));
+      $('#pdf-subtopic').disabled = true;
+      store.set(categoryKey, ''); store.set(subtopicKey, '');
+    }
+    updateFilters(); $('#tq').focus();
+  };
   $('#tq').oninput = e => { f.q = e.target.value; persist(); S.shown = 40; list(); };
   $('#tp').onchange = e => { f.practice = e.target.checked; persist(); list(); };
   $('#tk').onchange = e => { f.quick = e.target.checked; persist(); list(); };
@@ -896,6 +928,11 @@ async function renderTopic(main, id) {
       '<p class="sub" style="margin:6px 0 0;font-size:13px">' + done + ' of ' + scope.length + ' marked "I can answer this".</p>';
   };
   function list() {
+    for (const b of [...lv.children, ...kd.children]) {
+      const active = b.hasAttribute('data-l') ? b.dataset.l === f.level : f.kinds.includes(b.dataset.k);
+      b.classList.toggle('on', active);
+      b.setAttribute('aria-pressed', String(active));
+    }
     const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
     let qs = t.questions.filter(q => (!f.level || q.level === f.level) && (!f.kinds.length || f.kinds.includes(q.kind)) &&
       words.every(w => (q.title + ' ' + q.tags.join(' ') + ' ' + q.body).toLowerCase().includes(w)));
@@ -915,6 +952,8 @@ async function renderTopic(main, id) {
       qs = qs.filter(q => planLevel.has(q.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
     }
     const ql = $('#ql'); ql.innerHTML = '';
+    $('#result-count').textContent = qs.length + (qs.length === 1 ? ' question' : ' questions');
+    $('#reset-filters').hidden = !(f.q || f.level || f.kinds.length || category || subtopic);
     if (!qs.length) { ql.innerHTML = '<p class="empty">No questions match these filters.</p>'; return; }
     let lastStage = null;
     let lastCategory = '', lastSubtopic = '';
