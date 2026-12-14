@@ -134,3 +134,33 @@ The offline Coach comparison matched the Kafka restart checkpoint, flagged a neg
 All 13 Python generator and iterator cards now have offline foundations. The library loaded 382 of 729 Python cards with concept sections, leaving 347. The chapter's runnable companion completed locally.
 
 All ten Amazon VPC cards gained official sources and worked routing exercises. The imported AWS count is 75 of 240 checked, leaving 165. Amazon S3 is the next AWS topic.
+
+## Kafka foundation review, 14 December 2026
+
+The baseline was `main@7c98c27fc156eb6aba10518b2c51721a2c0df9e1` with no tracked edits. The supplied improvement plan and AWS DOCX were untracked inputs. The historical review ledger listed 255 Java cards and flagged 46 changed answers, including the replication foundation. This batch covers eight related cards from the 425 foundation drafts. Each has a practical check, a dated primary reference and a pending independent review.
+
+| Card in [Kafka foundations](java/java-interview-prep/interview-scenarios/22_kafka_foundations.md) | Stable ID | Registry digest prefix | Claim or failure case checked |
+|---|---|---|---|
+| Q4, line 168 | `3b851260973d` | `6467d387a1e6` | Keyed routing depends on stable key bytes, partitioning and partition count. Worker completion can reorder effects. |
+| Q5, line 224 | `9b64d684d027` | `5af1183dc831` | Commit order determines the replay window. Producer durability and consumer replay are separate decisions. |
+| Q6, line 282 | `5bcf6dee1363` | `45fc595935e3` | A lost acknowledgment can leave a send outcome uncertain. Application-level resends can duplicate work. |
+| Q7, line 345 | `c0344de889ec` | `e0938410fa7d` | After workers finish 40 and 42, committing 41 preserves the unfinished record. Committing 43 skips it. |
+| Q8, line 407 | `157dc43eb0f8` | `fa6a3e3718de` | Classic eager and cooperative assignment have different pause behavior. Static members can retain ownership during short restarts. |
+| Q10, line 523 | `8dd0a14b3156` | `320ae51b7d20` | A unique marker and credit share one transaction. External sends require their own duplicate handling. |
+| Q13, line 693 | `ab7baf0a8719` | `14eadd712735` | With minimum ISR two, losing an in-sync broker has different outcomes starting from three or two in-sync replicas. |
+| Q17, line 911 | `6579667bfef9` | `1890358a5985` | An abort leaves consumed offsets uncommitted and its output hidden from committed readers. External calls can repeat. |
+
+**Evidence.** The four [Java Kafka simulations](java/java-interview-prep/examples/12_kafka) and JavaPrepLive compiled with OpenJDK 26.0.1 using `javac --release 21`. All four simulations exited 0. The ordering model remapped 1,500 of 2,000 keys on a six-to-eight partition change. The twelve-record crash model lost three records with early commit, replayed two with late commit, and produced twelve distinct effects with deduplication. The capacity model now prints both ISR outcomes. A temporary SQLite experiment rolled back a credit before commit, raced two workers with the same ID, then replayed after commit. The final credit was 10, applied once. Kafka broker failover, Streams transactions, Spring listeners and PostgreSQL concurrency were documentation checks only.
+
+**Registry and identity.** The local knowledge registry synchronized 3,385 cards. Its active snapshot was `b4da5cfeef98b73d70268d5fdbfc84106bc90659eea6b217218fa5b02e5bcfff`. All eight cards resolved their own offline Basics explanation and retained their answer and spoken sections. The SHA-256 of the sorted (ID, topic, source) tuples was `3bf8c2e0945ab59b6bf09053fb5791de3378cbd31dcc4343e9fb6633d04d4ac1` before and after. The historical ledger now flags 48 changed answers and exits 1 as designed. All eight new digests await human review. Revert the batch commit and resync the registry to restore the earlier active revisions.
+
+| Plan item | Observed state and next action |
+|---|---|
+| Existing library and study paths | The loader returned 2,386 Java, 729 Python and 270 AWS cards. Java has 193 explicit objectives and 78 role-tagged cards, Python has 54 of each, and AWS has zero of each. Exact case-folded titles have 443 repeated groups in Java and 21 in Python. The maintained roadmap now reflects the 141-entry GenAI path. |
+| Coach evaluation | The offline comparison and curated Kafka checkpoints are implemented. The legacy scorer still uses wording and length cues. Independent labels and held-out assessment results remain outstanding. See [score_answer](interview-coach/app/services/ai.py#L198). |
+| Hosted authorization and budgets | Static inspection found reviewer checks on evaluation, a configuration switch on saving, and no explicit user dependency on the AI, save or reload handler signatures. The app factory registers both routers. Deployment exposure and upstream controls remain unverified. Verify hosted identity and per-user budget enforcement before hosted release. See [AI handler](interview-coach/app/api/routes.py#L138), [write routes](interview-coach/app/api/routes.py#L327) and [app factory](interview-coach/app/main.py). |
+| Remaining content queues | Python has 382 of 729 dedicated foundations. The AWS queue has 165 imported source checks outstanding. The next Java batch should trace transaction boundaries and proxy calls in the Spring foundations and compare them with the changed-review queue. |
+
+**Local checks.** CPython 3.14.0 on Windows ran the four CI pytest suites: shared prepkit 15 passed, Coach 114 passed and four live Supabase tests skipped without dedicated credentials, Python runner 36 passed, preparation examples suite 73 passed. Each suite exited 0. An initial invocation of a nonexistent preparation-suite tests directory returned 1; collection from its CI working directory passed. Ruff, the 65 Python example runs, 297 index links and 36 cross-language pairs passed. The final scoped real-bank run passed 21 tests.
+
+The full serial Java example check, `bash java/java-interview-prep/verify_examples.sh`, passed 61 of 61 on OpenJDK 26.0.1 (exit 0). The older parallel-run failure remains unexplained. Reproduction entry points are `python interview-coach/scripts/review_status.py --changed`, `ruff check .`, `python scripts/verify_examples.py`, `python scripts/check_content.py` and `python -m pytest` from each CI suite directory.

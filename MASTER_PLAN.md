@@ -2,7 +2,7 @@
 
 The product is a bank of explanations a learner can use offline. A developer should be able to trace a result, diagnose a failure and explain a design decision using the same card. AI can supply additional examples and feedback. Java, Python and GenAI share this learning model.
 
-The Java concepts pass and GenAI navigation shipped in the December 8 update. Open **GenAI path** in either stack for seven stages spanning 131 questions. The next Java milestone is independent factual review of the 425 foundation drafts. See the [current inventory and review evidence](CURRENT_STATE_AUDIT.md).
+The GenAI path spans seven stages and 141 Java, Python and AWS questions. The Kafka foundation review began with eight cards on ordering, durability, offsets, replication and duplicate effects. The next Java milestone is independent factual review of the 425 foundation drafts. See the [current inventory and review evidence](CURRENT_STATE_AUDIT.md).
 
 ## Implementation tracker
 

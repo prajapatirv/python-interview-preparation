@@ -32,7 +32,7 @@ class DeliverySemanticsIdempotencyDlt {
 
     enum Mode { AT_MOST_ONCE, AT_LEAST_ONCE, AT_LEAST_ONCE_IDEMPOTENT }
 
-    /** Runs a consumer that crashes once (right after record #crashAfter is handled but before the commit batch). */
+    /** Crash once immediately before processing the record at zero-based offset crashAfter. */
     static Sink consume(Log log, Mode mode, int crashAfter) {
         Sink sink = new Sink();
         long committed = 0;
@@ -92,7 +92,7 @@ class DeliverySemanticsIdempotencyDlt {
         Log log = new Log();
         for (int i = 1; i <= 12; i++) log.records.add("evt-" + i);
 
-        section("1. Consumer crashes mid-batch (record #7 of 12). What happens to each strategy?");
+        section("1. Consumer crashes before offset 7 (the eighth of 12 records). What happens to each strategy?");
         for (Mode m : Mode.values()) System.out.printf("  %-26s %s%n", m, verdict(log, consume(log, m, 7)));
         System.out.println("  at-most-once  : offset committed first -> the unprocessed tail of the batch is gone");
         System.out.println("  at-least-once : resumed from last commit -> the already-processed head of the batch repeats");

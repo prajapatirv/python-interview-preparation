@@ -177,14 +177,14 @@ tags: kafka, partitions, ordering, message-key, producer, consumer-group, basics
 - **Ordering:** records are read in the same order they were written to that log.
 
 **The live scenario**
-An e-commerce `orders` topic has 12 partitions and carries about 5,000 msg/s, keyed by `orderId`. To handle growth, the team raises it to 24 partitions during the day. Orders already in progress now hash to different partitions for their later events. For example, `OrderCancelled` is read by a different consumer than the earlier `OrderPaid`, and it is sometimes processed first. In 10 minutes, about 40 orders ship after being cancelled, and support tickets follow.
+Illustrative incident. An e-commerce `orders` topic has 12 partitions and carries about 5,000 msg/s, keyed by `orderId`. To handle growth, the team raises it to 24 partitions during the day. Orders already in progress now hash to different partitions for their later events. For example, `OrderCancelled` is read by a different consumer than the earlier `OrderPaid`, and it is sometimes processed first. In 10 minutes, about 40 orders ship after being cancelled, and support tickets follow.
 
 **What the interviewer is really checking**
 Whether you know that ordering is per partition and not per topic, and that you can connect this to keys, partition count changes, and producer and consumer behaviour.
 
 **How I answer it**
 1. **Ordering is guaranteed only within one partition.** Records are appended to the log in arrival order and read back in offset order. Two different partitions are independent logs, so there is no global order across them.
-2. **Use a key to keep related events together.** The same key always goes to the same partition, so all events for one order or customer stay in order. Records with a null key are spread across partitions and have no ordering relationship.
+2. **Use a key to keep related events together.** With stable partition count, serialized key bytes and default keyed routing, equal keys go to the same partition, so all events for one order or customer stay in order. Records with a null key are spread across partitions and have no ordering relationship.
 3. **Don't let producer retries reorder records.** If batch 1 fails and batch 2 succeeds, a retry of batch 1 can land after batch 2. Setting `enable.idempotence=true` prevents this, with `acks=all` and up to 5 in-flight requests. It is the default in clients since Kafka 3.0.
    ```
    enable.idempotence=true
@@ -213,7 +213,13 @@ Whether you know that ordering is per partition and not per topic, and that you 
 - *Do retries break order?* -> They can, unless the producer has idempotence enabled.
 
 **60-second answer**
-Kafka guarantees order only within a single partition, not across a topic. A partition is an append-only log, and consumers read it in offset order. To keep related events together I give them the same key, such as the order ID. The producer hashes the key to pick the partition, so all events for that order stay in one partition and in order. I also enable idempotence so retries don't reorder records, and I process each partition sequentially on the consumer side. I avoid changing the partition count on keyed topics, because it changes the key-to-partition mapping and breaks order for existing keys. If I truly needed global ordering I would use one partition, and I would accept the throughput limit.
+Kafka guarantees order only within a single partition, not across a topic. A partition is an append-only log, and consumers read it in offset order. To keep related events together I give them the same key, such as the order ID. The producer hashes the key to pick the partition, so all events for that order stay in one partition and in order. I also enable idempotence so retries don't reorder records, and I process each partition sequentially on the consumer side. I avoid changing the partition count on keyed topics, because it changes the key-to-partition mapping and can split an existing key across partitions. If I truly needed global ordering I would use one partition, and I would accept the throughput limit.
+
+**Practical check**
+If a worker finishes offset 12 before offset 11, the log is still ordered. Serialize work for that key when the downstream effects must follow the same order.
+
+**Source and review**
+Checked 14 December 2026. Independent factual review pending. [Kafka 4.0 producer partitioning and retry settings](https://kafka.apache.org/40/configuration/producer-configs/)
 
 ### Q5 [mid] Explain delivery semantics: at-most-once, at-least-once, exactly-once.
 tags: kafka, delivery-semantics, offsets, idempotency, exactly-once, transactions, basics
@@ -229,18 +235,18 @@ tags: kafka, delivery-semantics, offsets, idempotency, exactly-once, transaction
 - **`read_committed`**: a consumer setting (`isolation.level`) that hides messages from aborted or still-open transactions.
 
 **The live scenario**
-A payments service consumes about 2,000 msg/s and writes each charge to a database. During a deploy, a consumer was killed after processing but before committing. On restart it re-read about 500 messages and charged some customers twice. The team was using at-least-once, which is correct, but the DB insert was not idempotent. The fix was a unique `eventId` column and an upsert, so replays became harmless.
+Illustrative incident. A payments service consumes about 2,000 msg/s and writes each charge to a database. During a deploy, a consumer was killed after processing but before committing. On restart it re-read about 500 messages and charged some customers twice. The team was using at-least-once, which is correct, but the DB insert was not idempotent. The fix was a unique `eventId` column and an upsert, so replays became harmless.
 
 **What the interviewer is really checking**
 Whether you link the *commit order* to the guarantee, and whether you know that "exactly-once" has limits: it holds inside Kafka, not automatically for external systems.
 
 **How I answer it**
 1. **At-most-once**: commit the offset *before* processing. If the app crashes mid-work, the bookmark has already moved, so the message is never retried and is lost. It is acceptable only for data you can lose, such as sampled metrics. Note that auto-commit can behave this way by accident.
-2. **At-least-once**: process *first*, commit *after*. A crash between the two means the message is replayed, so duplicates are possible but loss is not. This is the practical default because losing money events is usually worse than seeing them twice. Producer-side it needs `acks=all`.
+2. **At-least-once**: process *first*, commit *after*. A crash between the two means the message is replayed, so retained input can be replayed and the effect can repeat. This is the practical default because losing money events is usually worse than seeing them twice. Producer durability is a separate decision. Check acknowledgments and replication before making an end-to-end guarantee.
 3. **Exactly-once (EOS)**: for a read-process-write pipeline *inside Kafka*, combine the idempotent producer with transactions. The output messages and the input offset commit go in one transaction. Downstream consumers use `read_committed`:
 ```
-transactional.id=orders-svc-1   # producer
-isolation.level=read_committed  # consumer
+transactional.id=orders-svc-1
+isolation.level=read_committed
 ```
 Reason: output and bookmark succeed or fail together, so a replay cannot produce a visible duplicate.
 4. **External sink (DB, REST call)**: a Kafka transaction cannot roll back a database write. So keep at-least-once and make the write idempotent with a unique event id or an upsert. This is often called "effectively once".
@@ -267,13 +273,19 @@ Reason: output and bookmark succeed or fail together, so a replay cannot produce
 **60-second answer**
 Delivery semantics describe how many times a message's effect happens. At-most-once commits the offset before processing, so a crash loses the message. At-least-once processes first and commits after, so a crash causes a replay and possible duplicates. It is the usual default because loss is worse. Exactly-once uses the idempotent producer plus transactions, which commit output and input offsets together, with `read_committed` consumers. It works inside Kafka only. For a database or other external system, I keep at-least-once and make the write idempotent with a unique event id or an upsert. I watch lag, rebalances and duplicate-key counts to confirm it holds.
 
+**Practical check**
+A process writes its output, then crashes before committing its input offset. Predict the second write on replay. Repeat the trace with output and offsets in one Kafka transaction and a read_committed downstream reader.
+
+**Source and review**
+Checked 14 December 2026. Independent factual review pending. [Kafka 4.0 consumer offsets](https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html) [Kafka 4.0 producer transactions](https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/producer/KafkaProducer.html)
+
 ### Q6 [mid] What producer settings give "don't lose messages"?
 tags: kafka, producer, acks, idempotence, min-insync-replicas, durability, basics
 
 **Start here: the concepts**
 - **Broker, topic, partition:** A broker is a Kafka server. A topic is a named stream of messages, split into partitions, and each partition is an ordered log.
 - **Replication factor (RF):** Each partition is copied to several brokers. With RF=3 there is one **leader**, which handles reads and writes, and two **followers**, which copy from it. Copies exist so one broker dying doesn't lose data.
-- **ISR (in-sync replicas):** The replicas, leader included, that are currently caught up. Only an ISR member can safely become the new leader.
+- **ISR (in-sync replicas):** The leader and followers keeping up within Kafka's lag window. Inspect the current ISR before taking a broker down for maintenance.
 - **`acks`:** How many confirmations the producer waits for before treating a send as successful. `0` means none, `1` means the leader only, and `all` means every replica currently in the ISR.
 - **`min.insync.replicas`:** A topic/broker setting. With `acks=all`, the write is rejected unless at least this many replicas are in the ISR. Without it, "all" could mean just the leader.
 - **Retries and `delivery.timeout.ms`:** The producer resends after temporary failures. `delivery.timeout.ms` is the total time budget (default 2 minutes) before it gives up and reports an error.
@@ -281,17 +293,17 @@ tags: kafka, producer, acks, idempotence, min-insync-replicas, durability, basic
 - **Callback/future:** `send()` is asynchronous. The result, success or failure, arrives later through a callback or `Future`.
 
 **The live scenario**
-A payments service publishes about 5,000 events/s. During a rolling broker restart, the producer used `acks=1`. A leader acknowledged a batch and died before followers copied it. The new leader never had those messages, so roughly 300 events vanished. Nobody noticed until a reconciliation job the next day showed that payments and ledger counts didn't match. The fix was a handful of config lines and a callback.
+Illustrative incident. A payments service publishes about 5,000 events/s. During a rolling broker restart, the producer used `acks=1`. A leader acknowledged a batch and died before followers copied it. The new leader never had those messages, so roughly 300 events vanished. Nobody noticed until a reconciliation job the next day showed that payments and ledger counts didn't match. The fix was a handful of config lines and a callback.
 
 **What the interviewer is really checking**
 Whether you know that durability depends on several settings working together (producer, topic, and your own error handling), not on `acks=all` alone, and whether you separate durability settings from throughput tuning.
 
 **How I answer it**
-1. **`acks=all`.** The leader confirms only after every in-sync replica has the message. A leader crash then can't lose acknowledged data.
-2. **`min.insync.replicas=2` with RF=3.** This makes "all" meaningful. Writes need at least two copies, and one broker can fail without stopping writes or losing data. With `min.insync.replicas=1`, "all" can shrink to just the leader.
+1. **`acks=all`.** The leader confirms only after every in-sync replica has the message. A clean successor that replicated the record retains it.
+2. **`min.insync.replicas=2` with RF=3.** This makes "all" meaningful. Writes need at least two copies, and losing one of three initially in-sync replicas leaves two after failover. With `min.insync.replicas=1`, "all" can shrink to just the leader.
 3. **`enable.idempotence=true`.** Retries are needed for safety but can create duplicates. Idempotence removes them and keeps ordering within a partition (it requires `max.in.flight.requests.per.connection` ≤ 5). In Kafka 3.0+ it's on by default, but I set it explicitly so intent is visible.
 4. **Retries high, `delivery.timeout.ms` bounded.** Retries ride out leader elections, and the timeout stops the producer from retrying forever. It should be longer than a typical failover.
-5. **Always handle send failure.** If the timeout expires, the producer reports an error only through the callback/future. Ignoring it silently drops the message. I log, retry, or park the message in an outbox or DLQ.
+5. **Always handle send failure.** Handle exceptions from send() itself and failures reported through the callback or returned future. Ignoring it silently drops the message. I log, retry, or park the message in an outbox or DLQ.
 6. **Flush/close on shutdown.** Buffered, unsent messages are lost if the process exits without `flush()` or `close()`.
 
 ```properties
@@ -319,18 +331,24 @@ delivery.timeout.ms=120000
 **Follow-ups to expect**
 - *Why is `acks=all` alone not enough?* -> If the ISR shrinks to the leader, "all" means one copy. `min.insync.replicas=2` enforces at least two.
 - *Does idempotence give exactly-once?* -> No. It dedupes producer retries per partition within a session. End-to-end needs transactions and idempotent consumers.
-- *What happens if the send callback reports an error?* -> The message is not safely stored. I retry, write it to an outbox or DLQ, and alert, never ignore it.
+- *What happens if the send callback reports an error?* -> Classify the error. A missing acknowledgment can leave the write outcome uncertain. Reconcile before an application-level resend.
 
 **60-second answer**
-To avoid losing messages, I set `acks=all` so every in-sync replica confirms the write. On the topic I use replication factor 3 and `min.insync.replicas=2`, so "all" always means at least two copies. I turn on `enable.idempotence=true` so retries don't create duplicates or break ordering. I keep retries high but bounded by `delivery.timeout.ms`. I always check the send callback, because that is the only place a failed send shows up. Settings like `linger.ms`, `batch.size` and compression are about throughput, not safety. I watch under-min-ISR partitions and producer error rates to confirm it holds.
+To avoid losing messages, I set `acks=all` so every in-sync replica confirms the write. On the topic I use replication factor 3 and `min.insync.replicas=2`, so "all" always means at least two copies. I turn on `enable.idempotence=true` so retries don't create duplicates or break ordering. I keep retries high but bounded by `delivery.timeout.ms`. I handle immediate send exceptions and inspect the callback or future for the eventual result. Settings like `linger.ms`, `batch.size` and compression are about throughput, not safety. I watch under-min-ISR partitions and producer error rates to confirm it holds.
+
+**Practical check**
+A send times out after the leader appends the record but before the acknowledgment arrives. A fresh application-level send can duplicate that event. Reconcile by event ID before resubmitting.
+
+**Source and review**
+Checked 14 December 2026. Independent factual review pending. [Kafka 4.0 producer errors and retry scope](https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/producer/KafkaProducer.html) [Kafka 4.0 minimum ISR](https://kafka.apache.org/40/configuration/topic-level-configs/)
 
 ### Q7 [mid] Why disable auto-commit and how do you commit offsets?
 tags: kafka, offsets, auto-commit, consumer-groups, ack-mode, spring-kafka, basics
 
 **Start here: the concepts**
 - **Offset:** the position number of a message inside a partition (0, 1, 2...). It is how Kafka tracks "where I am" in the log.
-- **Committed offset:** the offset a consumer group saves in Kafka (in the internal `__consumer_offsets` topic) as "processed up to here". After a crash or restart, a consumer resumes from this saved position. The commit is the only progress record Kafka keeps.
-- **Auto-commit:** the default client setting `enable.auto.commit=true`. The client commits the offsets from the previous `poll()` every `auto.commit.interval.ms` (default 5 seconds). The check runs inside the next `poll()` call, not on a background timer.
+- **Committed offset:** the offset a consumer group saves in Kafka (in the internal `__consumer_offsets` topic) as the next position to read. After a crash or restart, a consumer resumes from this saved position. The commit is the only progress record Kafka keeps.
+- **Auto-commit:** the default client setting `enable.auto.commit=true`. The client periodically saves consumer progress. Handing a batch to workers and continuing to poll lets the saved position advance before the workers finish.
 - **Manual commit:** your code decides when the commit happens, normally after the work succeeded.
 - **Delivery guarantees:**
   - *At-most-once:* a message may be lost, but is never repeated.
@@ -339,13 +357,13 @@ tags: kafka, offsets, auto-commit, consumer-groups, ack-mode, spring-kafka, basi
 - **Spring Kafka AckMode:** controls when the listener container commits. `RECORD` commits after each record. `BATCH` (the default) commits after each poll's records are processed. `MANUAL` means your code calls `acknowledge()`.
 
 **The live scenario**
-An orders service reads a 12-partition topic at about 2,000 msg/s. To go faster, a developer handed each record to a thread pool, but left auto-commit on. A pod was OOM-killed mid-shift. The poll loop had already committed offsets for records still waiting in the pool queue, so about 3,400 orders were never written to the database. Consumer lag showed zero, so no alert fired. Finance found the gap the next day.
+Illustrative incident. An orders service reads a 12-partition topic at about 2,000 msg/s. To go faster, a developer handed each record to a thread pool, but left auto-commit on. A pod was OOM-killed mid-shift. The poll loop had already committed offsets for records still waiting in the pool queue, so about 3,400 orders were never written to the database. Consumer lag showed zero, so no alert fired. Finance found the gap the next day.
 
 **What the interviewer is really checking**
 Do you understand that the offset commit is a promise that the work is done, and that you must tie it to real completion? They also want to see that you know commit timing decides between loss and duplicates.
 
 **How I answer it**
-1. **Set `enable.auto.commit=false`.** Auto-commit acts on the clock and on `poll()`, not on whether your work finished. If processing is asynchronous, or errors are swallowed, offsets get committed for records that were never handled, so they are silently lost on a crash.
+1. **Set `enable.auto.commit=false`.** Auto-commit tracks consumer progress independently of worker completion. If processing is asynchronous, or errors are swallowed, offsets get committed for records that were never handled, so they are silently lost on a crash.
 2. **Commit only after success.** In Spring Kafka, choose the AckMode: `RECORD` (safest, most commits), `BATCH` (one commit per poll, good default) or `MANUAL` (you call `acknowledge()` once the database write is done).
    ```java
    props.put("enable.auto.commit", false);
@@ -373,12 +391,18 @@ Do you understand that the offset commit is a promise that the work is done, and
 - Reconciliation of records consumed against rows written. Lag alone would not have caught the scenario above.
 
 **Follow-ups to expect**
-- *What is the difference between `commitSync` and `commitAsync`?* -> `commitSync` blocks and retries, so it is safer. `commitAsync` is faster but does not retry. A common pattern is async during normal running and one sync commit on shutdown or rebalance.
+- *What is the difference between `commitSync` and `commitAsync`?* -> `commitSync` waits for acknowledgment and can time out or fail after ownership changes. `commitAsync` is faster but does not retry. A common pattern is async during normal running and one sync commit on shutdown or rebalance.
 - *What does `auto.offset.reset` do?* -> It applies only when the group has no valid committed offset: `earliest` reads from the start, `latest` reads only new messages.
 - *How do you get exactly-once?* -> For Kafka-to-Kafka, use an idempotent producer plus transactions with `read_committed`. For external systems, use at-least-once delivery plus idempotent writes.
 
 **60-second answer**
-Auto-commit saves offsets on a schedule, checked during `poll()`, not when my work is actually finished. If processing is asynchronous or fails quietly, the offset moves past records I never handled, and a crash loses them without any alert. So I turn it off and commit after the work succeeds, using Spring Kafka's `RECORD`, `BATCH` or `MANUAL` ack mode. I usually commit per batch to avoid the cost of committing every record. That gives at-least-once delivery, so a crash causes duplicates, and I make the handler idempotent to cope. I watch per-partition lag and rebalances, and I reconcile consumed counts against stored results.
+Auto-commit saves offsets based on consumer progress, even when my workers still have unfinished records. If processing is asynchronous or fails quietly, the offset moves past records I never handled, and a crash loses them without any alert. So I turn it off and commit after the work succeeds, using Spring Kafka's `RECORD`, `BATCH` or `MANUAL` ack mode. I usually commit per batch to avoid the cost of committing every record. That gives at-least-once delivery, so a crash causes duplicates, and I make the handler idempotent to cope. I watch per-partition lag and rebalances, and I reconcile consumed counts against stored results.
+
+**Practical check**
+Offsets 40 and 42 finished while 41 is pending. Commit 41 for this partition. Committing 43 would skip the pending work on restart. Replaying 42 requires a duplicate-safe handler.
+
+**Source and review**
+Checked 14 December 2026. Independent factual review pending. [Kafka 4.0 consumer position and manual commits](https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html) [Spring Kafka container acknowledgments](https://docs.spring.io/spring-kafka/reference/kafka/receiving-messages/message-listener-container.html)
 
 ### Q8 [mid] What is a rebalance and why does it hurt?
 tags: kafka, rebalance, consumer-group, partitions, offsets, session-timeout, basics
@@ -389,11 +413,11 @@ tags: kafka, rebalance, consumer-group, partitions, offsets, session-timeout, ba
 - **Offset:** a message's position in a partition. A consumer commits its offset to record how far it has read, so a replacement consumer knows where to resume.
 - **Rebalance:** the group redistributing partitions among its members. It exists so that every partition always has an owner, even as consumers come and go.
 - **Heartbeat and `session.timeout.ms`:** consumers send heartbeats in the background. If none arrive within `session.timeout.ms`, the broker treats the consumer as dead.
-- **`max.poll.interval.ms`:** the longest allowed gap between two `poll()` calls. A consumer that is alive but stuck processing a batch is also removed after this gap.
+- **`max.poll.interval.ms`:** the longest allowed gap between two `poll()` calls. Poll expiry can trigger reassignment. For a static member, reassignment waits for session expiry.
 - **Assignor:** the algorithm that decides which consumer gets which partition.
 
 **The live scenario**
-An orders topic has 48 partitions and 12 consumer pods, receiving 20,000 msg/s. During a rolling deployment, each pod restart caused two rebalances (one on leaving, one on joining). With the default eager protocol, every pod stopped and waited about 10 seconds each time. Lag peaked near 1.5 million messages, about 75 seconds of traffic. Because offsets were only committed periodically, some messages were reprocessed afterwards, and the downstream system saw duplicates.
+Illustrative incident. An orders topic has 48 partitions and 12 consumer pods, receiving 20,000 msg/s. During a rolling deployment, each pod restart caused two rebalances (one on leaving, one on joining). With the default eager protocol, every pod stopped and waited about 10 seconds each time. Lag peaked near 1.5 million messages, about 75 seconds of traffic. Because offsets were only committed periodically, some messages were reprocessed afterwards, and the downstream system saw duplicates.
 
 **What the interviewer is really checking**
 Whether you know that a rebalance is normal but costly, and can name its triggers, explain the damage (pause, duplicates, lag) and list the concrete fixes.
@@ -407,10 +431,12 @@ Whether you know that a rebalance is normal but costly, and can name its trigger
 3. **Explain why it hurts.** With the classic eager protocol, all consumers give up all their partitions and wait for a new assignment, so the whole group pauses. Uncommitted work is re-read by the new owner, which creates duplicates. Lag grows during the pause, and in-memory state or caches tied to a partition are lost.
 4. **Reduce the impact:**
    - Use the **cooperative sticky assignor**, which moves only the partitions that need to move, in steps. The rest keep running.
-   - Use **static membership** with `group.instance.id`. A pod that restarts within `session.timeout.ms` gets its old partitions back with no rebalance. So set that timeout longer than a typical restart.
+   - Use **static membership** with `group.instance.id`. A short restart with the same unique instance ID can preserve the assignment when membership otherwise stays stable. Allow enough session timeout for a typical restart and account for slower failure detection.
    - Lower `max.poll.records` and keep handlers fast so each `poll()` finishes in time. Move slow calls out of the poll loop.
 5. **Mention the newer option:** the KIP-848 consumer protocol (GA in Kafka 4.0) moves assignment to the broker. There is no group-wide stop-the-world step, so it is much smoother. Check your client version and enable it with `group.protocol=consumer`. Some settings, such as the session timeout, then become broker-side.
 ```properties
+# Classic protocol example. With the consumer protocol the broker manages assignment.
+group.protocol=classic
 partition.assignment.strategy=org.apache.kafka.clients.consumer.CooperativeStickyAssignor
 group.instance.id=orders-pod-7
 ```
@@ -435,7 +461,13 @@ group.instance.id=orders-pod-7
 - *Does static membership remove all rebalances?* -> No. It avoids them for quick restarts only. A new member or a timeout still triggers one.
 
 **60-second answer**
-A rebalance is Kafka reassigning partitions among the consumers in a group. It happens when a consumer joins, leaves, crashes, stops sending heartbeats within `session.timeout.ms`, or takes longer than `max.poll.interval.ms` between polls. It hurts because with the classic protocol the whole group pauses, lag builds up, and uncommitted messages get reprocessed, so duplicates appear. To reduce it, I use the cooperative sticky assignor, static membership with `group.instance.id` so quick restarts don't trigger one, and a smaller `max.poll.records` with fast handlers. On Kafka 4.0 I can also use the KIP-848 protocol, where the broker does the assignment and it is much smoother. I keep handlers idempotent and watch rebalance rate and lag per partition.
+A rebalance is Kafka reassigning partitions among the consumers in a group. It happens when a consumer joins, leaves, crashes, stops sending heartbeats within `session.timeout.ms`, or takes longer than `max.poll.interval.ms` between polls. It hurts because with a classic eager assignor the whole group pauses, lag builds up, and uncommitted messages get reprocessed, so duplicates appear. To reduce it, I use the cooperative sticky assignor, static membership with `group.instance.id` to reduce reassignment during short restarts, and a smaller `max.poll.records` with fast handlers. On Kafka 4.0 I can also use the KIP-848 protocol, where the broker does the assignment and it is much smoother. I keep handlers idempotent and watch rebalance rate and lag per partition.
+
+**Practical check**
+Compare a restart with a stable instance ID against adding an extra consumer to the group. Static membership can avoid movement during the restart. The extra member can still change the assignment.
+
+**Source and review**
+Checked 14 December 2026. Independent factual review pending. [Kafka 4.0 rebalance protocol](https://kafka.apache.org/40/operations/consumer-rebalance-protocol/) [Kafka 4.0 consumer timeouts](https://kafka.apache.org/40/configuration/consumer-configs/)
 
 ### Q9 [mid] How do you handle a poison message and retries?
 tags: kafka, poison-message, retries, dead-letter-topic, spring-kafka, error-handling, backoff, basics
@@ -494,14 +526,14 @@ tags: kafka, idempotency, consumer, at-least-once, duplicates, database, basics
 **Start here: the concepts**
 - **Consumer**: a program that reads messages from a Kafka topic and acts on them, for example by charging a card or updating a row.
 - **Offset**: the position of a message in a partition. The consumer commits its offset to say "I have finished up to here." After a crash, it restarts from the last committed offset.
-- **At-least-once delivery**: if the consumer processes a message but crashes before committing the offset, Kafka sends that message again. Nothing is lost, but duplicates can happen.
+- **At-least-once delivery**: if the consumer processes a message but crashes before committing the offset, Kafka sends that message again. Retained input can be replayed, so a business effect can happen twice.
 - **Rebalance**: Kafka moves partitions between consumers when one joins, leaves, or is too slow. Messages processed but not yet committed get redelivered to the new owner.
 - **Idempotent**: doing the operation twice has the same final result as doing it once. Setting a balance to 90 is idempotent. "Subtract 10" is not.
 - **Event id**: a unique id for each business event, set by the producer, such as `paymentId`. It lets the consumer recognise "I have seen this one."
 - **Upsert**: a database write that inserts a row or does nothing or updates if it already exists, in one atomic step.
 
 **The live scenario**
-A payments service handles about 2,000 events/s. During a deploy, a rebalance happens and about 5,000 events that were processed but not yet committed are redelivered. Without protection, around 300 customers get a second "payment captured" email and a duplicate ledger entry. Support tickets arrive within the hour. With a dedupe check, the same replay produces zero visible effects, and 5,000 "duplicate skipped" log lines.
+Illustrative incident. A payments service handles about 2,000 events/s. During a deploy, a rebalance happens and about 5,000 events that were processed but not yet committed are redelivered. Without protection, around 300 customers get a second "payment captured" email and a duplicate ledger entry. Support tickets arrive within the hour. A transactional event marker protects the ledger. For email, record an outbox entry in that transaction and use a provider idempotency key if available. An outbox alone can send twice.
 
 **What the interviewer is really checking**
 That you accept duplicates as normal in Kafka and design the handler to survive them, rather than hoping the broker prevents them. A strong answer also knows where the guarantee ends.
@@ -511,11 +543,11 @@ That you accept duplicates as normal in Kafka and design the handler to survive 
 2. **Pick a stable unique key.** Use a business event id from the producer. It is the same on every redelivery, so duplicates are detectable.
 3. **Record the id in the same database transaction as the side effect.** If the id insert and the business write commit together, a crash leaves both or neither. Recording the id separately can leave a gap where the work happens twice or never.
    ```sql
-   INSERT INTO processed_event(event_id) VALUES (?) ON CONFLICT DO NOTHING; -- Postgres
+   INSERT INTO processed_event(event_id) VALUES (?) ON CONFLICT (event_id) DO NOTHING RETURNING event_id; -- PostgreSQL
    ```
-   If 0 rows were inserted, it is a duplicate, so skip. Oracle uses `MERGE`.
+   Apply the ledger update only if the insert returns a row. Commit the Kafka offset after the database transaction succeeds.
 4. **Prefer naturally idempotent writes.** Use upserts and "set to value" instead of "add to value."
-5. **Make state changes conditional on a version.** For example, `UPDATE ... WHERE id=? AND version=?`. A replayed or out-of-order event matches no row and does nothing.
+5. **Make state changes conditional on a version.** For example, `UPDATE ... WHERE id=? AND version=?`. A zero-row update can also signal a missing predecessor. Distinguish a duplicate from a gap before acknowledging.
 6. **For external side effects** (payment gateway, email), the DB transaction cannot cover them. Pass the event id as the provider's idempotency key where supported.
 
 **Trade-offs and what can go wrong**
@@ -537,7 +569,13 @@ That you accept duplicates as normal in Kafka and design the handler to survive 
 - *Why not just commit offsets before processing?* -> A crash then loses messages (at-most-once). Duplicates that you can handle are better than lost payments.
 
 **60-second answer**
-Kafka normally gives at-least-once delivery, so a rebalance or retry will redeliver messages. I make the consumer idempotent so doing the work twice gives the same result as once. I take a unique business event id from the producer and store it in the same database transaction as the side effect, using an upsert such as insert-on-conflict-do-nothing, or MERGE in Oracle. If the insert finds the id already there, I skip the work. I also make state changes conditional on a version and prefer "set" over "add" writes. For external calls I pass the event id as the provider's idempotency key. I monitor duplicates skipped, rebalances and lag, and I purge old ids so the table stays small.
+If a worker commits a points credit and crashes before committing its Kafka offset, the next worker can receive the same event. I insert its stable event ID under a unique constraint in the same database transaction as the credit. Only the worker that inserts the ID applies the credit. On replay I can acknowledge the already-applied event. For an external provider I check its idempotency support separately. I retain the database marker for the full replay window.
+
+**Practical check**
+Two workers receive the same payment event. Give processed_event.event_id a unique constraint and insert its marker in the ledger transaction. Only the worker that inserts the marker credits the account. If that transaction rolls back, the other worker can still apply the credit.
+
+**Source and review**
+Checked 14 December 2026. Independent factual review pending. [PostgreSQL 17 INSERT and conflict handling](https://www.postgresql.org/docs/17/sql-insert.html) [Kafka 4.0 offset management](https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)
 
 ### Q11 [mid] Kafka vs RabbitMQ - when each?
 tags: kafka, rabbitmq, messaging, event-streaming, message-queue, basics
@@ -659,7 +697,7 @@ tags: kafka, replication, min-insync-replicas, acks, isr, durability, basics
 - **Partition**: one ordered log that holds a slice of a topic's messages. Replication works per partition.
 - **Replica**: a copy of a partition stored on a broker (a Kafka server). The **replication factor (RF)** is how many copies exist. RF=3 means three copies on three different brokers. Copies exist so a dead machine does not mean lost data.
 - **Leader and followers**: one replica is the leader. All producer writes go to it, and consumers read from it by default. Followers continuously fetch from the leader to stay identical.
-- **ISR (in-sync replicas)**: the leader plus the followers that are fully caught up. A follower that falls behind for longer than `replica.lag.time.max.ms` (30 seconds by default in recent versions) is removed from the ISR. It rejoins once it catches up.
+- **ISR (in-sync replicas)**: the leader plus the followers that have kept up within Kafka's lag window. A follower that falls behind for longer than `replica.lag.time.max.ms` (30 seconds by default in recent versions) is removed from the ISR. It rejoins once it catches up.
 - **High watermark**: the offset up to which every ISR member has the data. Consumer fetches return records below the high watermark. A clean failover preserves committed records. Electing a stale replica can lose them.
 - **`acks`** (producer setting): how many copies must confirm a write. `acks=1` waits for the leader only. `acks=all` waits for every replica currently in the ISR.
 - **`min.insync.replicas` (min ISR)**: the minimum ISR size (leader included) the broker needs before it accepts an `acks=all` write. Below that, it rejects the write.
@@ -681,7 +719,7 @@ Whether you understand that durability comes from three settings working togethe
    # topic/broker: replication.factor=3, min.insync.replicas=2, unclean.leader.election.enable=false
    # producer:     acks=all, enable.idempotence=true
    ```
-6. **Keep unclean leader election off.** Turning it on trades consistency for availability: a stale replica becomes leader and acknowledged messages are silently lost. Off is the default.
+6. **Keep unclean leader election off.** Turning it on trades consistency for availability: a stale replica can become leader and discard acknowledged messages. Off is the default.
 
 **Trade-offs and what can go wrong**
 - With `acks=1`, a leader acknowledgment alone gives the producer no evidence that followers have copied its write. With `acks=0`, the producer receives no acknowledgment. In Kafka 4.0, the minimum ISR also matters for consumer visibility. [Kafka 4.0 topic configuration](https://kafka.apache.org/40/configuration/topic-level-configs/#min.insync.replicas)
@@ -703,7 +741,13 @@ Whether you understand that durability comes from three settings working togethe
 - *Why is unclean leader election dangerous?* -> It can promote a replica that missed acknowledged messages. Those messages are lost and consumer offsets can become inconsistent.
 
 **60-second answer**
-Each partition has a leader that takes all writes and followers that copy it. The followers that are caught up form the ISR. With `acks=all` the leader waits for every replica in the ISR before acknowledging. `min.insync.replicas` sets the smallest ISR size allowed, and below that the broker rejects writes. Without that floor, `acks=all` could degrade to a single copy. The standard setup is RF=3, min ISR=2 and `acks=all`. If all three replicas are in sync, losing one leaves two available for acknowledged writes after any leader election. Clients may see transient errors and need to retry. If the affected partition already has only two in-sync replicas and loses one of them, writes with `acks=all` fail until the ISR recovers. [Kafka topic configuration](https://kafka.apache.org/40/configuration/topic-level-configs/#min.insync.replicas) I keep unclean leader election off so an out-of-date replica can never become leader. I alert on under-min-ISR partitions and ISR shrink rates.
+Each partition has a leader that takes all writes and followers that copy it. The leader and its in-sync followers form the ISR. With `acks=all` the leader waits for every replica in the ISR before acknowledging. `min.insync.replicas` sets the smallest ISR size allowed, and below that the broker rejects writes. Without that floor, `acks=all` could degrade to a single copy. The standard setup is RF=3, min ISR=2 and `acks=all`. If all three replicas are in sync, losing one leaves two available for acknowledged writes after any leader election. Clients may see transient errors and need to retry. If the affected partition already has only two in-sync replicas and loses one of them, writes with `acks=all` fail until the ISR recovers. [Kafka topic configuration](https://kafka.apache.org/40/configuration/topic-level-configs/#min.insync.replicas) I keep unclean leader election off so an out-of-date replica can never become leader. I alert on under-min-ISR partitions and ISR shrink rates.
+
+**Practical check**
+With RF=3 and minimum ISR=2, compare two pre-maintenance ISR sets: {A,B,C} and {A,B}. Stop B. The first leaves two eligible copies, the second only one. Existing committed data can still be read if a leader is available.
+
+**Source and review**
+Checked 14 December 2026. Independent factual review pending. [Kafka 4.0 topic durability settings](https://kafka.apache.org/40/configuration/topic-level-configs/)
 
 ### Q14 [senior] Explain log compaction and retention.
 tags: kafka, log-compaction, retention, cleanup-policy, topics, tombstone, basics
@@ -871,21 +915,21 @@ tags: kafka, transactions, exactly-once, kafka-streams, idempotency, basics
 - **Offset:** a record's position number in a partition. A consumer "commits" its offset to remember how far it has read.
 - **At-least-once:** if a crash happens between writing output and committing the offset, the input is re-read and the output is written again. This gives duplicates.
 - **Idempotent producer** (`enable.idempotence=true`, with `acks=all`): the broker discards retried sends of the same record, so a producer retry does not create duplicates inside one partition. It does not cover a crash and restart of the whole app.
-- **Transaction:** a group of writes to several partitions and topics that either all become visible or none do. The producer needs a stable `transactional.id`.
+- **Transaction:** a group of writes to several partitions and topics that either commit or abort together; consumers can observe committed partitions at different times. The producer needs a stable `transactional.id`.
 - **Consume-transform-produce:** read input, compute, write output, commit the input offset. The producer sends the consumed offsets inside the same transaction (`sendOffsetsToTransaction`), so output and "I have processed this input" commit together or not at all.
 - **`read_committed`:** a consumer setting (`isolation.level`) that hides records from open or aborted transactions. The default, `read_uncommitted`, shows everything.
 - **Zombie:** an old instance that is presumed dead but is still running, for example after a long GC pause. Kafka fences it using the `transactional.id` and an epoch number, so its writes are rejected.
 - **Exactly-once in Kafka Streams:** Streams does all of the above for you. Its state-store changelog writes are in the same transaction.
 
 **The live scenario**
-A payments team runs a Streams app that aggregates about 5,000 events/s into running account totals. It used at-least-once. During a rolling deploy, rebalances caused some events to be reprocessed. About 12,000 events were counted twice, and the totals on a downstream topic were wrong. Reconciliation took a day. They switched on exactly-once and the totals stayed correct through restarts. Writes to their reporting database still needed idempotent upserts.
+Illustrative incident. A payments team runs a Streams app that aggregates about 5,000 events/s into running account totals. It used at-least-once. During a rolling deploy, rebalances caused some events to be reprocessed. About 12,000 events were counted twice, and the totals on a downstream topic were wrong. Reconciliation took a day. They switched on exactly-once and the totals stayed correct through restarts. Writes to their reporting database still needed idempotent upserts.
 
 **What the interviewer is really checking**
 Whether you know what exactly-once actually guarantees and where it stops. It is atomic Kafka-to-Kafka processing, not magic across external systems.
 
 **How I answer it**
 1. **Name the problem.** At-least-once gives duplicates after a crash or rebalance, because output and offset commit are two separate steps.
-2. **Make them one step.** A transactional producer writes the output records and the consumed offsets in one atomic transaction. Either both appear or neither does.
+2. **Make them one step.** A transactional producer writes the output records and the consumed offsets in one atomic transaction. An abort leaves the group's committed position unchanged and a read_committed reader skips the aborted output.
 3. **Make readers respect it.** Downstream consumers must use `isolation.level=read_committed`. Otherwise they can see data from transactions that later abort.
 4. **Let Streams handle it.** Set the following, and Streams manages transactions, changelog writes and fencing:
 ```
@@ -915,6 +959,12 @@ processing.guarantee=exactly_once_v2
 
 **60-second answer**
 Without transactions, a crash between writing output and committing the offset causes duplicates. A transactional producer fixes this by writing the output and the consumed offsets in one atomic transaction. Consumers set `read_committed` so they only see committed data. In Kafka Streams I turn this on with `processing.guarantee=exactly_once_v2`, which also covers state-store changelogs and fences zombie instances. It costs some latency and throughput. The guarantee only covers Kafka-to-Kafka work, so for a database or API call I still make the write idempotent. I monitor lag, commit latency and fencing errors.
+
+**Practical check**
+Predict the outcome if a stream task emits a result and aborts before committing its input offset. A read_committed reader skips the aborted result. The task can repeat its computation, including an external HTTP call it already made.
+
+**Source and review**
+Checked 14 December 2026. Independent factual review pending. [Kafka 4.0 Streams processing guarantees](https://kafka.apache.org/40/streams/developer-guide/config-streams/) [Kafka 4.0 transactional producer](https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/producer/KafkaProducer.html)
 
 ### Q18 [architect] Design a notification system handling 50k events/sec with retries and ordering per user.
 tags: kafka, partitions, ordering, retries, idempotency, system-design, basics

@@ -53,12 +53,16 @@ class KafkaConfigAndCapacityMath {
         section("3. Broker / topic durability");
         table(new String[][]{
             {"replication.factor", "3", "copies per partition; 3 is the production norm across racks/AZs"},
-            {"min.insync.replicas", "2", "with acks=all, writes need >=2 in-sync copies, tolerating one broker loss"},
+            {"min.insync.replicas", "2", "minimum in-sync replicas for a successful acks=all write"},
             {"unclean.leader.election.enable", "false", "never elect an out-of-sync replica (would lose acknowledged data)"},
             {"retention.ms / retention.bytes", "7d / -", "delete old segments; or cleanup.policy=compact for latest-per-key"},
         });
-        System.out.println("  RF=3, minISR=2, acks=all  => survives 1 broker failure with no data loss and no downtime;");
-        System.out.println("  two failures => producers get NotEnoughReplicas (consistency chosen over availability).");
+        // Compare the same maintenance action on a healthy and an already degraded partition.
+        for (int initialIsr : new int[]{3, 2}) {
+            int remainingIsr = initialIsr - 1;
+            String outcome = remainingIsr >= 2 ? "writes can resume after failover" : "writes need ISR recovery";
+            System.out.printf("  ISR %d -> %d after losing an in-sync broker: %s%n", initialIsr, remainingIsr, outcome);
+        }
 
         section("4. Lag arithmetic: how long to catch up?");
         double lag = 1_200_000, produceRate = 4_000, consumeRate = 6_500;       // msgs and msgs/sec
