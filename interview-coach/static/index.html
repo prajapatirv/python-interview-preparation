@@ -156,14 +156,44 @@ select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; ba
 .claim.incorrect { border-color: var(--bad); }
 .claim .v { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .claim .fix { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+.bar { row-gap: 6px; padding-block: 10px 4px; }
+.brand { letter-spacing: -.035em; font-size: 20px; }
+nav.views { order: 1; width: 100%; border-top: 1px solid var(--line); padding-top: 4px; }
+nav.views button { min-height: 36px; }
+#view-picker { display: none; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.seg button:focus-visible { outline-offset: -3px; outline-color: currentColor; }
+.study-intro { padding: clamp(18px, 3vw, 36px); background: var(--accent-soft); border-radius: 14px; margin: 4px 0 20px; }
+.study-intro h1 { font-size: clamp(25px, 3.2vw, 40px); line-height: 1.16; letter-spacing: -.035em; }
+.study-intro p { margin: 8px 0 0; max-width: 70ch; }
+.hero a, a.topic-card { color: inherit; text-decoration: none; }
+.hero a:hover, a.topic-card:hover { border-color: var(--accent); }
+.hero a:hover b, a.topic-card:hover h3 { color: var(--accent); }
+.hero a { border-inline-start: 3px solid var(--accent); }
+.sec .md { max-width: 80ch; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .bar { display: grid; grid-template-columns: 1fr auto auto; padding: 8px 12px; gap: 6px; }
+  .brand { font-size: 17px; }
+  .bar .spacer, nav.views { display: none; }
+  #ai-pill { grid-column: 2; grid-row: 1; max-width: 28vw; overflow: hidden; text-overflow: ellipsis; }
+  #theme { grid-column: 3; grid-row: 1; }
+  #auth { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
+  #stacks { grid-column: 1; grid-row: 2; justify-self: start; }
+  #view-picker { display: block; grid-column: 2 / 4; grid-row: 2; width: 100%; min-width: 0; }
+  #stacks button, #view-picker, .icon-btn, .btn { min-height: 38px; }
+  #stacks button { padding-inline: 8px; }
+  main { padding: 12px 12px 48px; }
+  .track-pick { grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr)); gap: 8px; }
+  .toolbar input[type=search] { min-width: min(100%, 160px); }
+}
 </style>
 </head>
 <body>
 <header>
   <div class="bar">
     <span class="brand">Interview Coach</span>
-    <span class="seg" id="stacks"></span>
-    <nav class="views" id="views">
+    <span class="seg" id="stacks" role="group" aria-label="Study bank"></span>
+    <nav class="views" id="views" aria-label="Main navigation">
       <button data-view="home">Topics</button>
       <button data-view="search">Find questions</button>
       <button data-view="genai">GenAI path</button>
@@ -175,10 +205,11 @@ select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; ba
       <button data-view="coverage">Coverage</button>
       <button data-view="knowledge">Reviewed bank</button>
     </nav>
+    <select id="view-picker" aria-label="Navigate to page"></select>
     <span class="spacer"></span>
     <span class="pill" id="ai-pill">AI: ...</span>
     <button class="icon-btn" id="auth" style="display:none"></button>
-    <button class="icon-btn" id="theme" title="Toggle theme">&#9680;</button>
+    <button class="icon-btn" id="theme" title="Toggle theme" aria-label="Toggle theme">&#9680;</button>
   </div>
 </header>
 <main id="main"></main>
@@ -334,13 +365,30 @@ function route() {
   $('#modal').classList.remove('open');
   if (stack && S.stacks.some(s => s.id === stack)) { S.stack = stack; store.set('stack', stack); }
   S.view = view || 'home'; S.topic = topic || null;
-  document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.view === (S.view === 'topic' || S.view === 'plan' ? 'home' : S.view)));
-  document.querySelectorAll('#stacks button').forEach(b => b.classList.toggle('on', b.dataset.stack === S.stack));
+  const section = ['topic', 'plan'].includes(S.view) ? 'home' : S.view;
+  document.querySelectorAll('#views button').forEach(b => {
+    const active = b.dataset.view === section;
+    b.classList.toggle('on', active);
+    if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  viewPicker.value = ['q', 'topic', 'plan'].includes(S.view) ? '' : section;
+  document.querySelectorAll('#stacks button').forEach(b => {
+    const active = b.dataset.stack === S.stack;
+    b.classList.toggle('on', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
   window.scrollTo(0, 0);
   render();
 }
 window.addEventListener('hashchange', route);
-document.querySelectorAll('#views button').forEach(b => b.onclick = () => go(b.dataset.view));
+const viewPicker = $('#view-picker');
+viewPicker.add(new Option('Navigate to…', ''));
+viewPicker.options[0].disabled = true;
+document.querySelectorAll('#views button').forEach(b => {
+  viewPicker.add(new Option(b.textContent, b.dataset.view));
+  b.onclick = () => go(b.dataset.view);
+});
+viewPicker.onchange = () => go(viewPicker.value);
 $('#theme').onclick = () => {
   const cur = document.documentElement.dataset.theme;
   const dark = cur ? cur === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
@@ -602,33 +650,35 @@ async function renderTracks(main) {
 }
 function renderHome(main) {
   const st = curStack();
-  main.innerHTML = '<h1>' + esc(st.title) + ' interview preparation</h1><p class="sub">' + esc(st.tagline) + ' &middot; ' + st.total +
-    ' questions in the bank. Choose your experience to see only what matters at your level.</p>' +
+  const path = '#/' + S.stack + '/';
+  main.innerHTML = '<div class="study-intro"><h1>' + esc(st.title) + ' interview preparation</h1><p>' + st.total.toLocaleString() +
+    ' questions across ' + st.topics.filter(t => t.total).length + ' topics.</p></div>' +
     '<div id="track-pick"></div><div id="track-body"></div>' +
     '<div class="hero">' +
-      '<div class="card" data-go="ask"><b>Ask anything</b><span>Type a real interview question and get a scenario-based answer grounded on your bank.</span></div>' +
-      '<div class="card" data-go="mock"><b>Mock interview</b><span>Answer questions under interview conditions and get a five-dimension scorecard.</span></div>' +
-      '<div class="card" data-go="jd"><b>Paste a job description</b><span>Get a study plan and the questions that role is likely to ask.</span></div>' +
+      '<a class="card" href="' + path + 'ask"><b>Ask a question</b><span>Explore an interview question using the study bank.</span></a>' +
+      '<a class="card" href="' + path + 'mock"><b>Start a mock interview</b><span>Practice from memory and compare your answer with the reference.</span></a>' +
+      '<a class="card" href="' + path + 'jd"><b>Study for a role</b><span>Build a study plan from a job description.</span></a>' +
     '</div><div id="all-topics"' + (trackId() ? ' hidden' : '') + '><h2>Topics</h2><div class="grid" id="topics"></div></div>';
   renderTracks(main);
-  main.querySelectorAll('[data-go]').forEach(c => c.onclick = () => go(c.dataset.go));
   const grid = $('#topics');
   for (const t of st.topics) {
     if (!t.total) continue;
-    const c = document.createElement('div'); c.className = 'card topic-card';
+    const c = document.createElement('a'); c.className = 'card topic-card';
+    c.href = path + 'topic/' + t.id;
     const k = t.kinds;
     const p = progressOf(t.id);
     c.innerHTML = '<h3>' + esc(t.title) + '</h3><p>' + esc(t.summary) + '</p><div class="counts">' +
       Object.keys(KIND_LABEL).filter(x => k[x]).map(x => '<span class="chip">' + k[x] + ' ' + KIND_LABEL[x].toLowerCase() + '</span>').join('') +
-      '</div>' + (p ? '<div class="progress" title="' + p.done + ' of ' + p.total + ' marked confident"><i style="width:' + (100 * p.done / Math.max(1, p.total)) + '%"></i></div>' : '');
-    c.onclick = () => go('topic', t.id);
+      '</div>' + barHtml(p ? p.done : 0, t.total);
     grid.appendChild(c);
+    if (!p && S.mastered.size) {
+      loadTopic(t.id).then(() => {
+        if (!c.isConnected) return;
+        const updated = progressOf(t.id);
+        if (updated) c.querySelector('.progress').outerHTML = barHtml(updated.done, updated.total);
+      }).catch(() => {});
+    }
   }
-  // load the topics once in the background so the cards can show progress bars
-  const stackId = S.stack;
-  const missing = st.topics.filter(t => t.total && !topicCache[stackId + '/' + t.id]);
-  if (missing.length) Promise.all(missing.map(t => loadTopic(t.id).catch(() => null)))
-    .then(() => { if (S.view === 'home' && S.stack === stackId) renderHome(main); });
 }
 
 // ---------------------------------------------------------------- experience tracks
@@ -682,12 +732,8 @@ function renderPlanHome(main, plan) {
         const tids = t.questions.map(q => q.id), d = doneCount(tids);
         const chips = plan.levels_reliable ? plan.stage_order.map(s => [s, t.questions.filter(q => q.level === s).length]).filter(x => x[1])
           .map(x => '<span class="chip">' + x[1] + ' ' + plan.stage_label[x[0]].toLowerCase() + '</span>').join('') : '<span class="chip">' + tids.length + ' questions</span>';
-        return '<div class="card topic-card" data-topic="' + t.id + '" tabindex="0" role="link"><h3>' + esc(t.title) + '</h3><p class="why">' + esc(t.why) + '</p><div class="counts">' + chips + '</div>' + barHtml(d, tids.length) + '</div>';
+        return '<a class="card topic-card" href="#/' + S.stack + '/topic/' + t.id + '"><h3>' + esc(t.title) + '</h3><p class="why">' + esc(t.why) + '</p><div class="counts">' + chips + '</div>' + barHtml(d, tids.length) + '</a>';
       }).join('') + '</div>').join('');
-  box.querySelectorAll('[data-topic]').forEach(c => {
-    c.onclick = () => go('topic', c.dataset.topic);
-    c.onkeydown = e => { if (e.key === 'Enter') go('topic', c.dataset.topic); };
-  });
   $('#tr-open').onclick = () => go('plan');
   $('#tr-mock').onclick = () => { store.set('mockTopics', plan.topics.filter(t => t.weight === 'core').map(t => t.id)); go('mock'); };
   $('#tr-edit').onclick = () => renderCustomize(plan);
@@ -1006,13 +1052,16 @@ function renderMock(main) {
   const chosen = new Set(store.get('mockTopics', []).filter(id => topics.some(t => t.id === id)));
   main.innerHTML = '<h1>Mock interview</h1><p class="sub">Choose your topics and answer from memory. Local practice compares your wording with points from the selected question. No AI key is needed.</p>' +
     '<div class="card" id="m-setup"><h3 style="margin-top:0">Topics</h3><div class="check-list" id="m-topics">' +
-    topics.map(t => '<button class="chip' + (chosen.has(t.id) ? ' on' : '') + '" data-t="' + t.id + '">' + esc(t.title) + '</button>').join('') +
+    topics.map(t => '<button class="chip' + (chosen.has(t.id) ? ' on' : '') + '" aria-pressed="' + chosen.has(t.id) + '" data-t="' + t.id + '">' + esc(t.title) + '</button>').join('') +
     '</div><div class="form-row"><label>Level <select id="m-level"><option value="">any</option>' + LEVELS.map(l => '<option>' + l + '</option>').join('') + '</select></label>' +
     '<label>Feedback <select id="m-mode"><option value="local">Local answer comparison</option><option value="score">Five-dimension scorecard</option></select></label>' +
     '<label>Questions <select id="m-n"><option>3</option><option selected>5</option><option>8</option><option>10</option></select></label></div>' +
     '<div class="actions"><button class="btn primary" id="m-go">Start the round</button></div></div><div id="m-run"></div><div id="m-history"></div>';
   $('#m-topics').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return;
-    chosen.has(b.dataset.t) ? chosen.delete(b.dataset.t) : chosen.add(b.dataset.t); b.classList.toggle('on'); store.set('mockTopics', [...chosen]); };
+    chosen.has(b.dataset.t) ? chosen.delete(b.dataset.t) : chosen.add(b.dataset.t);
+    b.classList.toggle('on', chosen.has(b.dataset.t));
+    b.setAttribute('aria-pressed', String(chosen.has(b.dataset.t)));
+    store.set('mockTopics', [...chosen]); };
   $('#m-go').onclick = async () => {
     const qs = await api('/api/round/' + S.stack + '?n=' + $('#m-n').value + '&level=' + $('#m-level').value + '&topics=' + [...chosen].join(','));
     if (!qs.length) { $('#m-run').innerHTML = '<p class="empty">No questions for that selection.</p>'; return; }
@@ -1050,7 +1099,7 @@ async function runRound(list, local) {
               [...matches].filter(p => !previousMatches.has(p)).length + ' newly matched, ' +
               [...previousMatches].filter(p => !matches.has(p)).length + ' no longer matched.</p>' : '';
             const labels = { similar: 'Similar wording', missing: 'Review this point', check_meaning: 'Check the meaning' };
-            out.innerHTML = '<h3>Compare your answer</h3><p>' + (points.length ? hits + ' of ' + points.length +
+            out.innerHTML = '<h3 tabindex="-1">Compare your answer</h3><p>' + (points.length ? hits + ' of ' + points.length +
               ' reference points matched the wording check.' : 'Read the model answer to compare this example manually.') +
               ' Read the passages together to check technical correctness.</p>' + revision + '<ul>' +
               points.map(p => '<li><strong>' + labels[p.status] + '</strong><div>' + inline(p.reference) +
@@ -1058,6 +1107,7 @@ async function runRound(list, local) {
                 (p.reason ? '<p>' + esc(p.reason) + '</p>' : '') +
                 '</li>').join('') + '</ul>' + (comparison.follow_up ? '<p><strong>Follow-up</strong> ' + inline(comparison.follow_up) + '</p>' : '');
             previousMatches = matches;
+            out.querySelector('h3').focus();
             $('#m-ans').readOnly = true;
             $('#m-next').innerHTML = '<div class="actions"><button class="btn" id="m-retry">Revise answer</button>' +
               '<button class="btn" id="m-model">Show model answer</button><button class="btn primary" id="m-nx">' +

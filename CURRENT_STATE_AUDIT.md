@@ -120,3 +120,17 @@ All ten imported Lambda cards now have official references and practical checks.
 The SNS service review brings the count to 36 of 240 imported cards with individual documentation checks. All ten SNS cards retain their source IDs and now include practical checks. Independent technical approval remains pending.
 
 On 10 December 2026, all ten EventBridge and Step Functions cards received individual documentation checks and worked interview exercises. This brings the total to 46 of 240 imported cards, with 194 still awaiting source checks. The exercises cover event selection, replay, local-time scheduling, workflow execution and failure handling. Independent technical approval remains pending.
+
+On 14 December 2026, nine EC2 and Auto Scaling cards received documentation checks and worked interview exercises. The legacy purchasing card already had a source check. All ten cards in topic 05 now have references, bringing the imported total to 55 of 240, with 185 outstanding. Independent technical approval remains pending.
+
+On 14 December 2026, all ten Elastic Load Balancing cards received documentation checks and worked interview exercises. Cases include an unhealthy canary target group, an in-flight request during shutdown and a blocked health check port. The imported total is 65 of 240, with 175 outstanding. Independent technical approval remains pending.
+
+## First batch under the approved Java, Coach, Python and AWS priorities
+
+On 14 December 2026, the Java Kafka consumer chapter gained corrections on auto-commit, synchronous commit failure, offset reset and database deduplication. The SQS and Kafka replay cases now link to each other. The 425 Java foundation drafts still await independent factual approval.
+
+The offline Coach comparison matched the Kafka restart checkpoint, flagged a negated claim and left unrelated wording unmatched in three local cases. Headless Chrome verified topic selection state, focus on the comparison heading and focus returning to the answer field on revision. A local SQLite backup restored a saved attempt and pending submission with their original contents and passed its integrity check. Independently graded candidate answers, learner sessions and hosted validation remain open.
+
+All 13 Python generator and iterator cards now have offline foundations. The library loaded 382 of 729 Python cards with concept sections, leaving 347. The chapter's runnable companion completed locally.
+
+All ten Amazon VPC cards gained official sources and worked routing exercises. The imported AWS count is 75 of 240 checked, leaving 165. Amazon S3 is the next AWS topic.

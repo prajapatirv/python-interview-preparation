@@ -90,23 +90,19 @@ That is why Kafka is at-least-once by default, and why every consumer I build is
 tags: offsets, auto-commit, delivery-semantics, data-loss
 
 **Start here: the concepts**
-Auto-commit runs inside `poll()`. It commits the offsets returned by the *previous* poll, on a timer.
-   If processing is synchronous inside the loop, that is roughly at-least-once. The moment processing becomes asynchronous, the commit can run ahead of the work, and you get **silent loss**.
+The consumer position advances when a poll returns records. A worker queue can still hold unfinished records when the group commits that position. After a restart the group resumes at its committed offset.
 
 **The live scenario**
-A notifications service used the plain Kafka client with defaults (`enable.auto.commit=true`, every 5 s). It handed records to an
-in-memory executor and returned to `poll()` immediately. During a deploy, pods were killed with work still queued. The offsets had
-already been auto-committed, so about 2,000 customers never got their SMS. There was no error in any log.
+In this practice scenario, a consumer polls offsets 40, 41 and 42 from one partition and hands them to a worker pool. Workers finish 40 and 42. If the group commits 43 and the process exits, the next owner starts at 43. The notification at 41 is skipped.
 
 **What the interviewer is really checking**
 That auto-commit commits what was *polled*, not what was *processed* — and that you know where the loss window is.
 
 **How I answer it**
-1. Auto-commit runs inside `poll()`. It commits the offsets returned by the *previous* poll, on a timer.
-   If processing is synchronous inside the loop, that is roughly at-least-once. The moment processing becomes asynchronous, the commit can run ahead of the work, and you get **silent loss**.
+1. With auto-commit, finish processing each poll before polling again or closing the consumer. When workers run independently, track completion per partition.
 2. Our fix: disable auto-commit and commit **after** processing succeeds.
-   - In Spring Kafka this is the default: the container commits after the listener returns (`AckMode.BATCH`), or per record or manually if you choose.
-   - With async processing, commit only up to the highest offset that is *contiguously* complete.
+   - With Spring Kafka's default batch acknowledgment and synchronous listeners, the container commits after all records from the poll have been processed.
+   - In the example, commit 41 while the worker for 41 is outstanding. After it finishes, commit 43. A crash before that last commit can replay 42, so use a durable notification ID to deduplicate delivery.
 3. Combine with graceful shutdown: stop polling, finish in-flight work, commit, then leave the group.
 
 **Trade-offs and what can go wrong**
@@ -121,21 +117,28 @@ Compare "events produced" with "notifications sent" per hour in Splunk. A gap wi
 - *What does Spring Kafka do by default?* → It sets `enable.auto.commit=false` and commits from the container after the listener returns.
 
 **60-second answer**
-Auto-commit commits on a timer whatever the last poll returned, not what I finished processing. If processing is async or the pod dies mid-batch,
-those messages are marked done and silently lost — I have seen exactly that during a deploy. So I disable auto-commit, commit after successful processing
-(Spring Kafka's container does this by default), shut down gracefully, and make the handler idempotent because at-least-once means duplicates.
+I track the earliest unfinished record per partition. If the process dies after handing work to a thread pool, a commit ahead of that record skips the work on restart. A commit behind completed work can replay it. I advance the commit after durable processing and use an idempotent handler for replay.
+
+**Practice checkpoints**
+- The committed offset identifies the next record to read in a partition.
+- Committing ahead of unfinished work can skip a notification on restart.
+- Replaying a completed notification requires idempotent handling.
+
+**Official reference**
+- [Kafka 4.0 Java consumer offset management](https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)
+- [Spring Kafka listener acknowledgment modes](https://docs.spring.io/spring-kafka/reference/kafka/receiving-messages/message-listener-container.html)
 
 **Minimal config**
 ```properties
 enable.auto.commit=false
-spring.kafka.listener.ack-mode=batch   # or record / manual_immediate
+spring.kafka.listener.ack-mode=batch
 ```
 
 ### Q4 [mid] commitSync or commitAsync — which do you use, and when?
 tags: offsets, commitSync, commitAsync, performance
 
 **Start here: the concepts**
-`commitSync` blocks until the broker confirms, and it retries on retriable errors. It is safe but adds a round-trip per commit.
+`commitSync` waits for acknowledgment and can throw on timeout or failure. `commitAsync` returns control to the consumer loop and reports the outcome through a callback.
 
 **The live scenario**
 A high-volume clickstream consumer was committing synchronously after every batch. Under load, the commit round-trips took
@@ -145,12 +148,12 @@ a visible slice of each loop, and p99 processing time crept up.
 That you know the latency/safety trade-off, and the standard pattern that combines the two.
 
 **How I answer it**
-1. `commitSync` blocks until the broker confirms, and it retries on retriable errors. It is safe but adds a round-trip per commit.
+1. Use a synchronous commit when the loop needs confirmation before it proceeds. Handle failures, including loss of partition ownership during a rebalance.
 2. `commitAsync` does not block and does **not** retry. A retry could commit an older offset after a newer one has succeeded, moving you backwards.
    You get a callback to log failures.
 3. The standard pattern:
    - `commitAsync` in the hot loop for throughput;
-   - `commitSync` once on shutdown, and in `onPartitionsRevoked` during a rebalance, so the final position is definitely stored before you lose the partition.
+   - Attempt a final synchronous commit of completed work while the partitions are still owned. A timeout leaves the outcome uncertain. Resume from the broker's stored offset and tolerate replay.
 4. In Spring Kafka you rarely call either yourself. The container does it, and `syncCommits=true` is the default.
 
 **Trade-offs and what can go wrong**
@@ -163,8 +166,10 @@ The `commit-latency-avg` and commit-rate metrics, plus a WARN log from the async
 - *Why doesn't commitAsync retry?* → Ordering. A retried old commit could overwrite a newer one.
 
 **60-second answer**
-commitSync is safe but blocking; commitAsync is fast but fire-and-forget without retries, because a retried stale commit could move the offset backwards.
-In a hand-written consumer I use async in the loop and a final sync on shutdown and on partition revoke. In Spring Kafka the container handles it, and I just choose the ack mode.
+A synchronous commit lets me wait for confirmation. An asynchronous commit lets the loop continue, so I check its callback for errors. If a newer offset has already been submitted, resending an older failed commit can move the restart position backwards. I handle failure of the final synchronous commit and make replay safe.
+
+**Official reference**
+- [Kafka 4.0 Java consumer commit methods](https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)
 
 ### Q5 [mid] What does auto.offset.reset do? We started a new consumer group and it processed nothing.
 tags: offsets, auto.offset.reset, new-consumer-group, replay
@@ -185,6 +190,7 @@ That the setting only applies when there is **no valid committed offset**, and t
 2. The options:
    - `latest` (default): start from new messages only.
    - `earliest`: start from the oldest retained record.
+   - `by_duration:P3D` (Kafka 4.0): choose a starting offset using a timestamp three days before the reset. Retention limits the history available.
    - `none`: throw, so a human decides.
 3. For important pipelines I prefer an explicit decision. Either `earliest` with idempotent processing, or start at a chosen point in time using
    `kafka-consumer-groups --reset-offsets --to-datetime` before the first start.
@@ -200,8 +206,10 @@ Alert when a group's committed offset is older than the log-start offset (that m
 - *How do you start a group from a timestamp?* → `--reset-offsets --to-datetime`, or `offsetsForTimes()` plus `seek()` in code.
 
 **60-second answer**
-auto.offset.reset only kicks in when a group has no valid committed offset — a new group, or an offset that fell out of retention. `latest` skips history, `earliest` replays everything retained,
-and `none` fails fast. I have seen both failure modes: a new service that skipped data, and a renamed group that replayed a week of emails. So I set it deliberately, and I review group-id changes.
+I first check whether the group has a valid committed offset for each partition. If it does, changing the reset policy leaves that restart position intact. For a fresh group that needs three days of history, Kafka 4.0 supports a duration-based reset. I verify the retention window and make downstream writes safe to repeat.
+
+**Official reference**
+- [Kafka 4.0 consumer reset policies](https://kafka.apache.org/40/configuration/consumer-configs/#consumerconfigs_auto.offset.reset)
 
 ### Q6 [mid] What is a rebalance, what triggers it, and what actually happens during one?
 tags: rebalancing, consumer-groups, group-coordinator, basics
@@ -401,11 +409,10 @@ That you accept duplicates as **normal** and design for them, instead of promisi
 1. Duplicates come from rebalances, retries, producer retries without idempotence, and manual replays. You cannot eliminate them at the consumer, so you make processing idempotent.
 2. Patterns, from simplest:
    - **Natural upsert:** "set status = SHIPPED for order 42" is naturally idempotent.
-   - **Processed-event table:** insert the event id into a table with a unique key **in the same transaction** as the side effect. A duplicate fails the insert and is skipped.
-     This is what we did for loyalty points.
+   - **Processed-event table:** give `event_id` a unique constraint. In PostgreSQL, use `INSERT ... ON CONFLICT (event_id) DO NOTHING RETURNING event_id`. Credit the points only when the insert returns a row, in the same database transaction. Commit the Kafka offset after the database commit succeeds.
    - **Version/conditional update:** only apply an event if its version is newer than the stored one, which also handles out-of-order events.
    - In NoSQL, use a document id equal to the event id with insert-if-absent, or a conditional write (CAS in Couchbase, `IF NOT EXISTS` in Cassandra).
-3. Kafka's exactly-once (transactions plus `read_committed`) covers Kafka-to-Kafka processing. For an external database, idempotent writes *are* your exactly-once.
+3. Kafka transactions can commit output records and consumed offsets together. A separate database needs its own replay protection. In this design the unique event ID protects the points credit for as long as its marker is retained.
 
 **Trade-offs and what can go wrong**
 - The dedupe table grows, so purge it after the replay window, for example retention plus a margin.
@@ -416,8 +423,13 @@ Count of "duplicate skipped" events. A sudden jump correlates with rebalances or
 
 **60-second answer**
 At-least-once means duplicates are normal — from rebalances, retries and replays — so I make the side effect idempotent rather than trying to prevent redelivery. I use a natural upsert if possible.
-Otherwise I store the event id with a unique key in the same transaction as the write, so a duplicate becomes a no-op, plus version checks for ordering. Kafka transactions give exactly-once only within Kafka;
-for a database, the idempotent write is the exactly-once.
+Otherwise I store the event ID and the points credit together. If the worker crashes after the database commit and before the offset commit, replay finds the existing ID and leaves the balance unchanged.
+
+**Related questions**
+- [Trace the same crash before an SQS message is deleted](#/aws/q/aws-01-05)
+
+**Official reference**
+- [PostgreSQL conflict handling and returned rows](https://www.postgresql.org/docs/current/sql-insert.html)
 
 ### Q11 [mid] What is consumer lag, and how do you monitor it?
 tags: lag, monitoring, metrics, burrow, splunk

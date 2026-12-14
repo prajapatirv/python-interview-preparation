@@ -14,7 +14,7 @@ The current bank has **270 AWS cards across 27 topics**. The document import acc
 | [AWS CDK](topics/26.md) | Predict how renaming a construct affects the logical ID and inspect the synthesized template. |
 | [Amazon SageMaker AI](topics/27.md) | Choose batch, asynchronous, serverless or provisioned real-time inference for a workload. |
 
-All 30 supplement cards and 46 imported cards link to AWS documentation checked for their service guidance. The other 194 imported cards still need individual source checks. Independent technical sign-off remains pending. No live AWS deployments were performed.
+All 30 supplement cards and 75 imported cards link to AWS documentation checked for their service guidance. The other 165 imported cards still need individual source checks. Independent technical sign-off remains pending. No live AWS deployments were performed.
 
 ## Imported edition
 
@@ -65,7 +65,7 @@ Source SHA-256: `28be3c63b84adcc5c4c19829e33518fd75b623006a21164b5bfd676b652d509
 
 1. Review the 240 cards in service-sized batches. Check implementation instructions, service limits, costs and historical exam guidance against dated official sources; record findings against the current revision.
 2. Measure coverage per individual service and learning objective. CloudFormation, CDK and SageMaker AI now each have a separate ten-card supplement. Split combined sets for coverage reporting and add genuinely distinct exercises where fewer than ten are available.
-3. Extend the SQS retry links now connecting AWS, Java and Python to Kafka idempotency and database uniqueness. Preserve original question IDs and distinct language-specific examples.
+3. The SQS retry exercise now links to the Java Kafka replay case, which walks through a unique database key and a transaction. The Python worker retry and Java queue links remain available on the same SQS card.
 4. Pilot section-level quality scoring with independent reviewers. Use the prompt's proposed dimensions as a starting rubric. A critical factual error blocks approval regardless of the aggregate score.
 5. Evaluate learner feedback, accessibility and response time before expanding diagram rendering, hands-on labs or scheduled ingestion. Require explicit approval for paid infrastructure or destructive migrations.
 

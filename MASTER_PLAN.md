@@ -6,6 +6,8 @@ The Java concepts pass and GenAI navigation shipped in the December 8 update. Op
 
 ## Implementation tracker
 
+On 14 December 2026, the project owner approved continuing the pending roadmap in this order: Java factual review, Interview Coach evaluation and release checks, Python deep-dive foundations, then AWS service reviews. Record evidence for each batch. Independent factual approval, learner assessments and candidate-specific leadership outcomes require their respective contributors.
+
 | Order | Work and dependency | Acceptance evidence |
 |---|---|---|
 | 0. Establish the baseline | Count the loaded cards and public IDs before adding material. Inspect the parser, review ledger, provider and learner entry points. | Reproducible inventory, duplicate-title candidates, offline gaps and local test results in the [current state audit](CURRENT_STATE_AUDIT.md). |
@@ -33,4 +35,4 @@ For each review, record the supported runtime or framework version, the exact cl
 
 The native AWS bank, curated GenAI links, study plans and local mocks are implemented. The [AWS review and prioritized backlog](AWS/README.md) tracks factual approval, per-service coverage, legacy-bank enrichment and production checks.
 
-The first service expansion adds ten original cards each for CloudFormation, CDK and SageMaker AI. The SQS, Lambda and SNS documentation reviews cover linked delivery and processing failures. The EventBridge and Step Functions review covers routing, replay, target delivery and workflow recovery. Continue with the remaining EC2 and Auto Scaling cards in topic 05. Record independent reviewer decisions separately.
+The first service expansion adds ten original cards each for CloudFormation, CDK and SageMaker AI. The SQS, Lambda and SNS documentation reviews cover linked delivery and processing failures. The EventBridge and Step Functions review covers routing, replay, target delivery and workflow recovery. The EC2 and Auto Scaling review covers capacity, pricing, instance access, health checks and rolling replacement. The Elastic Load Balancing review covers routing, target health and connection handling. The VPC review covers private service access, subnet controls and hybrid connectivity. Continue the AWS queue with Amazon S3 in topic 08. Record independent reviewer decisions separately.

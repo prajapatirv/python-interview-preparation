@@ -19,7 +19,7 @@ loop empty the second time?" bug traces back to confusing them.
 
 ## Must-know points
 
-- **Iterable**: implements `__iter__` returning a *fresh* iterator (list, dict, str, file, range).
+- **Iterable**: accepts `iter(obj)`. A list supplies a fresh iterator. A file object returns itself and advances from its current position.
 - **Iterator**: implements `__next__` **and** `__iter__` returning `self`; raises `StopIteration`
   when exhausted. **Single-pass.**
 - **Generator function**: any function containing `yield`. Calling it runs *no code* — it returns a
@@ -27,13 +27,18 @@ loop empty the second time?" bug traces back to confusing them.
 - **Generators are lazy, single-pass, and preserve local state** between yields.
 - **`yield from`** delegates to a sub-iterable and forwards `send`/`throw`, and evaluates to the
   sub-generator's `return` value.
-- A generator holds **O(1) memory** regardless of how many items it produces.
+- Memory depends on retained state. A running counter needs one counter, while a set of previously seen keys grows as distinct keys arrive.
 
 ---
 
 ## Interview questions and full answers
 
 ### Q1. What is the difference between an iterable and an iterator?
+
+**Start here: the concepts**
+A list can start two independent walks through its elements. An iterator remembers one walk. After consuming a two-item iterator, calling iter() on it hands back the same exhausted object.
+
+**Worked answer**
 
 An **iterable** is anything you can get an iterator *from*: it implements `__iter__`, or (legacy
 protocol) `__getitem__` accepting consecutive integers from 0. A list, dict, string, set, file and
@@ -84,6 +89,11 @@ defensive API documents which it requires.
 
 ### Q2. How does a `for` loop work internally?
 
+**Start here: the concepts**
+A loop gets one iterator and repeatedly asks it for the next item. Exhausting it runs the loop’s else suite, if present. Breaking out of the loop skips that suite.
+
+**Worked answer**
+
 `for x in obj:` desugars to roughly this:
 
 ```python
@@ -94,9 +104,6 @@ while True:
     except StopIteration:
         break
     # ... loop body ...
-else:
-    # the for/else clause runs here — only if StopIteration ended the loop
-    pass
 ```
 
 Three things fall out of this that interviewers ask about:
@@ -113,6 +120,11 @@ Three things fall out of this that interviewers ask about:
 ---
 
 ### Q3. Write a custom iterator class.
+
+**Start here: the concepts**
+A countdown stores the next number to emit. Each call to next() returns that number and decrements the counter. Once the counter reaches zero, every later call raises StopIteration.
+
+**Worked answer**
 
 Implement `__iter__` returning `self` and `__next__` returning the next value or raising
 `StopIteration`.
@@ -168,6 +180,11 @@ class CountdownRange:
 
 ### Q4. What is a generator and how does `yield` work?
 
+**Start here: the concepts**
+Calling a generator function creates an iterator. Its first next() executes up to the first yield. Its second next() resumes with the same local variables immediately after that yield.
+
+**Worked answer**
+
 A **generator function** is any function whose body contains `yield`. Calling it **executes none of
 the body** — it immediately returns a *generator object*, which is an iterator.
 
@@ -210,8 +227,13 @@ print(getgeneratorstate(g))   # GEN_CLOSED
 
 ### Q5. Why are generators memory-efficient? Give a real example.
 
-Because they hold **only the current state**, never the whole sequence. Memory is O(1) in the number
-of items produced.
+**Start here: the concepts**
+A filter that yields matching log lines can discard each line as it advances. A generator that also adds every distinct user ID to a set retains that set between yields. Its memory grows with the number of distinct users.
+
+**Worked answer**
+
+The range generator below retains its iteration state. The list retains a reference to every result.
+The printed sizes measure the objects themselves and exclude objects they reference.
 
 ```python
 import sys
@@ -224,7 +246,7 @@ print(sys.getsizeof(gen))     # ~200 bytes
 ```
 
 The canonical real example is **line-by-line file processing**. A 20 GB log file processed this way
-uses constant memory, because file objects are themselves lazy iterators:
+can stream one line at a time. Peak working memory depends on the longest line and on what the consumer retains:
 
 ```python
 def read_errors(path):
@@ -249,6 +271,11 @@ The same shape is why generators matter for this workspace's other topics:
 ---
 
 ### Q6. What does `yield from` do?
+
+**Start here: the concepts**
+An outer generator can delegate to a child. If the child yields two records and then returns a count, the caller sees the two records. Inside the outer generator, the yield from expression evaluates to the count.
+
+**Worked answer**
 
 `yield from iterable` delegates the whole of the sub-iterable to the caller. It:
 
@@ -291,6 +318,11 @@ list(wrapper())
 ---
 
 ### Q7. Explain `generator.send()`, `throw()` and `close()`.
+
+**Start here: the concepts**
+A suspended yield can receive a value from send(), or an exception from throw(). Start a fresh generator with next() before sending a non-None value. Closing a suspended generator lets a finally block release its resources.
+
+**Worked answer**
 
 These turn a generator from a *producer* into a **coroutine** — something you push values into, not
 just pull from.
@@ -343,6 +375,11 @@ That is precisely the mechanism behind `@contextlib.contextmanager` — see
 
 ### Q8. What happens if you iterate a generator twice?
 
+**Start here: the concepts**
+If sum() consumes a generator of prices, a later loop over that same object finds zero prices. Recreate the generator from a repeatable source for a second pass, or compute both results in a single pass.
+
+**Worked answer**
+
 **The second pass gets nothing.** A generator is an iterator, so it's exhausted after one traversal
 and immediately raises `StopIteration`.
 
@@ -372,6 +409,11 @@ print(list(a), list(b))   # [0, 1, 4] [0, 1, 4]
 ---
 
 ### Q9. Generator expression vs generator function — when do you need which?
+
+**Start here: the concepts**
+Use a generator expression to square each incoming number on demand. A generator function can also hold a running total, handle an invalid input and decide when to yield the next result.
+
+**Worked answer**
 
 A **generator expression** `(f(x) for x in xs)` is the concise form for a simple map/filter. Use it
 when the logic fits on one line.
@@ -408,8 +450,13 @@ def batched_with_flush(rows, n):
 
 ### Q10. Build a lazy data pipeline with generators.
 
+**Start here: the concepts**
+Pull one paid order from the final stage. Parsing and filtering run upstream until one order qualifies. Memory depends on the largest record and any state the stages retain.
+
+**Worked answer**
+
 Chain small single-purpose generator stages. Each stage pulls from the previous one **only when
-asked**, so nothing is materialised and memory stays flat no matter how large the source is. This is
+asked**. Here the stages hold the current record and a lookup table. This is
 the same architecture as a Kafka consumer (`consume → parse → filter → sink`) or a Unix pipe.
 
 ```python
@@ -447,7 +494,7 @@ for event in pipeline:
 
 - Each stage is independently **unit-testable** with a small list as input.
 - Stages **compose** in any order without touching each other.
-- Memory is **O(1)**, so the same code handles 10 records or 10 billion.
+- With a streaming source, fixed-size records and a fixed rates table, the stages use bounded working memory.
 - Nothing executes until you iterate — you can build the pipeline and pass it around.
 
 The trade-offs to acknowledge: **debugging is harder** (a traceback spans several frozen frames), and
@@ -456,6 +503,11 @@ The trade-offs to acknowledge: **debugging is harder** (a traceback spans severa
 ---
 
 ### Q11. Which `itertools` functions do you use most?
+
+**Start here: the concepts**
+Use islice to pull the next three items from an iterator. The fourth item is still available. Choose groupby for consecutive runs of equal keys when the order already groups the records you need.
+
+**Worked answer**
 
 | Function | Does | Typical use |
 |---|---|---|
@@ -492,6 +544,11 @@ first, or use `collections.defaultdict(list)`.
 
 ### Q12. How do you read a large iterable in fixed-size batches?
 
+**Start here: the concepts**
+For seven rows and a batch size of three, expect batches of three, three and one. Building and releasing one batch at a time bounds the number of rows held by the batching step.
+
+**Worked answer**
+
 Python 3.12 has it built in; before that, build it with `islice` and a walrus:
 
 ```python
@@ -523,6 +580,11 @@ for chunk in batched(records, 500):
 ---
 
 ### Q13. What's the difference between `return` and `yield` inside a generator?
+
+**Start here: the concepts**
+Yield sends one item and suspends execution. Return ends iteration. A for loop sees only yielded items, while a delegating generator can collect the returned value with yield from.
+
+**Worked answer**
 
 - **`yield value`** produces a value and *pauses*.
 - **`return value`** *ends* the generator. The value is attached to the `StopIteration` exception as
@@ -602,12 +664,12 @@ nothing.
 
 ## The 60-second spoken answer
 
-> "An iterable gives you a fresh iterator from `__iter__`; an iterator has `__next__`, returns itself
+> "An iterable supplies an iterator. A list supplies a fresh one each time. An iterator has `__next__`, returns itself
 > from `__iter__`, and is single-pass — which is why looping twice over a generator or a
 > `csv.DictReader` silently gives you nothing the second time. A generator function is any function
 > with `yield`; calling it runs no code, it returns a generator object, and each `next()` resumes the
-> frozen frame — locals, instruction pointer and all — until the next `yield`. That makes memory O(1)
-> regardless of how many items you produce, which is how I process 20 GB log files or an unbounded
+> frozen frame — locals, instruction pointer and all — until the next `yield`. Keeping only the current record and bounded state
+> lets me process a large log file or an unbounded
 > Kafka stream. `yield from` delegates to a sub-iterable and forwards `send`/`throw` and the return
 > value. I build data pipelines as chained generator stages because each stage is independently
 > testable and nothing materialises; from `itertools` I use `islice`, `chain`, `accumulate` and
