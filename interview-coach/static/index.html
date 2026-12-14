@@ -196,7 +196,32 @@ nav.views button { min-height: 36px; }
 .q:has(> .qh[aria-expanded="true"]) { border-color: var(--accent); }
 .qh::after { content: ""; flex: 0 0 7px; height: 7px; margin: 5px 3px 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .qh[aria-expanded="true"]::after { transform: translateY(3px) rotate(225deg); }
+.java-diagram { margin: 16px 0; padding: clamp(14px, 2vw, 22px); border: 1px solid var(--line); border-inline-start: 4px solid var(--accent); border-radius: 10px; background: var(--panel-2); }
+.java-diagram figcaption { font-size: 19px; line-height: 1.3; font-weight: 700; }
+.java-diagram p { max-width: 72ch; margin: 8px 0 12px; }
+.diagram-track { padding: 0; margin: 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; list-style: none; }
+.diagram-track li { position: relative; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.diagram-track li + li::before { content: ''; position: absolute; top: 50%; inset-inline-start: -17px; width: 16px; border-top: 2px solid var(--line); }
+.diagram-track strong, .diagram-track span { display: block; }
+.diagram-track span { font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+.diagram-track [data-state="Finished"] { background: var(--good-soft); }
+.diagram-track [data-state="Pending"], .diagram-track [data-state="Skipped"] { background: var(--warn-soft); }
+.diagram-track [data-state="Read next"], .diagram-track [data-state="Will replay"] { border-color: var(--accent); background: var(--accent-soft); }
+@media (prefers-reduced-motion: no-preference) {
+  .diagram-track li { transition: background-color .18s ease-out, border-color .18s ease-out; }
+}
+.diagram-choice { font-weight: 600; }
+.diagram-choice select { display: block; margin-top: 4px; max-width: 100%; }
+.java-diagram .diagram-caption { margin-top: 12px; }
+.visual-examples { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 16px; margin: 12px 0 16px; }
+.visual-examples h2 { font-size: 16px; margin: 0; }
+@media (max-width: 540px) {
+  .diagram-track { grid-template-columns: 1fr; gap: 8px; }
+  .diagram-track li { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .diagram-track li + li::before { inset-inline-start: 16px; top: -9px; height: 8px; width: 0; border-inline-start: 2px solid var(--line); border-top: 0; }
+}
 </style>
+<script defer src="/static/java-diagrams.js"></script>
 </head>
 <body>
 <header>
@@ -461,6 +486,10 @@ function parseScores(text) {
 
 // ---------------------------------------------------------------- question card
 let learningTerms = [];
+const javaDiagrams = {
+  '9423eabb2581': { tag: 'java-hashset-diagram', title: 'HashSet collisions' },
+  '9cc5ddd0f533': { tag: 'kafka-offset-diagram', title: 'Kafka offset commits' },
+};
 function termsHtml(text) {
   const words = new Set(text.toLowerCase().match(/[a-z0-9]+/g) || []);
   const terms = learningTerms.filter(t => words.has(t.term.toLowerCase()) || words.has(t.term.toLowerCase() + 's'));
@@ -486,7 +515,9 @@ function sectionsHtml(q, quick) {
     return '<div class="sec ' + esc(s.key) + '"><div class="lbl">' +
     esc(s.key === 'concepts' ? 'The idea in plain language' : s.label) +
     '</div><div class="md">' + md(s.md) + '</div></div>' +
-    (s.key === 'concepts' ? termsHtml(q.title + ' ' + s.md) : '');
+    (s.key === 'concepts' ? termsHtml(q.title + ' ' + s.md) : '') +
+    (!quick && s.key === 'concepts' && q.stack === 'java' && javaDiagrams[q.id]
+      ? '<' + javaDiagrams[q.id].tag + '></' + javaDiagrams[q.id].tag + '>' : '');
   }).join('');
 }
 // a card that already carries the concepts-first answer needs no AI to be understood
@@ -663,6 +694,9 @@ function renderHome(main) {
   const path = '#/' + S.stack + '/';
   main.innerHTML = '<div class="study-intro"><h1>' + esc(st.title) + ' interview preparation</h1><p>' + st.total.toLocaleString() +
     ' questions across ' + st.topics.filter(t => t.total).length + ' topics.</p></div>' +
+    (S.stack === 'java' ? '<section class="visual-examples"><h2>Interactive examples</h2>' +
+      Object.entries(javaDiagrams).map(([id, diagram]) => '<a href="' + path + 'q/' + id + '">' + diagram.title + '</a>').join('') +
+      '</section>' : '') +
     '<div id="track-pick"></div><div id="track-body"></div>' +
     '<div class="hero">' +
       '<a class="card" href="' + path + 'ask"><b>Ask a question</b><span>Explore an interview question using the study bank.</span></a>' +
