@@ -1,27 +1,52 @@
 # Vector senior Java interview deck
 
-[Open the dedicated Interview Coach topic](http://127.0.0.1:8100/#/java/topic/vector-java) · [Read the 25 questions and answers](25-Rapid-Revision.md) · [Coding exercise](coding/EnrollmentCounts.md)
+[Open the dedicated Interview Coach topic](http://127.0.0.1:8100/#/java/topic/vector-java) · [Preparation roadmap](00-Preparation-Roadmap.md) · [Top 100 with spoken answers](25-Top-100-Questions.md) · [Last-minute revision](26-Last-Minute-Revision.md) · [Mock interviews](24-Mock-Interviews.md) · [Validation and status](VALIDATION.md)
 
-This directory is the Vector deck. Its source prompt stays one directory above it. The Coach reads the same Markdown as the offline deck. Each question has a stable ID, a spoken answer, a practical check and an answered follow-up. In Coach, use **Practice mode** to answer before revealing the explanation, or **Mock round on this topic** to rehearse this deck alone. The related links inside answers open the original Java cards in Coach.
+This directory is the Vector deck. Its source prompt, [Vector_Java_Interview_Master_Prompt.md](../Vector_Java_Interview_Master_Prompt.md), stays one directory above it. The decision to use a dedicated `vector-java-interview/` folder is recorded here, as the prompt requires. The Coach reads the same Markdown as the offline deck through [`skills/java/19_vector_java.md`](../../../interview-coach/skills/java/19_vector_java.md). Each question has a stable ID, a spoken answer, a practical check and answered follow-ups. In Coach, use **Practice mode** to answer before revealing the explanation, or **Mock round on this topic** to rehearse this deck alone.
+
+**Honest status:** 267 of the 600 planned primary questions are written, with full answers. The rest of the master prompt's targets are still open; [VALIDATION.md](VALIDATION.md) lists the exact gaps per module and the next work.
+
+## Where things are
+
+| Need | File |
+|---|---|
+| Schedules (24 hours, 3 days, 7 days) | [00-Preparation-Roadmap.md](00-Preparation-Roadmap.md) |
+| 25 mandatory questions | [25-Rapid-Revision.md](25-Rapid-Revision.md) |
+| Module banks 01-20 | [Core Java](01-Core-Java.md) · [Patterns](02-Design-Patterns.md) · [Collections](03-Collections.md) · [Concurrency](04-Multithreading.md) · [Exceptions](05-Exception-Handling.md) · [Modern Java](06-Modern-Java.md) · [JVM](07-JVM-Performance.md) · [Spring Core](08-Spring-Core.md) · [Spring MVC](09-Spring-MVC.md) · [Spring Boot](10-Spring-Boot.md) · [Security](11-Spring-Security.md) · [JPA](12-JPA-Hibernate.md) · [Microservices](13-Microservices-REST.md) · [MySQL](14-MySQL-SQL.md) · [Testing](15-JUnit-Mockito.md) · [Migration](16-Technology-Migration.md) · [AWS/Docker/CI](17-AWS-Docker-CICD.md) · [SonarQube](18-SonarQube.md) · [AI](19-Claude-AI-Engineering.md) · [Resume](20-Resume-Based-Questions.md) |
+| P0 implementation drills | [01-P0-Implementation.md](01-P0-Implementation.md) |
+| 30 production scenarios | [22-Production-Scenarios.md](22-Production-Scenarios.md) |
+| Runnable coding exercises | [coding/](coding/) (32 checked exercises in five Java programs) |
+| Six mock rounds and key | [24-Mock-Interviews.md](24-Mock-Interviews.md) · [answer key](24-Mock-Answer-Key.md) |
+| Cheat sheets and flashcards | [26-Last-Minute-Revision.md](26-Last-Minute-Revision.md) · [28-Flashcards.md](28-Flashcards.md) |
+| Progress | [27-Interview-Readiness-Tracker.md](27-Interview-Readiness-Tracker.md) |
+| Client research (unverified) | [29-Account-Research.md](29-Account-Research.md) |
+| Machine-readable index | [manifest.json](manifest.json) |
 
 ## Ten-question diagnostic
 
-Answer Q1, Q2, Q5, Q8, Q10, Q12, Q14, Q18, Q23 and Q25 without notes. Allow 60 seconds per answer and two minutes per practical check. Mark each as **explain**, **trace**, or **revisit** according to what you could demonstrate. For Q25, distinguish your own contribution from hypothetical advice.
+Answer Q1, Q2, Q5, Q8, Q10, Q12, Q14, Q18, Q23 and Q25 without notes. Allow 60 seconds per answer and two minutes per practical check. Mark each as **explain**, **trace**, or **revisit** according to what you could demonstrate. For Q25, distinguish your own contribution from hypothetical advice. The numbering of the first 29 questions is unchanged.
 
 ## Study routes
 
 | Time available | Sequence |
 |---|---|
-| Next 24 hours | Three 75-minute blocks for Q1–8 and the coding exercise, Q9–16, then Q17–25. Break between blocks, sleep normally, and spend 30 minutes the next morning repeating the diagnostic misses. |
-| Three days | Day 1 Java, collections and concurrency (Q1–8). Day 2 Spring request and transaction flow (Q9–19). Day 3 reliability, SQL, testing, migration and project rehearsal (Q20–25), followed by a timed mock. |
-| Seven days | 1 identity and collections; 2 concurrency and coding; 3 container and MVC; 4 transactions, security and persistence; 5 REST, SQL and tests; 6 migration and AI project evidence; 7 a 60-minute mock and a second attempt on missed questions. |
+| Next 24 hours | Follow the [crash course](00-Preparation-Roadmap.md): the [Top 100](25-Top-100-Questions.md) in three blocks with breaks and sleep, the cheat sheets, the resume stories and one combined mock. |
+| Three days | Day 1 Java foundations, day 2 Spring and persistence, day 3 migration, SQL, testing, DevOps, stories and a timed mock. |
+| Seven days | One theme per day, then two timed mocks and a second attempt on missed cards. Details in the roadmap. |
 
-## Coding and project rehearsal
+## Rules this deck follows
 
-After the 25 rapid questions, use the [four P0 implementation drills](01-P0-Implementation.md) to practice defensive copies, failed futures, MVC content negotiation and Boot configuration validation.
+- Hypothetical practice scenarios are labelled as hypothetical. Nothing here describes the real client's architecture.
+- Your own experience is never invented. The [resume module](20-Resume-Based-Questions.md) and the [migration checklist](16-Technology-Migration.md) mark every personal fact as **CONFIRM**; fill them from your tickets and commits before saying them aloud.
+- SonarLint is explained conceptually only, because no hands-on experience is claimed.
+- Version-sensitive statements carry their version. Verify against the linked official documentation before quoting a number you are unsure of.
 
-Run the [enrollment exercise](coding/EnrollmentCounts.md) after Q3 and Q8. For the project round, prepare one specific change you personally made, the baseline behavior, how you verified it and the outcome you can substantiate. Keep client details and personal evidence in your private notes.
+## Maintaining the deck
 
-## Coverage and resume point
+```text
+py build_manifest.py      # rebuild manifest.json, extend the tracker, check IDs, sections and relative links
+py build_top100.py        # regenerate 25-Top-100-Questions.md from the cards
+java coding/StringsAndArrays.java    # and the other programs in coding/
+```
 
-The [manifest](manifest.json) lists 29 of the planned 600 primary questions. The first 25 follow the mandatory revision list in order. Four additional P0 drills and one of the planned 50 standalone coding exercises are ready. Use the [readiness tracker](27-Interview-Readiness-Tracker.md) to record attempts and revisit errors. The larger module bank, standalone troubleshooting pack, full mock packs and application labs remain open. Resume with Core Java and Spring Boot module expansions.
+Add a question by appending a `### Qnn [senior] title` block with a unique `qid: vector-java-nnn` to the right module, then run the manifest script. The Coach picks it up without a code change.
