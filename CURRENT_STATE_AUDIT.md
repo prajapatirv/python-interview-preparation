@@ -164,3 +164,22 @@ The baseline was `main@7c98c27fc156eb6aba10518b2c51721a2c0df9e1` with no tracked
 **Local checks.** CPython 3.14.0 on Windows ran the four CI pytest suites: shared prepkit 15 passed, Coach 114 passed and four live Supabase tests skipped without dedicated credentials, Python runner 36 passed, preparation examples suite 73 passed. Each suite exited 0. An initial invocation of a nonexistent preparation-suite tests directory returned 1; collection from its CI working directory passed. Ruff, the 65 Python example runs, 297 index links and 36 cross-language pairs passed. The final scoped real-bank run passed 21 tests.
 
 The full serial Java example check, `bash java/java-interview-prep/verify_examples.sh`, passed 61 of 61 on OpenJDK 26.0.1 (exit 0). The older parallel-run failure remains unexplained. Reproduction entry points are `python interview-coach/scripts/review_status.py --changed`, `ruff check .`, `python scripts/verify_examples.py`, `python scripts/check_content.py` and `python -m pytest` from each CI suite directory.
+
+## Spring foundation review, 15 December 2026
+
+Starting from `76aef4f`, eight [Spring foundation cards](java/java-interview-prep/interview-scenarios/21_spring_boot_foundations.md) received source checks and practical exercises. The references cover Spring Framework bean and transaction behavior and Jakarta Persistence 3.2. Each card retains its public ID and records its pending independent review.
+
+| Card | Stable ID | Registry digest prefix | Learner check |
+|---|---|---|---|
+| Q2 Bean scopes | `539bad6512af` | `ad60b666ec6c` | Compare two singleton definitions of the same class. |
+| Q4 Bean registration | `1990fb06b09a` | `4c880b92d889` | Predict a direct factory call with configuration proxying disabled. |
+| Q6 Bean lifecycle | `1f08f29c3a90` | `9f11e8c12e0f` | Place constructor injection and initialization callbacks in order. |
+| Q7 AOP proxies | `696d704ef4b8` | `4fe72bcaa14d` | Trace an external interface call and an internal call to the same final implementation method. |
+| Q23 Entity states | `4e979f85cabb` | `59fffde33e30` | Identify which object a persistence context tracks after merge. |
+| Q26 Declarative transactions | `7338dc63a66d` | `06d19c0f9ffb` | Compare checked and unchecked exceptions at the proxy boundary. |
+| Q27 Propagation | `0ac5a26153d2` | `3a76d694afaf` | Predict outer commit after a rollback-only marker or savepoint rollback. |
+| Q44 Service boundaries | `9995b521214e` | `5a15d406fc66` | Follow two repository writes through shared and independent transactions. |
+
+The core IoC and AOP examples compiled with OpenJDK 26.0.1 using `javac --release 21` and both ran successfully. The [JDK proxy simulation](java/java-interview-prep/examples/06_spring_core/02_aop_proxy_and_self_invocation.java) logged one transaction around a self-call, rollback on IllegalStateException and commit on IOException under its modeled default rules. A separate SQLite savepoint experiment retained only the outer write. Actual Spring transaction-manager and JPA provider behavior was checked against documentation; these executions used local models.
+
+The full Coach suite passed 114 tests with four credential-dependent Supabase skips. All 297 index links and 36 cross-language pairs passed. Registry sync retained all 3,385 ID/topic/source tuples and verified the eight offline Basics explanations. The historical changed-answer count moved from 48 to 49 (ledger exit 1). The next Java batch should cover database concurrency and transaction retries. To roll back, revert this batch commit and resync the registry.

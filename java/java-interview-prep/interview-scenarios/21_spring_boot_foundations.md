@@ -68,14 +68,14 @@ tags: spring, bean-scope, singleton, prototype, dependency-injection, scoped-pro
 - **Bean**: an object that Spring creates and manages for you, instead of you calling `new`.
 - **Container (ApplicationContext)**: the Spring runtime that creates beans, wires them together and keeps them.
 - **Scope**: the rule that says how many instances of a bean exist and how long each lives.
-- **Singleton**: one shared instance per container, per bean definition. This is not the classic one-per-JVM design pattern. Every class that asks for it gets the same object.
+- **Singleton**: one shared instance per bean definition per container, per bean definition. This is not the classic one-per-JVM design pattern. Every class that asks for it gets the same object.
 - **Prototype**: a new instance every time the bean is requested from the container. Spring creates it and hands it over, but does not track it afterwards, so destroy callbacks such as `@PreDestroy` are not called.
 - **Request, session, application scopes**: web-only scopes. A request-scoped bean lives for one HTTP request, a session-scoped bean for one user's session, and an application-scoped bean for the whole web application. They only work in a web-aware context. (There is also a `websocket` scope.)
 - **Thread-safe / stateless**: many threads can use the object at once without corrupting it. Stateless means it holds no per-user data in fields.
 - **Proxy**: a stand-in object that looks like the real bean but looks up the correct real instance on each call.
 
 **The live scenario**
-A checkout service handles about 50 concurrent users. A developer adds a field `List<Item> cart` to a `@Service` class. Spring makes services singletons by default, so all 50 users share one list. In testing with one user everything works. In production, customers start seeing items from other people's carts, and support gets about 30 complaints in an hour. The fix is to keep the cart in a local variable or a session-scoped bean, and keep the service stateless.
+Illustrative scenario. A checkout service handles about 50 concurrent users. A developer adds a field `List<Item> cart` to a `@Service` class. Spring makes services singletons by default, so all 50 users share one list. In testing with one user everything works. In production, customers start seeing items from other people's carts, and support gets about 30 complaints in an hour. The fix is to keep the cart in a local variable or a session-scoped bean, and keep the service stateless.
 
 **What the interviewer is really checking**
 Whether you know that singleton is the default and what that means for thread safety. Also whether you know the prototype-into-singleton trap.
@@ -86,7 +86,7 @@ Whether you know that singleton is the default and what that means for thread sa
 3. Explain prototype. Use it when each caller needs its own object with its own state. Spring gives a fresh one per request to the container but does not manage its destruction, so you must clean up resources yourself.
 4. Explain the trap. A singleton is built once, and its dependencies are injected at that moment. If you inject a prototype into it, the prototype is created once and then stays fixed. You get one instance, not a new one each time.
 5. Fix the trap with `ObjectProvider<T>`, which asks the container for a fresh instance on demand. The alternative is a scoped proxy, which injects a stand-in that resolves the right instance on every call.
-6. The same issue applies to request or session beans injected into singletons. These need a scoped proxy too, otherwise Spring cannot inject them at startup.
+6. The same issue applies to request or session beans injected into singletons. A scoped proxy or a provider lets the singleton resolve the target while the appropriate request or session scope is active.
 
 ```java
 private final ObjectProvider<ReportBuilder> builders;
@@ -112,7 +112,13 @@ ReportBuilder b = builders.getObject(); // new prototype each call
 - *Does Spring call `@PreDestroy` on prototype beans?* -> No. The container creates and hands them over but does not manage their full lifecycle, so you must release their resources yourself.
 
 **60-second answer**
-A bean scope decides how many instances Spring creates and how long they live. The default is singleton, meaning one shared instance per container, so it must be stateless or thread-safe because many threads use it. Prototype gives a new instance each time it is requested, but Spring does not manage its destruction. The web scopes are request, session and application, and they only work in a web application. The classic trap is injecting a prototype into a singleton: injection happens once, so you only ever get one instance. To fix it I use `ObjectProvider<T>` or a scoped proxy, and I keep per-user state out of singleton fields.
+A bean scope decides how many instances Spring creates and how long they live. The default is singleton, meaning one shared instance per bean definition per container, so it must be stateless or thread-safe because many threads use it. Prototype gives a new instance each time it is requested, but Spring does not manage its destruction. The web scopes are request, session and application, and they only work in a web application. The classic trap is injecting a prototype into a singleton: injection happens once, so you only ever get one instance. To fix it I use `ObjectProvider<T>` or a scoped proxy, and I keep per-user state out of singleton fields.
+
+**Practical check**
+Register two singleton definitions of the same class. Repeated lookups of one definition resolve to its shared instance. Looking up the second definition can return a different instance.
+
+**Source and review**
+Checked 15 December 2026. Independent factual review pending. [Bean scopes](https://docs.spring.io/spring-framework/reference/core/beans/factory-scopes.html)
 
 ### Q3 [fresher] What does `@SpringBootApplication` do?
 tags: spring boot, annotations, auto-configuration, component-scan, ioc, configuration, basics
@@ -175,7 +181,7 @@ tags: spring, spring-boot, ioc, component-scanning, stereotype-annotations, depe
 - **`@Configuration` class and `@Bean` method**: a class holding methods that you write to build beans by hand. Whatever the method returns is registered as a bean.
 
 **The live scenario**
-A team ran an order service handling about 200 requests per second. A class that used JPA's `EntityManager` directly was annotated `@Component`. Another class caught `DataIntegrityViolationException` to return HTTP 409 for duplicate orders. After a promotion, duplicates appeared and customers got HTTP 500 instead of 409. About 3% of requests failed. The cause was that the persistence layer threw a raw JPA exception, because exception translation only applies to beans marked `@Repository`. The catch block never matched. Changing `@Component` to `@Repository` fixed it.
+Illustrative scenario. A team ran an order service handling about 200 requests per second. A class that used JPA's `EntityManager` directly was annotated `@Component`. Another class caught `DataIntegrityViolationException` to return HTTP 409 for duplicate orders. After a promotion, duplicates appeared and customers got HTTP 500 instead of 409. About 3% of requests failed. The cause was that the persistence layer threw a raw JPA exception, because exception translation only applies to beans marked `@Repository`. The catch block never matched. Changing `@Component` to `@Repository` fixed it.
 
 **What the interviewer is really checking**
 Whether you know that three of these annotations are scanning labels with different meanings, and that `@Bean` is a different mechanism, not just another label.
@@ -183,14 +189,14 @@ Whether you know that three of these annotations are scanning labels with differ
 **How I answer it**
 1. **`@Component` is the generic one.** Spring finds it by scanning and registers the class as a bean. Use it when no other label fits.
 2. **`@Service` marks business logic.** It adds no extra behaviour today. It documents the layer, and tools or aspects can target it.
-3. **`@Controller` marks the web layer.** It handles HTTP requests. `@RestController` is `@Controller` plus `@ResponseBody`, so return values become JSON.
+3. **`@Controller` marks the web layer.** It handles HTTP requests. `@RestController` is `@Controller` plus `@ResponseBody`, so a message converter writes the response body in the negotiated format.
 4. **`@Repository` marks data access and adds real behaviour.** Beans carrying it get their persistence exceptions translated into `DataAccessException`. Spring Boot registers the translator automatically. Spring Data interfaces such as `JpaRepository` already get this, so you don't annotate them.
 5. **`@Bean` is different.** It goes on a method, not a class, and Spring registers the returned object. Use it for third-party classes you can't annotate, or when construction needs custom logic.
 ```java
 @Configuration
 class AppConfig { @Bean ObjectMapper mapper() { return new ObjectMapper(); } }
 ```
-6. **Use `@Bean` inside `@Configuration`.** Spring then ensures that calling one `@Bean` method from another returns the same singleton, not a new object. In a plain `@Component` it still works, but without that guarantee.
+6. **Use `@Bean` inside `@Configuration`.** With the default proxyBeanMethods=true, Spring ensures that calling one `@Bean` method from another returns the same singleton, not a new object. In a plain `@Component` it still works, but without that guarantee.
 
 **Trade-offs and what can go wrong**
 - Using `@Component` everywhere works but loses the documentation value of the layer. It also loses translation if the class is really a repository.
@@ -205,12 +211,18 @@ class AppConfig { @Bean ObjectMapper mapper() { return new ObjectMapper(); } }
 - Alert on a rising 5xx rate per endpoint.
 
 **Follow-ups to expect**
-- *What does `@RestController` add?* -> It combines `@Controller` and `@ResponseBody`, so return values are written as JSON, not treated as view names.
+- *What does `@RestController` add?* -> It combines `@Controller` and `@ResponseBody`, so message converters write return values to the HTTP response body.
 - *Why not use `@Component` for everything?* -> It works, but you lose clear layering, and `@Repository` exception translation only applies to `@Repository` beans.
-- *Why does `@Bean` usually sit in a `@Configuration` class?* -> Spring proxies that class so inter-bean method calls return the same singleton. Without it, each call would create a new object.
+- *Why does `@Bean` usually sit in a `@Configuration` class?* -> In full configuration mode Spring intercepts those calls to resolve the managed bean. Without it, each call would create a new object.
 
 **60-second answer**
-`@Component`, `@Service`, `@Repository` and `@Controller` are class-level labels. Spring finds them by component scanning and registers each class as a bean. `@Component` is the generic one. `@Service` marks business logic and `@Controller` marks the web layer. `@Repository` marks data access and also translates database exceptions into Spring's common `DataAccessException`. `@Bean` is different: it goes on a method inside a `@Configuration` class, and Spring registers whatever that method returns. I use it for third-party classes I can't annotate, or when creation needs custom logic. I once saw a 500 error where a 409 was expected, because a data class was labelled `@Component`, so its exceptions were never translated.
+`@Component`, `@Service`, `@Repository` and `@Controller` are class-level labels. Spring finds them by component scanning and registers each class as a bean. `@Component` is the generic one. `@Service` marks business logic and `@Controller` marks the web layer. `@Repository` marks data access and also translates database exceptions into Spring's common `DataAccessException`. `@Bean` is different: it goes on a method inside a `@Configuration` class, and Spring registers whatever that method returns. I use it for third-party classes I can't annotate, or when creation needs custom logic. Mapping a translated persistence exception to HTTP 409 is a separate web-layer decision.
+
+**Practical check**
+Call a singleton factory method directly from another factory method with proxyBeanMethods=false. This is a regular Java call. Inject the dependency as a factory-method parameter to obtain the container-managed instance.
+
+**Source and review**
+Checked 15 December 2026. Independent factual review pending. [Bean methods and configuration modes](https://docs.spring.io/spring-framework/reference/core/beans/java/basic-concepts.html)
 
 ### Q5 [mid] How does auto-configuration work?
 tags: spring-boot, auto-configuration, conditional, classpath, actuator, dependency-injection, basics
@@ -280,14 +292,14 @@ tags: spring, bean-lifecycle, ioc, dependency-injection, beanpostprocessor, aop-
 - **Destruction callbacks**: `@PreDestroy`, `DisposableBean.destroy()` and a custom `destroy-method`. They run when the container closes, so the bean can release resources.
 
 **The live scenario**
-A payments service has a `@PostConstruct` method that loads 200,000 reference rows into a cache. It takes about 90 seconds in production. The Kubernetes liveness probe starts checking at 60 seconds, so the pod is killed before it finishes and restarts in a loop. A second bug appeared in the same code. The developer called a `@Transactional` method from that `@PostConstruct`, and it ran with no transaction. At that point the proxy didn't exist yet, so the annotation had no effect.
+Illustrative scenario. A payments service has a `@PostConstruct` method that loads 200,000 reference rows into a cache. It takes about 90 seconds in production. The Kubernetes liveness probe starts checking at 60 seconds, so the pod is killed before it finishes and restarts in a loop. A second bug appeared in the same code. The developer called a `@Transactional` method from that `@PostConstruct`, and it ran with no transaction. At that point the proxy didn't exist yet, so the annotation had no effect.
 
 **What the interviewer is really checking**
 Whether you know the order of the steps, and whether you can use that order to explain real bugs. The key ones are why proxies appear late, why `@PostConstruct` is a poor place for heavy work, and why annotations sometimes "don't work".
 
 **How I answer it**
-1. **Instantiate**: the container calls the constructor and creates a plain, empty object. It must exist before anything can be wired into it.
-2. **Inject dependencies**: Spring fills in constructor arguments, setters and `@Autowired` fields, so the bean has its collaborators.
+1. **Instantiate**: Spring resolves constructor arguments before it invokes the constructor. The new instance already has its constructor-injected collaborators.
+2. **Inject dependencies**: Spring performs the remaining setter and field injection, so the bean has its collaborators.
 3. **Aware callbacks**: if the bean implements an `Aware` interface, Spring passes it its name, the bean factory or the context.
 4. **`BeanPostProcessor.postProcessBeforeInitialization`**: every BPP runs. This is also where `@PostConstruct` is handled, because Spring's annotation processor is itself a BPP. So `@PostConstruct` runs first, then `afterPropertiesSet()`, then any custom `init-method`.
 5. **`BeanPostProcessor.postProcessAfterInitialization`**: Spring's AOP BPP wraps the finished bean in a proxy here, so the bean is fully initialized before it is wrapped. This explains the bugs in step 4's `@PostConstruct` call (no proxy yet) and in self-invocation (`this.method()` bypasses the proxy). In the rare case of a circular dependency, the proxy can be created earlier.
@@ -312,7 +324,13 @@ Whether you know the order of the steps, and whether you can use that order to e
 - *Does `@PreDestroy` run for prototype beans?* -> No. Spring creates and hands them over, then forgets them, so the caller must clean up.
 
 **60-second answer**
-Spring creates the bean with its constructor, then injects its dependencies. It then calls any `Aware` callbacks and runs the BeanPostProcessors' "before" step, which is where `@PostConstruct` runs, followed by `afterPropertiesSet` and any custom init-method. Then the "after" BeanPostProcessors run, and this is where AOP wraps the bean in a proxy for `@Transactional` and similar annotations. After that the bean is ready, and on shutdown `@PreDestroy` runs. Because the proxy appears only at the end, annotations don't work inside `@PostConstruct` or on self-calls. That is why I keep heavy startup work out of `@PostConstruct`.
+Spring resolves constructor dependencies, constructs the bean, then performs field and setter injection. It then calls any `Aware` callbacks and runs the BeanPostProcessors' "before" step, which is where `@PostConstruct` runs, followed by `afterPropertiesSet` and any custom init-method. Then the "after" BeanPostProcessors run, and this is where AOP wraps the bean in a proxy for `@Transactional` and similar annotations. After that the bean is ready, and on shutdown `@PreDestroy` runs. Because the proxy appears only at the end, annotations don't work inside `@PostConstruct` or on self-calls. That is why I keep heavy startup work out of `@PostConstruct`.
+
+**Practical check**
+Given a constructor that needs a repository, predict when the repository reference must be available. Then trace a call to this.load() during initialization. Transactional work can instead run through an injected, initialized collaborator.
+
+**Source and review**
+Checked 15 December 2026. Independent factual review pending. [Bean initialization and destruction](https://docs.spring.io/spring-framework/reference/core/beans/factory-nature.html)
 
 ### Q7 [mid] How does Spring AOP work and what is the self-invocation problem?
 tags: spring, aop, proxy, cglib, transactional, self-invocation, basics
@@ -325,7 +343,7 @@ tags: spring, aop, proxy, cglib, transactional, self-invocation, basics
 - **Weaving:** AspectJ rewrites the bytecode itself, at compile time or class-load time, so no proxy is involved.
 
 **The live scenario**
-An order service handles about 2,000 orders per minute. `placeOrder()` calls `this.writeAudit()`, which is marked `@Transactional(REQUIRES_NEW)` so the audit row survives even if the order rolls back. About 3% of orders (roughly 60 per minute) fail validation. Compliance found that none of those failures had audit rows. The audit ran inside the outer transaction and rolled back with it, because the `this.` call never went through the proxy and the annotation was ignored.
+Illustrative scenario. An order service handles about 2,000 orders per minute. `placeOrder()` calls `this.writeAudit()`, which is marked `@Transactional(REQUIRES_NEW)` so the audit row survives even if the order rolls back. About 3% of orders (roughly 60 per minute) fail validation. Compliance found that none of those failures had audit rows. The audit ran inside the outer transaction and rolled back with it, because the `this.` call never went through the proxy and the annotation was ignored.
 
 **What the interviewer is really checking**
 Whether you know that annotations like `@Transactional` work through a proxy and not through magic on the class. They also want to see whether you can predict when the proxy is skipped and name the fixes.
@@ -340,7 +358,7 @@ Whether you know that annotations like `@Transactional` work through a proxy and
    - Use AspectJ weaving (`@EnableTransactionManagement(mode = ASPECTJ)`), which has no proxy and so no self-invocation gap, but needs a build or agent setup.
 5. **Visibility and `final` rules:**
    - `private` methods are never intercepted.
-   - Before Spring 6.0, only `public` methods were intercepted. From 6.0, CGLIB proxies also support `protected` and package-visible methods for `@Transactional`.
+   - For declarative transactions, Spring 6.0 added default class-proxy support for `protected` and package-visible methods for `@Transactional`.
    - CGLIB cannot subclass a `final` class. A `final` method cannot be overridden, so it is silently not intercepted.
    - Objects created with `new` are not Spring beans and get no proxy at all.
 
@@ -357,10 +375,10 @@ public void writeAudit(...) { }   // call it from ANOTHER bean
 
 **How I'd monitor it**
 - Write an integration test that forces a failure and asserts the audit row exists.
-- In test, set `org.springframework.transaction` logging to DEBUG. If there is no "Creating new transaction" line for the inner method, the proxy was skipped.
+- In test, set `org.springframework.transaction` logging to DEBUG. Use REQUIRES_NEW for this check and verify the committed rows. A REQUIRED method can cross a proxy and join an existing transaction without creating another.
 - Use `AopUtils.isAopProxy(bean)` to check that a bean is proxied.
 - For `@Async`, search Splunk for the thread name. If the log shows `http-nio-…` instead of your async executor, the call ran synchronously.
-- For `@Cacheable`, check that Micrometer `cache.gets` hit/miss counters move. If they never appear, the cache is not being called.
+- For `@Cacheable`, repeat the same external call and count executions of the target method. Cache hit/miss metrics can corroborate the result when instrumentation is enabled.
 
 **Follow-ups to expect**
 - *JDK proxy vs CGLIB?* -> JDK needs an interface and intercepts only interface methods. CGLIB subclasses the class, and Spring Boot defaults to it.
@@ -368,7 +386,13 @@ public void writeAudit(...) { }   // call it from ANOTHER bean
 - *Does self-invocation also break `@Async`?* -> Yes. The method runs on the caller's thread because no proxy submits it to the executor.
 
 **60-second answer**
-Spring AOP works with proxies. At startup Spring wraps beans that have annotations like `@Transactional`, `@Async` or `@Cacheable` in a proxy, using JDK or CGLIB, and other beans receive the proxy. The proxy runs the extra behaviour, such as starting a transaction, and then calls the real object. The self-invocation problem is that when a method calls another method in the same class, the call goes through `this`, not the proxy, so the annotation is ignored. The best fix is to move the method into another bean. Other options are injecting the bean into itself, using `AopContext.currentProxy()`, or switching to AspectJ weaving. I also remember that private methods are never intercepted, that before Spring 6 only public methods were, and that `final` classes and methods cannot be proxied by CGLIB.
+Spring AOP works with proxies. At startup Spring wraps beans that have annotations like `@Transactional`, `@Async` or `@Cacheable` in a proxy, using JDK or CGLIB, and other beans receive the proxy. The proxy runs the extra behaviour, such as starting a transaction, and then calls the real object. The self-invocation problem is that when a method calls another method in the same class, the call goes through `this`, not the proxy, so the annotation is ignored. The best fix is to move the method into another bean. Other options are injecting the bean into itself, using `AopContext.currentProxy()`, or switching to AspectJ weaving. I also remember that private methods are never intercepted, that class proxies need overridable methods, and that interface proxies can advise calls to a final implementation method.
+
+**Practical check**
+Compare proxy.audit() with transfer() calling this.audit(). The JDK interface proxy can intercept the external call even when the implementation method is final. The internal call continues in the outer transaction without a separate audit boundary.
+
+**Source and review**
+Checked 15 December 2026. Independent factual review pending. [Proxying mechanisms](https://docs.spring.io/spring-framework/reference/core/aop/proxying.html)
 
 ### Q8 [mid] Circular dependency - why does it happen and how to fix?
 tags: spring, spring-boot, dependency-injection, circular-dependency, bean-lifecycle, design, basics
@@ -1170,7 +1194,7 @@ tags: jpa, hibernate, entity-lifecycle, persistence-context, dirty-checking, spr
 
 **Start here: the concepts**
 - **Entity**: a Java object mapped to a database table row, usually marked with `@Entity`.
-- **Persistence context**: a workspace, tied to the current transaction, where JPA/Hibernate keeps the entities it is tracking. In Hibernate it is the `Session`; in JPA it is the `EntityManager`. It exists so the framework knows which objects you loaded and can reuse them instead of re-querying. It is also called the first-level cache.
+- **Persistence context**: a workspace, often scoped to a transaction, where JPA/Hibernate keeps the entities it is tracking. In Hibernate it is the `Session`; in JPA it is the `EntityManager`. It exists so the framework knows which objects you loaded and can reuse them instead of re-querying. It is also called the first-level cache.
 - **Entity state (lifecycle state)**: the relationship between a Java object and the persistence context. It decides whether changes to the object reach the database.
 - **Transient (new)**: you created the object with `new`. The persistence context does not know it, and it has no database row yet.
 - **Managed (persistent)**: the persistence context is tracking the object. This happens after you load it (`find`, a repository query) or save a new one.
@@ -1180,7 +1204,7 @@ tags: jpa, hibernate, entity-lifecycle, persistence-context, dirty-checking, spr
 - **Dirty checking**: when the context loads an entity it keeps a snapshot. At flush it compares the entity with the snapshot and issues an `UPDATE` for any difference.
 
 **The live scenario**
-An order service marks about 2,000 orders a day as `SHIPPED`. A developer wrote `order.setStatus(SHIPPED)` with no `save()` and it worked in one service method, because that method was `@Transactional`. In another method, with no transaction, the same code changed nothing. The order was loaded, the repository's own short transaction ended, and the object became detached. The next morning about 800 orders were still `PENDING`, with no error in the logs.
+Illustrative scenario. An order service marks about 2,000 orders a day as `SHIPPED`. A developer wrote `order.setStatus(SHIPPED)` with no `save()` and it worked in one service method, because that method was `@Transactional`. In another method, with no transaction, the same code changed nothing. The order was loaded, the repository's own short transaction ended, and the object became detached. The next morning about 800 orders were still `PENDING`, with no error in the logs.
 
 **What the interviewer is really checking**
 Whether you understand that an entity's behaviour depends on its state, and why `save()` is sometimes unnecessary. A fresher is expected to name the four states and explain dirty checking.
@@ -1188,16 +1212,16 @@ Whether you understand that an entity's behaviour depends on its state, and why 
 **How I answer it**
 1. Name the four states: transient, managed, detached, removed. These cover the whole life of an object in JPA.
 2. Explain that state depends on the persistence context. Only managed objects are watched, so state is about being tracked, not about whether a row exists.
-3. Walk the transitions. `new` gives transient. `persist` or `save` gives managed. Loading by id gives managed. Ending the transaction gives detached. `remove` gives removed.
+3. Walk the transitions. `new` gives transient. persist() makes the supplied new entity managed. find() returns a managed instance when the row exists. Closing or clearing its persistence context detaches it. `remove` gives removed.
 4. Explain dirty checking. Inside a transaction, a managed entity that changes is updated at flush without `save()`, because Hibernate compares it to its snapshot:
 ```java
 @Transactional
 void ship(Long id) { repo.findById(id).orElseThrow().setStatus(SHIPPED); } // UPDATE at commit
 ```
-5. Explain detached objects. Changes are lost unless you reattach them with `merge` (Spring Data's `save()` calls `merge` for objects that already have an id). `merge` returns a managed copy, so use the returned object.
+5. Explain detached objects. Changes to a detached entity are outside dirty checking. merge() copies its state into a managed instance. `merge` returns a managed copy, so use the returned object.
 
 **Trade-offs and what can go wrong**
-- Missing `@Transactional` means silent lost updates, as in the scenario.
+- In this scenario the repository returns a detached entity because its transaction-scoped persistence context has closed.
 - Detached entities with lazy fields throw `LazyInitializationException` when the lazy data is read after the session closes.
 - Dirty checking over thousands of managed entities uses memory and CPU. For bulk work, batch and `clear()` the context.
 - Flush timing surprises people: SQL runs at commit or before a query, not at the line where you changed the field.
@@ -1215,6 +1239,12 @@ void ship(Long id) { repo.findById(id).orElseThrow().setStatus(SHIPPED); } // UP
 
 **60-second answer**
 An entity in JPA is always in one of four states. Transient means a new object the framework does not know. Managed means the persistence context is tracking it. Detached means it has a row but is no longer tracked, usually because the transaction ended. Removed means it is scheduled for deletion. Only managed entities are watched, and that is why dirty checking works: inside a transaction, if I change a managed entity, Hibernate compares it to its snapshot at flush time and issues the `UPDATE` itself, so I don't need `save()`. If the object is detached, the change is silently ignored unless I `merge` it. A common bug is forgetting `@Transactional` and wondering why nothing was saved.
+
+**Practical check**
+Detach an order, merge it in a new persistence context and retain the returned instance. The original object remains detached. Change the returned instance, flush, then roll back. Read in a fresh context to verify the original database value.
+
+**Source and review**
+Checked 15 December 2026. Independent factual review pending. [Jakarta Persistence 3.2 EntityManager](https://jakarta.ee/specifications/persistence/3.2/apidocs/jakarta.persistence/jakarta/persistence/EntityManager.html)
 
 ### Q24 [fresher] LAZY vs EAGER loading?
 tags: jpa, hibernate, lazy-loading, eager-loading, n-plus-one, lazyinitializationexception, spring-data, basics
@@ -1331,11 +1361,11 @@ tags: spring, transactional, aop-proxy, rollback, connection-pool, spring-boot, 
 - **Proxy:** a stand-in object Spring puts in front of your bean. Callers talk to the proxy, which does extra work (here, starting a transaction) before and after calling your real method. `@Transactional` is just a marker that tells Spring to build this proxy.
 - **Self-invocation:** a method calling another method on `this`. That call goes straight to the real object and never passes through the proxy, so the annotation is ignored.
 - **Checked vs unchecked exception:** unchecked ones (`RuntimeException`, `Error`) need no `throws` declaration. Checked ones (such as `IOException`) must be declared or caught.
-- **Thread-bound:** Spring stores the current transaction and its connection in a `ThreadLocal`, a variable that each thread sees separately. Another thread cannot see that transaction.
+- **Thread-bound:** Imperative Spring transaction managers bind resources to the current thread using a `ThreadLocal`, a variable that each thread sees separately. Another thread cannot see that transaction.
 - **Connection pool:** a small, fixed set of ready database connections (HikariCP by default in Spring Boot). A transaction holds one connection until it finishes.
 
 **The live scenario**
-A checkout service handles about 200 requests/s with a pool of 20 connections. Two incidents happened in one month.
+Illustrative scenario. A checkout service handles about 200 requests/s with a pool of 20 connections. Two incidents happened in one month.
 1. `placeOrder()` saved the order, then threw a checked `PaymentDeclinedException`. Nothing rolled back, so 340 orders sat in the database with no payment.
 2. After a release, `placeOrder()` called a slow fraud-check API (about 3 s) inside the transaction. Every request held a connection for 3 s, the pool ran dry within seconds, and the whole service timed out.
 
@@ -1343,10 +1373,10 @@ A checkout service handles about 200 requests/s with a pool of 20 connections. T
 Whether you know that `@Transactional` is proxy-based, and can predict from that mechanism when it silently does nothing, rather than reciting a list of rules.
 
 **How I answer it**
-1. **Explain the mechanism.** Spring wraps the bean in a proxy. On a call it gets a connection, begins the transaction, runs your method, then commits. If the exception qualifies, it rolls back instead. Every trap below follows from this.
-2. **Self-invocation.** `this.other()` skips the proxy, so no transaction starts. The fix is to move the method into another bean, so the call crosses a proxy.
+1. **Explain the mechanism.** In proxy mode, the transaction interceptor asks the transaction manager to apply the method's propagation rules. With REQUIRED it joins an existing transaction or starts one. A participating method can mark shared work rollback-only.
+2. **Self-invocation.** `this.other()` bypasses the inner advice. An existing outer transaction continues. The fix is to move the method into another bean, so the call crosses a proxy.
 3. **Private and final methods.** Spring builds the proxy by subclassing your class (CGLIB, the default in Spring Boot). A subclass cannot override `private` or `final` methods, so they are never intercepted. Keep `@Transactional` on public methods; non-public support depends on the Spring version, so I don't rely on it.
-4. **Rollback rules.** By default only unchecked exceptions and errors roll back. A checked exception commits the work. If you want rollback, say so explicitly: `@Transactional(rollbackFor = Exception.class)`. Also, if you catch the exception yourself and swallow it, the proxy never sees it and commits.
+4. **Rollback rules.** By default only unchecked exceptions and errors roll back. A checked exception commits the work. If you want rollback, say so explicitly: `@Transactional(rollbackFor = Exception.class)`. Also, if you catch the exception yourself and swallow it, the proxy cannot apply a rollback rule to that exception. A transaction already marked rollback-only still rolls back.
 5. **Thread boundary.** The transaction lives in a `ThreadLocal`. Code run in `@Async`, a new thread, or a parallel stream does not join it, so its writes happen outside it and are not rolled back with it.
 6. **Keep transactions short.** The connection stays held for the whole method. Never call remote services, send emails or wait on slow work inside one. Do the remote call first, then open a short transaction for the writes.
 
@@ -1368,7 +1398,13 @@ Whether you know that `@Transactional` is proxy-based, and can predict from that
 - *Does `readOnly = true` stop writes?* -> It is a hint. It can enable optimisations, but the effect depends on the persistence provider and database, so don't use it as protection.
 
 **60-second answer**
-`@Transactional` works through a proxy. Spring puts a stand-in object in front of my bean. When someone calls a method, the proxy opens a transaction, runs the method, then commits, or rolls back on an exception. The traps come from that design. A call from inside the same class skips the proxy, and private or final methods can't be intercepted. By default only unchecked exceptions roll back, so for checked ones I add `rollbackFor = Exception.class`. The transaction is tied to the current thread, so work on another thread is outside it. A transaction also holds a database connection, so I keep it short and never call remote services inside it. Otherwise the connection pool runs out under load.
+`@Transactional` works through a proxy. Spring puts a stand-in object in front of my bean. With REQUIRED, the interceptor starts a transaction or joins the caller's transaction. The outer transaction owner determines when it completes. The traps come from that design. A call from inside the same class skips the proxy, and class proxies cannot advise private or final methods. A JDK proxy can advise an interface call to a final implementation method. By default only unchecked exceptions roll back, so for checked ones I add `rollbackFor = Exception.class`. The transaction is tied to the current thread, so work on another thread is outside it. A transaction also holds a database connection, so I keep it short and never call remote services inside it. Otherwise the connection pool runs out under load.
+
+**Practical check**
+Let a checked exception escape a proxied method after a write. Under the default rollback rules the transaction can commit. Configure rollbackFor for that exception and repeat. Read the final rows from a separate transaction in each case.
+
+**Source and review**
+Checked 15 December 2026. Independent factual review pending. [Declarative rollback rules](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/rolling-back.html)
 
 ### Q27 [mid] Propagation and isolation levels?
 tags: spring, transactions, propagation, isolation, jdbc, databases, basics
@@ -1384,7 +1420,7 @@ tags: spring, transactions, propagation, isolation, jdbc, databases, basics
 - **Proxy:** Spring wraps your bean in a stand-in object that starts and ends the transaction around your method. Calls that do not go through the proxy get no transaction behaviour.
 
 **The live scenario**
-An order service handles about 200 orders per second. `placeOrder()` saves the order and calls `auditService.log()`. The team wanted audit rows even when the order fails, so they marked `log()` as `REQUIRES_NEW`. It worked, but at peak the connection pool (illustratively 20 connections) was exhausted. Each request held one connection for the outer transaction and took a second one for the audit, so threads waited on the pool and latency went from 80 ms to several seconds. In another service, a report running at the default isolation showed totals that changed between two reads in the same method. Both problems came from not understanding these two settings.
+Illustrative scenario. An order service handles about 200 orders per second. `placeOrder()` saves the order and calls `auditService.log()`. The team wanted audit rows even when the order fails, so they marked `log()` as `REQUIRES_NEW`. It worked, but at peak the connection pool (illustratively 20 connections) was exhausted. Each request held one connection for the outer transaction and took a second one for the audit, so threads waited on the pool and latency went from 80 ms to several seconds. In another service, a report running at the default isolation showed totals that changed between two reads in the same method. Both problems came from not understanding these two settings.
 
 **What the interviewer is really checking**
 Whether you know what each option actually does at runtime, not just its name. That includes the proxy limits, the cost of `REQUIRES_NEW`, and why a higher isolation level is not "free".
@@ -1429,7 +1465,13 @@ Whether you know what each option actually does at runtime, not just its name. T
 - *Which isolation fixes phantom reads?* -> `SERIALIZABLE` by the SQL standard. Some databases, such as PostgreSQL at `REPEATABLE READ`, also prevent them using snapshots.
 
 **60-second answer**
-Propagation says what a transactional method does when a transaction already exists. `REQUIRED`, the default, joins it or creates one. `REQUIRES_NEW` suspends it and runs separately on another connection, which suits audit logs that must survive a rollback but can exhaust the connection pool. `NESTED` uses a savepoint, so only the inner part rolls back. `SUPPORTS`, `MANDATORY`, `NEVER` and `NOT_SUPPORTED` control whether a transaction must, may or must not be present. Isolation controls what concurrent transactions can see, covering dirty, non-repeatable and phantom reads. `READ_COMMITTED` is the default in Oracle and PostgreSQL, and `REPEATABLE_READ` in MySQL. Higher levels give fewer anomalies but more locking or retries, so I choose the lowest level that is still correct. Also, none of this works if the call skips the Spring proxy, for example a self-invocation.
+Propagation says what a transactional method does when a transaction already exists. `REQUIRED`, the default, joins it or creates one. `REQUIRES_NEW` suspends it and runs separately on another connection, which suits audit logs that must survive a rollback but can exhaust the connection pool. `NESTED` uses a savepoint, so only the inner part rolls back. `SUPPORTS`, `MANDATORY`, `NEVER` and `NOT_SUPPORTED` control whether a transaction must, may or must not be present. Isolation controls what concurrent transactions can see, covering dirty, non-repeatable and phantom reads. `READ_COMMITTED` is the default in Oracle and PostgreSQL, and `REPEATABLE_READ` in MySQL. Higher levels give fewer anomalies but more locking or retries, so I choose the lowest level that is still correct. Self-invocation bypasses the inner propagation and isolation advice. An outer transaction already in progress still governs the work.
+
+**Practical check**
+An inner REQUIRED method marks the shared transaction rollback-only. The caller catches the exception and returns normally. The outer commit raises UnexpectedRollbackException. With a supported JDBC NESTED savepoint, rolling back the inner scope can leave the outer work eligible to commit.
+
+**Source and review**
+Checked 15 December 2026. Independent factual review pending. [Transaction propagation](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html)
 
 ### Q28 [mid] Optimistic vs pessimistic locking?
 tags: spring, jpa, hibernate, locking, concurrency, transactions, basics
@@ -2310,7 +2352,7 @@ tags: spring-boot, layered-architecture, controller, service, repository, dto, t
 - **DTO (Data Transfer Object):** a plain object designed only for the API request or response. It is a separate contract from the table structure.
 
 **The live scenario**
-An order system had three endpoints, and each controller contained its own discount calculation and called the database directly. The mobile app and the admin portal used different endpoints, so the discount rule existed in three copies. When the rule changed, the team fixed two copies and missed one. About 1,800 orders were priced wrongly over a weekend. In the same release, a new `costPrice` column was added to the entity, and because the controller returned the entity directly, the field leaked into the public JSON. Both problems came from the same cause: the layers were not separated.
+Illustrative scenario. An order system had three endpoints, and each controller contained its own discount calculation and called the database directly. The mobile app and the admin portal used different endpoints, so the discount rule existed in three copies. When the rule changed, the team fixed two copies and missed one. About 1,800 orders were priced wrongly over a weekend. In the same release, a new `costPrice` column was added to the entity, and because the controller returned the entity directly, the field leaked into the public JSON. Both problems came from the same cause: the layers were not separated.
 
 **What the interviewer is really checking**
 Whether you know what belongs in each layer and why, and whether you can name the real consequences of mixing them: duplicated rules, wrong transaction scope and leaked entities.
@@ -2324,7 +2366,7 @@ Whether you know what belongs in each layer and why, and whether you can name th
    @Transactional
    public OrderDto placeOrder(PlaceOrderRequest req) { ... }
    ```
-   Spring applies this through a proxy (a wrapper object around your bean). It therefore works when the call comes from another bean and public method, but not for self-invocation (a method calling another method in the same class) or private methods.
+   Spring applies this through a proxy (a wrapper object around your bean). An external call to the advised public service method crosses the proxy. Its internal calls can participate in the transaction already established.
 5. **Keep database access in repositories.** Queries and persistence details stay in one place, so a change of query or database does not touch business code.
 6. **Return DTOs from public APIs, not entities.** A DTO gives a stable contract: adding a column does not change the JSON, internal fields stay hidden, and lazy-loaded relations are not serialised by accident.
 
@@ -2349,6 +2391,12 @@ Whether you know what belongs in each layer and why, and whether you can name th
 
 **60-second answer**
 The request goes from the controller to the service to the repository to the database. The controller is thin: it maps the URL, validates the input and returns the right HTTP status. The service holds the business rules and the transaction boundary, so one business action commits or rolls back as a whole. The repository only talks to the database. I return DTOs rather than entities so the API stays stable and no internal fields leak. Without this separation, rules get copied across controllers, and a fix in one place misses the others. I would enforce the layering with an architecture test and watch endpoint latency and connection-pool metrics.
+
+**Practical check**
+Two repositories use the same transaction manager. Call a proxied service that writes through both and throws an unchecked exception before returning. Verify both writes disappear. Repeat with the second write in a separate REQUIRES_NEW service and check which row survives.
+
+**Source and review**
+Checked 15 December 2026. Independent factual review pending. [Declarative transaction boundaries](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html)
 
 ### Q45 [mid] How do you handle exceptions globally in Spring Boot?
 tags: spring-boot, exception-handling, rest-api, controlleradvice, error-handling, observability, basics

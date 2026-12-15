@@ -9,6 +9,7 @@
  */
 import java.lang.annotation.*;
 import java.lang.reflect.*;
+import java.io.IOException;
 import java.util.*;
 
 class AopProxyAndSelfInvocation {
@@ -21,6 +22,7 @@ class AopProxyAndSelfInvocation {
         void transfer(String from, String to, int amount);
         void audit(String msg);                     // annotated, but see the self-invocation demo
         void failing();
+        void checkedFailure() throws IOException;
     }
 
     static class TransferServiceImpl implements TransferService {
@@ -33,6 +35,8 @@ class AopProxyAndSelfInvocation {
         public final void audit(String msg) { LOG.add("  business: audit '" + msg + "'"); }
         @Transactional
         public void failing() { throw new IllegalStateException("insufficient funds"); }
+        @Transactional
+        public void checkedFailure() throws IOException { throw new IOException("receipt unavailable"); }
     }
 
     /** What @EnableTransactionManagement + TransactionInterceptor do, in 25 lines. */
@@ -83,6 +87,8 @@ class AopProxyAndSelfInvocation {
 
         section("3. Rollback rule: runtime exceptions roll back, checked ones do not");
         try { proxy.failing(); } catch (IllegalStateException e) { System.out.println("  caller saw: " + e.getMessage()); }
+        flush();
+        try { proxy.checkedFailure(); } catch (IOException e) { System.out.println("  caller saw: " + e.getMessage()); }
         flush();
         System.out.println("  Use @Transactional(rollbackFor = Exception.class) if checked exceptions must roll back.");
 
