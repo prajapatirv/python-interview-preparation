@@ -1,0 +1,159 @@
+"""Builds INDEX.md and REVISION.md for the J2EE / CQRS / microservices deck and checks the cards.
+
+Run from this folder:  py build_index.py
+Checks: unique qids, every card has the required sections, code fences balance, relative links resolve,
+and every "Qn" cross-reference points at an existing card.
+"""
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CARD_RE = re.compile(r"^### Q(\d+) \[(\w+)\] (.+)$", re.M)
+REQUIRED = ["**Start here: the concepts**", "**What the interviewer is checking**", "**How I answer it**",
+            "**Trade-offs and what can go wrong**", "**Practical check**", "**Follow-ups to expect**",
+            "**60-second answer**"]
+MODULE_TITLES = {
+    "01": "Java 17/21 and J2EE to Jakarta EE", "02": "Spring Boot 3", "03": "REST API",
+    "04": "SOAP API", "05": "Microservices and Strangler Fig", "06": "CQRS and Event Sourcing",
+    "07": "Messaging: Kafka and RabbitMQ", "08": "Resiliency and fault tolerance", "09": "Angular 20",
+    "10": "CI/CD and deployment", "11": "Banking and payments scenarios",
+    "12": "Core Java for senior interviews", "13": "System design and remaining PDF items",
+}
+
+# Source PDF (Java_Senior_Interview_Prep_GlobalPAYPlus.pdf): chapter -> (title, {PDF question: [card numbers]})
+PDF_CHAPTERS = {
+    1: ("Core Java 17/21", {1: [1], 2: [2], 3: [6], 4: [121], 5: [11], 6: [5], 7: [6], 8: [122], 9: [4], 10: [7],
+        11: [8], 12: [123], 13: [124], 14: [10], 15: [125], 16: [126], 17: [127], 18: [128], 19: [129], 20: [130],
+        21: [131], 22: [132], 23: [133], 24: [134], 25: [135]}),
+    2: ("Spring Boot 3", {1: [13], 2: [16], 3: [15], 4: [14], 5: [29], 6: [17], 7: [87, 93], 8: [18], 9: [19],
+        10: [33], 11: [144], 12: [52], 13: [22], 14: [20], 15: [21]}),
+    3: ("Microservices", {1: [53], 2: [46], 3: [96], 4: [54], 5: [52], 6: [50], 7: [66, 69], 8: [49], 9: [51],
+        10: [117], 11: [55], 12: [48], 13: [89], 14: [16], 15: [119, 137]}),
+    4: ("CQRS and Event Sourcing", {1: [56], 2: [58], 3: [60], 4: [59], 5: [61], 6: [62], 7: [63], 8: [60], 9: [57],
+        10: [64], 11: [65], 12: [66], 13: [69], 14: [62], 15: [70]}),
+    5: ("Kafka and RabbitMQ", {1: [71], 2: [72], 3: [84], 4: [75], 5: [141], 6: [80], 7: [78], 8: [76], 9: [79],
+        10: [72, 141], 11: [82], 12: [83], 13: [139], 14: [85], 15: [74]}),
+    6: ("REST and SOAP", {1: [24], 2: [27], 3: [34], 4: [36], 5: [44], 6: [36], 7: [32], 8: [33], 9: [28], 10: [30]}),
+    7: ("Angular 20", {1: [97], 2: [98], 3: [99], 4: [100], 5: [101], 6: [102], 7: [103], 8: [143], 9: [142],
+        10: [104]}),
+    8: ("CI/CD", {1: [105], 2: [108], 3: [107], 4: [109], 5: [106], 6: [110], 7: [111], 8: [112], 9: [108],
+        10: [140]}),
+    9: ("System design scenarios (S1 to S3 in the PDF)", {1: [136], 2: [137], 3: [138]}),
+    10: ("Banking domain", {1: [113], 2: [114], 3: [114], 4: [115], 5: [116], 6: [119], 7: [117], 8: [118]}),
+}
+
+
+def cards():
+    out = []
+    for f in sorted(HERE.glob("[0-9][0-9]-*.md")):
+        text = f.read_text(encoding="utf-8")
+        marks = list(CARD_RE.finditer(text))
+        for i, m in enumerate(marks):
+            end = marks[i + 1].start() if i + 1 < len(marks) else len(text)
+            body = text[m.end():end]
+            qid = re.search(r"^qid:\s*(\S+)", body, re.M)
+            obj = re.search(r"^objective:\s*(\w+)", body, re.M)
+            short = re.search(r"\*\*60-second answer\*\*\n(.+?)(?:\n\n|\Z)", body, re.S)
+            out.append({"file": f.name, "mod": f.name[:2], "num": int(m.group(1)), "level": m.group(2),
+                        "title": m.group(3).strip(), "qid": qid.group(1) if qid else None,
+                        "objective": obj.group(1) if obj else "", "body": body,
+                        "short": short.group(1).strip() if short else ""})
+    return out
+
+
+def check(cs):
+    problems = []
+    seen_ids, seen_nums = set(), set()
+    nums = {c["num"] for c in cs}
+    for c in cs:
+        where = f"{c['file']} Q{c['num']}"
+        if c["qid"] in seen_ids or not c["qid"]:
+            problems.append(f"{where}: missing or duplicate qid")
+        seen_ids.add(c["qid"])
+        if c["num"] in seen_nums:
+            problems.append(f"{where}: duplicate number")
+        seen_nums.add(c["num"])
+        for label in REQUIRED:
+            if label not in c["body"]:
+                problems.append(f"{where}: missing {label}")
+        if c["body"].count("```") % 2:
+            problems.append(f"{where}: unbalanced code fence")
+        for ref in re.findall(r"\bQ(\d+)\b", c["body"]):
+            if int(ref) not in nums:
+                problems.append(f"{where}: reference to missing Q{ref}")
+    if sorted(nums) != list(range(1, len(nums) + 1)):
+        problems.append("question numbers are not 1..N without gaps")
+    return problems
+
+
+def write_index(cs):
+    lines = ["# Question index (generated)", "",
+             f"{len(cs)} cards. Generated by `build_index.py`; do not edit by hand. "
+             "Open the module file and search for the question number.", ""]
+    for mod, title in MODULE_TITLES.items():
+        group = [c for c in cs if c["mod"] == mod]
+        if not group:
+            continue
+        lines += [f"## Module {mod} — {title}", "", "| Q | Level | Type | Question |", "|---|---|---|---|"]
+        for c in group:
+            lines.append(f"| [Q{c['num']}]({c['file']}) | {c['level']} | {c['objective']} | {c['title']} |")
+        lines.append("")
+    (HERE / "INDEX.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def write_revision(cs):
+    lines = ["# Sixty-second answers (generated)", "",
+             "One spoken answer per card, for the night before. Read the question, answer aloud, then compare. "
+             "Generated by `build_index.py`; the full answer is in the module file.", ""]
+    for mod, title in MODULE_TITLES.items():
+        group = [c for c in cs if c["mod"] == mod]
+        if not group:
+            continue
+        lines += [f"## Module {mod} — {title}", ""]
+        for c in group:
+            lines += [f"**Q{c['num']} · {c['title']}**", "", c["short"], ""]
+    (HERE / "REVISION.md").write_text("\n".join(lines), encoding="utf-8")
+
+
+def write_pdf_map(cs):
+    by_num = {c["num"]: c for c in cs}
+    problems = []
+    lines = ["# PDF coverage map (generated)", "", "@TOTAL@",
+             "Every numbered item in `Java_Senior_Interview_Prep_GlobalPAYPlus.pdf` and the card that answers it. "
+             "Chapter 9 items are scenarios (S1 to S3) and chapter 11 is a cheat sheet, which this deck turns into the "
+             "[README](README.md) requirement map and [REVISION.md](REVISION.md). Generated by `build_index.py`.", ""]
+    total = 0
+    for ch, (title, mapping) in PDF_CHAPTERS.items():
+        lines += [f"## Chapter {ch} — {title}", "", "| PDF item | Answered by |", "|---|---|"]
+        for q, nums in mapping.items():
+            total += 1
+            links = []
+            for n in nums:
+                if n not in by_num:
+                    problems.append(f"PDF map: chapter {ch} Q{q} points at missing card {n}")
+                    continue
+                links.append(f"[Q{n}]({by_num[n]['file']}) {by_num[n]['title']}")
+            label = f"S{q}" if ch == 9 else f"Q{q}"
+            lines.append(f"| {label} | " + "; ".join(links) + " |")
+        lines.append("")
+    text = "\n".join(lines).replace("@TOTAL@", f"{total} PDF items mapped, none left out.\n")
+    (HERE / "PDF-COVERAGE.md").write_text(text, encoding="utf-8")
+    return problems, total
+
+
+if __name__ == "__main__":
+    cs = cards()
+    problems = check(cs)
+    pdf_problems, pdf_total = write_pdf_map(cs)
+    problems += pdf_problems
+    print(f"PDF items mapped: {pdf_total}")
+    write_index(cs)
+    write_revision(cs)
+    levels = {}
+    for c in cs:
+        levels[c["level"]] = levels.get(c["level"], 0) + 1
+    print(f"{len(cs)} cards, levels {levels}")
+    for p in problems:
+        print("PROBLEM:", p)
+    sys.exit(1 if problems else 0)
