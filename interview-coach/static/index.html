@@ -703,6 +703,13 @@ function renderHome(main) {
       '<a class="card" href="' + path + 'mock"><b>Start a mock interview</b><span>Practice from memory and compare your answer with the reference.</span></a>' +
       '<a class="card" href="' + path + 'jd"><b>Study for a role</b><span>Build a study plan from a job description.</span></a>' +
     '</div><div id="all-topics"' + (trackId() ? ' hidden' : '') + '><h2>Topics</h2><div class="grid" id="topics"></div></div>';
+  let companyGrid;
+  if (st.topics.some(t => t.total && t.company_interview)) {
+    const section = document.createElement('section');
+    section.innerHTML = '<h2>Company interviews</h2><div class="grid"></div>';
+    $('#all-topics').before(section);
+    companyGrid = section.querySelector('.grid');
+  }
   renderTracks(main);
   const grid = $('#topics');
   for (const t of st.topics) {
@@ -714,7 +721,7 @@ function renderHome(main) {
     c.innerHTML = '<h3>' + esc(t.title) + '</h3><p>' + esc(t.summary) + '</p><div class="counts">' +
       Object.keys(KIND_LABEL).filter(x => k[x]).map(x => '<span class="chip">' + k[x] + ' ' + KIND_LABEL[x].toLowerCase() + '</span>').join('') +
       '</div>' + barHtml(p ? p.done : 0, t.total);
-    grid.appendChild(c);
+    (t.company_interview ? companyGrid : grid).appendChild(c);
     if (!p && S.mastered.size) {
       loadTopic(t.id).then(() => {
         if (!c.isConnected) return;

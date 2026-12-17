@@ -99,7 +99,7 @@ Disabling CSRF is safe only when no cookie-based authentication exists. Acceptin
 MockMvc tests: no token gives 401; a token without the scope gives 403; a token with the scope gives 200; an expired token gives 401.
 
 **Follow-ups to expect**
-- *Opaque tokens versus JWT?* Opaque tokens use introspection and are revocable immediately, JWTs are validated locally but harder to revoke.
+- *Opaque tokens versus JWT?* With introspection, enforcement depends on the provider's current token state and the resource server's cache freshness. A locally validated JWT can remain usable until expiry unless the API performs an additional state check. [Token introspection and caching](https://www.rfc-editor.org/rfc/rfc7662.html#section-4)
 - *Where do roles come from?* A claim mapped by the converter; verify the claim name with the identity provider.
 
 **60-second answer**
@@ -278,7 +278,7 @@ Allowing generous clock skew widens the replay window. Disabling validation to "
 Create four test tokens (expired, wrong issuer, missing scope, valid) and assert 401, 401, 403 and 200 in MockMvc.
 
 **Follow-ups to expect**
-- *How is key rotation handled?* The resource server refreshes JWKS when it sees an unknown `kid`.
+- *How is key rotation handled?* Publish the new key before signing with it. An unfamiliar key ID may trigger a JWKS refresh, subject to decoder and cache behavior. If the trusted key cannot be obtained, reject that credential. Test warm and cold instances during rollover. [Spring JWT resource server](https://docs.spring.io/spring-security/reference/6.5/servlet/oauth2/resource-server/jwt.html)
 - *Why 403 on a POST but 200 on a GET?* Different matcher rules or CSRF.
 
 **60-second answer**

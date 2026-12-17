@@ -55,6 +55,7 @@ class Topic:
     examples: str
     folders: list[str]
     keywords: list[str]
+    company_interview: bool = False
     scenario_files: list[str] = field(default_factory=list)
     questions: list[dict] = field(default_factory=list)
 
@@ -149,6 +150,7 @@ class Library:
                 stack.topics.append(Topic(
                     stack=stack.id, id=tm.get("id", f.stem), title=tm.get("title", f.stem),
                     order=int(tm.get("order", 99)), summary=tm.get("summary", ""), instructions=body.strip(),
+                    company_interview=tm.get("group") == "company-interviews",
                     crib=[p for p in bank.split_list(tm.get("crib")) if (root / p).is_file()],
                     docs=[p for p in bank.split_list(tm.get("docs")) if (root / p).is_file()],
                     examples=tm.get("examples", ""), folders=bank.split_list(tm.get("folders")),
@@ -360,7 +362,7 @@ class Library:
                 kinds = {}
                 for q in t.questions:
                     kinds[q["kind"]] = kinds.get(q["kind"], 0) + 1
-                topics.append({"id": t.id, "title": t.title, "summary": t.summary,
+                topics.append({"id": t.id, "title": t.title, "summary": t.summary, "company_interview": t.company_interview,
                                "total": len(t.questions), "kinds": kinds, "docs": len(t.docs)})
             out.append({"id": s.id, "title": s.title, "tagline": s.tagline, "topics": topics,
                         "total": sum(t["total"] for t in topics)})
