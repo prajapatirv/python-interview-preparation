@@ -103,9 +103,9 @@ def test_vector_company_decks(lib):
     java = next(stack for stack in lib.summary() if stack["id"] == "java")
     company = {t["id"]: t["total"] for t in java["topics"] if t["company_interview"]}
     assert company["vector-java"] > 0
-    assert company["vector-security-ai"] == 57
+    assert company["vector-security-ai"] == 90
     cards = lib.questions("java", "vector-security-ai")
-    assert [q["id"] for q in cards] == [f"vector-security-ai-{i:03}" for i in range(1, 58)]
+    assert [q["id"] for q in cards] == [f"vector-security-ai-{i:03}" for i in range(1, 91)]
     assert [q["level"] for q in cards[30:48]] == ["fresher"] * 4 + ["mid"] * 10 + ["senior"] * 3 + ["architect"]
     assert {q["level"] for q in cards[48:]} == {"mid", "senior", "architect"}
     assert all(bank.section(q, "answer") and bank.section(q, "concepts") for q in cards)
