@@ -36,6 +36,10 @@ exceptions are translated, and how it stays testable without infrastructure**.
 
 ### Q1. How do you structure a large-scale Python REST API project?
 
+**Start here: the concepts**
+Trace an order from HTTP request to database write. The router validates input, the service decides whether the order can be placed, and the repository persists it. Test the rule with a fake repository.
+
+**How I answer it**
 A **layered, domain-driven structure** where each layer has one responsibility and depends only on
 the layer below. Never skip layers.
 
@@ -90,6 +94,10 @@ signal as knowing how.
 
 ### Q2. How do you build a generic repository base class?
 
+**Start here: the concepts**
+A generic repository can share simple lookup and persistence behavior across record types. Keep an order-specific query such as unpaid invoices in its concrete repository. Decide who owns the surrounding transaction.
+
+**How I answer it**
 Use `typing.Generic` + `TypeVar` so the base provides typed CRUD and each concrete repository adds
 only its domain-specific queries.
 
@@ -174,6 +182,10 @@ That fake is what makes service unit tests run in milliseconds with no database 
 
 ### Q3. How do you build custom middleware in FastAPI?
 
+**Start here: the concepts**
+For request timing, record the start, call the next handler and record completion. Verify what happens when the handler raises so failed requests remain visible in measurements.
+
+**How I answer it**
 Middleware wraps every request/response — the place for **cross-cutting concerns** that apply
 uniformly: correlation IDs, timing, metrics, logging, CORS, compression.
 
@@ -241,6 +253,10 @@ the thread. See [Production stability](19_production_stability_monitoring.md).
 
 ### Q4. How do you implement a plugin / extension architecture?
 
+**Start here: the concepts**
+A registry maps a format name to its parser. A plugin supplies a parser matching the agreed interface and registers once. Test duplicate names explicitly so startup order cannot silently select the wrong parser.
+
+**How I answer it**
 Two approaches, chosen by whether plugins live inside your codebase or are installed separately.
 
 **Approach 1 — a registry decorator (in-process, simple):**
@@ -333,6 +349,10 @@ the active plugin visible in `/health` and in your startup logs.
 
 ### Q5. What is dependency injection in Python frameworks and why does it matter?
 
+**Start here: the concepts**
+Pass a clock into an expiry service. Production uses the real clock, while a test supplies a fixed instant. The calculation can now be reproduced without sleeping or changing global state.
+
+**How I answer it**
 DI **decouples construction from use**: an object receives its collaborators instead of creating
 them. The practical payoff is that the collaborator becomes **substitutable**.
 
@@ -393,6 +413,10 @@ because reflexively adding a container is a Java-accent tell.
 
 ### Q6. How do you handle configuration management across environments?
 
+**Start here: the concepts**
+Read settings once at startup, convert strings to the required types and reject invalid combinations. A staging database URL accidentally omitted should surface before the service accepts traffic.
+
+**How I answer it**
 **Environment-driven, validated at startup, never hardcoded.** `pydantic-settings` gives you typed,
 validated config with clear precedence.
 
@@ -471,6 +495,10 @@ class Settings(BaseSettings):
 
 ### Q7. How do you build a rate limiter as a FastAPI dependency?
 
+**Start here: the concepts**
+A per-client limiter counts accepted requests within a defined interval. If two workers keep private counters, a client may consume two allowances. Share an atomic counter when the limit must cover all workers.
+
+**How I answer it**
 As a **dependency**, so it's per-route, testable and documented — not as middleware, which would
 apply globally.
 
@@ -543,6 +571,10 @@ rather than absorbing it.
 
 ### Q8. How do you implement API versioning without breaking clients?
 
+**Start here: the concepts**
+A client reading a price in cents may silently misinterpret a new decimal amount. Keep the established contract and expose the incompatible representation under a new version. Test both during migration.
+
+**How I answer it**
 **URL path versioning** is the most common and the easiest to reason about:
 
 ```python
@@ -601,6 +633,10 @@ exactly the compatibility discipline of
 
 ### Q9. How do you implement health checks and readiness probes for Kubernetes?
 
+**Start here: the concepts**
+A live process can temporarily be unable to serve traffic. Fail readiness to remove it from service. Reserve liveness failure for a condition a restart can remedy, such as a stuck process.
+
+**How I answer it**
 **Two distinct endpoints with genuinely different semantics** — conflating them causes outages.
 
 - **Liveness** — "is the process wedged?" Failing it makes Kubernetes **kill and restart** the pod.
@@ -671,6 +707,10 @@ See [`08_scaling_production_resilience/04_health_checks_graceful_shutdown.py`](.
 
 ### Q10. How do you implement pagination — offset vs keyset?
 
+**Start here: the concepts**
+Offset pagination skips a number of rows, so inserts between pages can cause repeats. A keyset cursor stores the last ordered values, including a unique tie-breaker, and resumes after them.
+
+**How I answer it**
 ```python
 # OFFSET pagination — simple, but degrades badly and is unstable
 @app.get("/orders")
@@ -726,6 +766,10 @@ machine-consumed** (sync jobs, exports, infinite scroll).
 
 ### Q11. How do you implement background tasks and job queues?
 
+**Start here: the concepts**
+For a long report, enqueue a job and return its ID. A worker records completion and the result location. Make retries safe if the worker finishes writing the report but crashes before acknowledging the job.
+
+**How I answer it**
 Matched to durability requirements — see
 [Web frameworks Q9](10_web_frameworks.md#q9-what-are-backgroundtasks-and-when-are-they-not-enough)
 for the full comparison.
@@ -776,6 +820,10 @@ await producer.send("order.placed", OrderPlacedEvent.from_order(order))
 
 ### Q12. How do you handle file uploads securely?
 
+**Start here: the concepts**
+Stream a bounded upload into isolated storage. Use a server-generated name, check the permitted content type using the actual file format, and expose the file only after required validation.
+
+**How I answer it**
 ```python
 from fastapi import UploadFile, File, HTTPException
 import boto3, magic, hashlib
@@ -838,6 +886,10 @@ while chunk := await file.read(1024 * 1024):     # 1 MB at a time
 
 ### Q13. What is the OpenAPI spec and how does FastAPI generate it?
 
+**Start here: the concepts**
+OpenAPI records paths, inputs, responses and constraints. FastAPI derives much of it from route declarations and models. Compare a real validation response with the published schema when evolving a contract.
+
+**How I answer it**
 **OpenAPI** (formerly Swagger) is a standard JSON/YAML description of an API: endpoints, parameters,
 request/response schemas, auth schemes, examples, error codes.
 
@@ -881,6 +933,10 @@ change fails the build rather than a customer's integration.
 
 ### Q14. How do you implement circuit breakers?
 
+**Start here: the concepts**
+After repeated failures, a circuit breaker temporarily rejects calls to a dependency. Allow a small probe after a wait. A successful probe permits recovery, while another failure keeps pressure off the dependency.
+
+**How I answer it**
 A circuit breaker stops you hammering a downstream that's already failing. States:
 
 **CLOSED** (normal) → too many failures → **OPEN** (fail fast, don't even try) → after a timeout →

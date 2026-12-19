@@ -64,6 +64,9 @@ needed has answered that without being asked.
 
 ### Q1. Explain instance vs class vs static methods.
 
+**Start here: the concepts**
+Calling an instance method supplies the instance, a classmethod supplies the actual class and a staticmethod supplies neither. Choose based on whether the operation needs one object, the class, or just its arguments.
+
 **The only difference is the implicit first argument.**
 
 ```python
@@ -110,6 +113,10 @@ Two details worth adding:
 
 ### Q2. Why use `@classmethod` instead of `@staticmethod` for a factory?
 
+**Start here: the concepts**
+A from_string factory that calls cls(...) returns an instance of the class on which it was invoked. Calling the inherited factory through a subclass therefore preserves that subclass unless its constructor is incompatible.
+
+**How I answer it**
 **Because `cls` is the actual class the call was made on, so subclasses inherit the factory
 correctly.** This is the single most important thing to say about `@classmethod`.
 
@@ -170,6 +177,10 @@ intent.
 
 ### Q3. How do they actually work? (The descriptor answer.)
 
+**Start here: the concepts**
+Functions stored on a class implement descriptor binding. Access through an instance produces a callable carrying that instance. Staticmethod changes lookup to return the underlying callable without that binding.
+
+**How I answer it**
 A function stored on a class is a **descriptor** — it defines `__get__`. Attribute access invokes it,
 and *that* is where the binding happens:
 
@@ -213,6 +224,10 @@ A small extra you can drop in: since **3.10** a `staticmethod` object is **direc
 
 ### Q4. `@staticmethod` or just a module-level function?
 
+**Start here: the concepts**
+A module-level helper needs no class lookup. A staticmethod can group a closely related validation rule with its class. Decide where callers will naturally look and whether a subclass must override it.
+
+**How I answer it**
 A real design question, not style. The honest answer is that **a module-level function is the default**
 and `@staticmethod` needs a justification — and there are three good ones:
 
@@ -254,6 +269,10 @@ agonise over the initial choice.
 
 ### Q5. What is `@property` for, and when is it wrong?
 
+**Start here: the concepts**
+A property lets an attribute read compute a simple value such as area. A network request hidden behind an attribute makes failures and cost surprising. Expose expensive operations explicitly.
+
+**How I answer it**
 It turns a method into **attribute access**, with an optional setter and deleter:
 
 ```python
@@ -315,6 +334,10 @@ possible signal that someone is writing Java in Python.**
 
 ### Q6. `@property` vs `@cached_property` vs `@lru_cache` — which, when?
 
+**Start here: the concepts**
+A property recalculates each time. A cached_property stores the first result on the instance. An lru_cache holds entries for function arguments. Decide how changing an input invalidates the chosen cache.
+
+**How I answer it**
 | | Recomputes | Scope of the cache | Takes arguments | Invalidate with |
 |---|---|---|---|---|
 | `@property` | every access | — | no | n/a |
@@ -371,6 +394,10 @@ only use it where the input domain is genuinely small.
 
 ### Q7. Why is `@lru_cache` on a method a memory leak?
 
+**Start here: the concepts**
+An instance method’s cached arguments include self. A shared function cache can keep instances alive after callers release them. Check the cache bound and clear or scope it when instances should be collected.
+
+**How I answer it**
 **Because the cache lives on the class and the cache key includes `self`, so the cache holds a strong
 reference to every instance it has ever seen.**
 
@@ -432,6 +459,9 @@ extract the pure computation.
 
 ### Q8. What's the trap with stacking these decorators?
 
+**Start here: the concepts**
+Decorators apply from the bottom up. For an abstract classmethod, abstractmethod marks the function and classmethod wraps it. Test both attribute binding and abstract-class instantiation after stacking decorators.
+
 **Two separate ordering rules, and both fail quietly.**
 
 **1. `@abstractmethod` must be the INNERMOST decorator:**
@@ -486,6 +516,10 @@ order never worked at all.)
 
 ### Q9. How do you "overload" a method in Python?
 
+**Start here: the concepts**
+A second definition with the same method name replaces the first in the class namespace. Use optional arguments or explicit dispatch for runtime selection. Type-checker overload declarations describe allowed signatures separately.
+
+**How I answer it**
 **You don't — a second `def` with the same name just replaces the first.** There are three real
 answers, and naming the trade-offs is the point:
 
@@ -526,6 +560,10 @@ arguments.
 
 ### Q10. Which decorators write code for you?
 
+**Start here: the concepts**
+Dataclass can generate an initializer, representation and comparison methods from declared fields. Check which methods it generates under your options before adding a custom equality or hash implementation.
+
+**How I answer it**
 **`@functools.total_ordering`** — define `__eq__` plus one of `<`, `<=`, `>`, `>=` and get the rest:
 
 ```python
@@ -574,6 +612,10 @@ Related, for completeness: **`@functools.wraps`** (keep a wrapper's identity —
 
 ### Q11. `__new__` vs `__init__`?
 
+**Start here: the concepts**
+__new__ creates or returns the instance, then __init__ initializes it when applicable. Immutable subclasses such as a normalized string often set their underlying value in __new__ because initialization comes too late.
+
+**How I answer it**
 - **`__new__` CREATES and returns the object.** An implicit `staticmethod`; first arg is `cls`.
 - **`__init__` INITIALISES the already-created object.** First arg is `self`; must return `None`.
 

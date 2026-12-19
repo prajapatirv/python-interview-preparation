@@ -35,6 +35,10 @@ right answer for most systems** rather than reaching for transactions.
 
 ### Q1. Explain the three delivery semantics.
 
+**Start here: the concepts**
+Commit a checkpoint before applying a change and a crash can skip the change. Apply it first and a crash can replay it. Exactly-once effects require coordinating the checkpoint and output or making the output idempotent.
+
+**How I answer it**
 **At-most-once** — messages may be **lost** but are never redelivered. You commit the offset *before*
 processing, so a crash between the commit and the work means the message is skipped forever. Use only
 for genuinely disposable, high-volume data (raw metrics, sampled telemetry) where latency matters
@@ -64,6 +68,10 @@ consumer = effectively-once**, at a fraction of the complexity and latency cost 
 
 ### Q2. Show at-most-once and at-least-once consumers in Python.
 
+**Start here: the concepts**
+For an at-most-once demonstration, checkpoint an offset and stop before the side effect. For at-least-once, apply the effect and stop before checkpointing. On restart, predict which record is lost or repeated.
+
+**How I answer it**
 **The only difference is the order of two lines.** That's genuinely the whole thing, and saying so
 plainly is the best answer.
 
@@ -109,6 +117,10 @@ if batch:
 
 ### Q3. Why is `enable.auto.commit=True` risky?
 
+**Start here: the concepts**
+The client may record progress independently of your business transaction. If that position becomes durable while the application still has unfinished work, a restart can skip it. Coordinate offset storage with completed processing.
+
+**How I answer it**
 Auto-commit fires on a **timer** (`auto.commit.interval.ms`, default 5 s) and commits the offsets of
 messages **returned by `poll()`** — **regardless of whether your code has finished processing them**.
 
@@ -150,6 +162,10 @@ recommended production pattern with `confluent-kafka-python`, and mentioning it 
 
 ### Q4. What is an idempotent producer and how do you enable it?
 
+**Start here: the concepts**
+A broker can recognize a repeated producer send by producer identity and sequence number. Enable idempotence with compatible acknowledgment and retry settings. A fresh application call that creates a second business event needs its own deduplication.
+
+**How I answer it**
 Set **`enable.idempotence=true`** (the default in modern clients). The broker assigns the producer a
 **Producer ID (PID)** and tracks a **per-partition sequence number**. Each batch carries its sequence
 number, so the broker can:
@@ -194,6 +210,10 @@ turn it off.
 
 ### Q5. How do Kafka transactions give exactly-once processing?
 
+**Start here: the concepts**
+A Kafka transaction can publish output records and consumer offsets together. A read_committed consumer skips aborted writes. A separate SQL charge lies outside that transaction unless you design additional coordination.
+
+**How I answer it**
 A **transactional producer** (one with a `transactional.id`) can **atomically**:
 
 1. Write output records to **multiple partitions and topics**, and
@@ -272,6 +292,10 @@ indexing and most enrichment, **at-least-once with an idempotent consumer** is t
 
 ### Q6. `confluent-kafka-python` vs `kafka-python` — which would you choose?
 
+**Start here: the concepts**
+Compare the client features your system actually uses, including transaction support, delivery reporting and how it handles polling. Benchmark a representative payload and verify behavior on broker failures before choosing.
+
+**How I answer it**
 | | `confluent-kafka-python` | `kafka-python` | `aiokafka` |
 |---|---|---|---|
 | **Implementation** | C (librdkafka) binding | Pure Python | Pure Python, asyncio |
@@ -307,6 +331,10 @@ pool actually parallelises** Kafka I/O — which is unusual for Python and is pa
 
 ### Q7. Show the equivalent producer/consumer in `kafka-python`.
 
+**Start here: the concepts**
+Sending a record can return before delivery is confirmed. Observe the future from the Python producer, then verify the consumer’s group and offset settings independently. Client option names differ across libraries.
+
+**How I answer it**
 The API is closer to the Java client — `send()` returns a **future**, and serialisers are plain
 functions passed at construction.
 
@@ -358,6 +386,10 @@ for msg in consumer:                  # a blocking iterator — nicer than poll(
 
 ### Q8. How do producer delivery reports work in `confluent-kafka-python`?
 
+**Start here: the concepts**
+In the Confluent Python producer, enqueueing a send is only the first step. Serve delivery callbacks by polling or flushing, inspect errors and bound shutdown time so pending sends have a known outcome.
+
+**How I answer it**
 **`produce()` is asynchronous.** It enqueues the message in a local buffer (librdkafka's queue) and
 returns immediately. It does **not** mean the message reached the broker.
 
@@ -405,6 +437,10 @@ default 100,000) is full, so `poll()` to drain callbacks and free space, then re
 
 ### Q9. Synchronous vs asynchronous commits — trade-offs?
 
+**Start here: the concepts**
+A synchronous checkpoint waits for its outcome. An asynchronous checkpoint lets processing continue, so handle failures without writing an older position over newer progress. Track progress per partition.
+
+**How I answer it**
 ```python
 c.commit(asynchronous=False)    # blocks until the broker confirms; retries on retriable errors
 c.commit(asynchronous=True)     # fire and forget; result only via a callback
@@ -450,6 +486,10 @@ messages per second.
 
 ### Q10. How do you achieve exactly-once when the sink is a database?
 
+**Start here: the concepts**
+Record a stable event ID and the database mutation in one transaction. After a crash before Kafka checkpointing, the repeated insert encounters the existing ID and the balance stays unchanged.
+
+**How I answer it**
 **Kafka transactions don't cover external systems.** A Kafka transaction can't include your
 PostgreSQL write. So you need a different mechanism. Three options, in order of practicality:
 
@@ -502,6 +542,10 @@ This gives genuine exactly-once **for that sink**, at the cost of managing offse
 
 ### Q11. How do you design a high-throughput producer?
 
+**Start here: the concepts**
+Batch records, compress suitable payloads and allow multiple sends to be outstanding. Measure queue size, delivery errors and end-to-end latency as well as throughput. An unbounded queue hides overload until memory runs out.
+
+**How I answer it**
 ```python
 p = Producer({
     "bootstrap.servers": "kafka:9092",
@@ -538,6 +582,10 @@ though if a user is waiting on a Kafka produce, that's usually an architecture q
 
 ### Q12. How do you scale a slow consumer?
 
+**Start here: the concepts**
+Inspect lag by partition and separate time spent computing from time waiting on the sink. More group members help only when work can be redistributed and the sink has capacity for additional requests.
+
+**How I answer it**
 In order of what to try:
 
 1. **Batch the processing.** `consume(num_messages=500)` and do **one bulk DB write** instead of 500
@@ -572,6 +620,10 @@ c.resume(c.assignment())         # fetch again once the workers have drained
 
 ### Q13. What is the transactional outbox pattern?
 
+**Start here: the concepts**
+Write an order and an outbox row in the same database transaction. A relay publishes that row afterward. If publishing succeeds but marking it sent fails, the relay may publish again, so consumers need a stable ID.
+
+**How I answer it**
 It solves the **dual-write problem**: you need to save to the database *and* publish an event, but
 there's no transaction spanning both. Whichever you do second can fail, leaving the two
 inconsistent — an order in the database with no event, or an event for an order that was rolled back.
@@ -630,6 +682,10 @@ The mirror-image problem — Kafka → DB — is solved by
 
 ### Q14. How would you design an end-to-end order-processing pipeline?
 
+**Start here: the concepts**
+Follow one order through input, state change, published event and downstream effect. Give each boundary a replay rule. Test a crash after payment succeeds but before the consumer checkpoint advances.
+
+**How I answer it**
 A complete answer, which is what this question wants:
 
 ```

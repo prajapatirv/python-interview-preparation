@@ -136,7 +136,7 @@ def coverage(request: Request):
 
 
 @router.post("/ai")
-async def ask_ai(req: AiRequest, request: Request):
+async def ask_ai(req: AiRequest, request: Request, user: auth.User = Depends(auth.current_user)):
     if req.mode not in MODES:
         raise HTTPException(400, f"mode must be one of {sorted(MODES)}")
     body = req.model_dump()
@@ -146,6 +146,7 @@ async def ask_ai(req: AiRequest, request: Request):
         raise HTTPException(400, str(e)) from e
     if req.mode in ("explain", "basics") and ctx["question"] is None:
         raise HTTPException(400, f"{req.mode} needs a question_id")
+    reserve_ai_requests(request, user)
     refs = [{"id": r["id"], "title": r["title"], "kind": r["kind"], "topic": r["topic"]} for r in ctx["refs"]]
     headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "X-AI-Provider": ai.mode()}
     if refs:   # the UI shows which bank questions grounded the answer
@@ -187,6 +188,13 @@ def store(request: Request):
     return request.app.state.store
 
 
+def reserve_ai_requests(request: Request, user: auth.User, count: int = 1):
+    limit = config.AI_DAILY_REQUEST_LIMIT
+    if limit >= 0 and ai.mode() == "claude" and count:
+        if not store(request).reserve_ai_requests(user.id, count, limit):
+            raise HTTPException(429, "Daily AI request limit reached. The allowance resets at midnight UTC.")
+
+
 class SubmitRequest(BaseModel):
     angle: str = Field("", max_length=80)        # "Spring Kafka angle", "start-up story", ...
 
@@ -209,7 +217,8 @@ async def check_my_answer(req: CheckRequest, request: Request, user: auth.User =
     if not req.answer.strip():
         raise HTTPException(422, "answer is empty")
     try:
-        result = await checker.check_answer(lib(request), req.model_dump())
+        result = await checker.check_answer(lib(request), req.model_dump(),
+                                            before_live=lambda: reserve_ai_requests(request, user))
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
     q = lib(request).question(req.question_id) if req.question_id else None
@@ -318,14 +327,16 @@ def eval_history(user: auth.User = Depends(reviewer)):
 
 @router.post("/evals/run")
 async def run_eval(request: Request, stack: str = "java", user: auth.User = Depends(reviewer)):
-    summary = await evaluation.run(lib(request), stack, evaluation.load_cases())
+    cases = evaluation.load_cases()
+    reserve_ai_requests(request, user, len(cases))
+    summary = await evaluation.run(lib(request), stack, cases)
     summary["passed"] = evaluation.passes(summary)
     evaluation.record(summary)
     return summary
 
 
 @router.post("/questions/save")
-def save_question(req: SaveRequest, request: Request):
+def save_question(req: SaveRequest, request: Request, user: auth.User = Depends(reviewer)):
     if not config.ALLOW_SAVE:
         raise HTTPException(403, "saving is disabled (COACH_ALLOW_SAVE=0)")
     _, _, qs = bank.parse_questions(req.markdown)
@@ -344,6 +355,6 @@ def save_question(req: SaveRequest, request: Request):
 
 
 @router.post("/reload")
-def reload(request: Request):
+def reload(request: Request, user: auth.User = Depends(reviewer)):
     new = request.app.state.library.reload()
     return {"stacks": [{"id": s["id"], "total": s["total"]} for s in new.summary()]}

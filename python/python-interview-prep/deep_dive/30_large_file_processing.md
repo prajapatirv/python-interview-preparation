@@ -55,6 +55,10 @@ happens when streaming isn't enough:
 
 ### Q1. Why is `read()` wrong, and what does streaming actually cost?
 
+**Start here: the concepts**
+Reading a whole file allocates memory proportional to its size. Iterate over bounded chunks or records and release each after processing. A single huge line can still defeat a line-based memory estimate.
+
+**How I answer it**
 ```python
 # WRONG — this is what s3.get_object(...)["Body"].read() and pd.read_csv(huge) do
 with open(path) as f:
@@ -96,6 +100,10 @@ buffers, so it defeats the purpose). That constraint is what makes the rest of t
 
 ### Q2. What is a generator pipeline and why does it matter?
 
+**Start here: the concepts**
+A generator produces the next record only when requested. Chaining parse, filter and aggregate stages can keep just one record per stage alive. Converting the intermediate stream to a list loses that bound.
+
+**How I answer it**
 Compose stages as generators; each pulls from the previous. Nothing is materialised:
 
 ```python
@@ -137,6 +145,10 @@ Two practical cautions:
 
 ### Q3. What's the difference between batching and buffering?
 
+**Start here: the concepts**
+A buffer amortizes I/O by reading bytes in larger blocks. A batch groups logical records for one operation, such as writing 500 rows. Bound both bytes and record count when record sizes vary.
+
+**How I answer it**
 **Batching holds N records; buffering holds the file.** Batching is how you amortise the downstream
 round trip without giving up constant memory:
 
@@ -173,6 +185,10 @@ message size cap (default 1MB). And for a Kafka consumer, the batch must be proc
 
 ### Q4. Which operations are one-pass, and which are not?
 
+**Start here: the concepts**
+A running count, sum or maximum needs bounded state. Exact deduplication needs knowledge of previously seen keys, and a global sort must account for records yet to arrive. Plan external storage for those cases.
+
+**How I answer it**
 **This is the question that separates a real answer from a recited one.** One pass, O(1) or O(keys)
 memory:
 
@@ -220,6 +236,10 @@ wrong one.
 
 ### Q5. How do you sort a file larger than RAM?
 
+**Start here: the concepts**
+Sort chunks that fit in memory and write sorted runs. Merge the runs by repeatedly taking the smallest next record. Budget temporary disk space and the number of files the merge opens.
+
+**How I answer it**
 **External merge sort — two phases.** This is a classic and worth being able to write:
 
 ```python
@@ -269,6 +289,10 @@ you read and write the whole dataset at least twice.
 
 ### Q6. How do you deduplicate 2 billion IDs?
 
+**Start here: the concepts**
+Partition IDs by a stable hash, then deduplicate each partition using exact keys. All occurrences of an ID must reach the same partition. Split oversized partitions or use an external sort if a partition still exceeds memory.
+
+**How I answer it**
 Three answers, with explicit trade-offs — presenting all three is the strong move:
 
 **1. Exact, in-memory set.** Correct, memory is O(distinct keys). A Python `set` of 2 billion 36-char
@@ -334,6 +358,10 @@ the above better than you will. That's also how the Kafka→Aurora sink stays id
 
 ### Q7. How do you parallelise it, and what's the trap?
 
+**Start here: the concepts**
+Split work at record boundaries. Arbitrary byte offsets can cut a UTF-8 character, a quoted multiline CSV field or a compressed block. Use a format-aware reader or independent input files.
+
+**How I answer it**
 **Split into byte ranges — but each range must START on a record boundary.** Here is the bug everyone
 writes first:
 
@@ -400,6 +428,10 @@ Spark tasks. Same algorithm, different scheduler.
 
 ### Q8. How do you make it survive a failure?
 
+**Start here: the concepts**
+Persist a checkpoint only after the corresponding output is durable. If a crash occurs between writing and checkpointing, retry using stable record IDs or a replaceable output partition to prevent duplicates.
+
+**How I answer it**
 **A 100GB job runs for hours. Something will interrupt it.** The design requirement is that a crash at
 80GB costs one chunk, not 80GB:
 
@@ -453,6 +485,9 @@ Step Functions or Airflow should own this.
 
 ### Q9. What about compressed and columnar formats?
 
+**Start here: the concepts**
+A compressed stream may require decoding earlier bytes before a desired record. Columnar formats can skip unneeded columns or row groups. Choose split points and projections supported by the actual format.
+
 **gzip streams fine:**
 
 ```python
@@ -494,6 +529,9 @@ many times."** A one-off CSV scan streams; a dataset gets converted.
 ---
 
 ### Q10. Should this be in Python at all?
+
+**Start here: the concepts**
+For filtering and aggregation of Parquet columns, benchmark a query engine with projection and predicate pushdown. A Python iterator may fit custom record logic. Compare memory, elapsed time and result correctness on the same data.
 
 **Open with this, because it's the answer a senior engineer actually gives.**
 

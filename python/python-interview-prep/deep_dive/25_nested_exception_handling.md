@@ -57,6 +57,10 @@ What they're listening for:
 
 ### Q1. How are multiple `except` clauses evaluated, and what's the classic bug?
 
+**Start here: the concepts**
+Python selects the first matching handler. Putting Exception before ValueError catches conversion failures too, making the specific handler unreachable. Put narrow recovery rules first.
+
+**How I answer it**
 **Top-down, first match wins — and a match is `isinstance`-based.** So a parent class listed above a
 child makes the child's clause **dead code**:
 
@@ -120,6 +124,10 @@ It appears again in Kafka consumers ([15](15_kafka_failure_handling.md)), retry 
 
 ### Q2. When do you nest `try` blocks instead of adding more `except` clauses?
 
+**Start here: the concepts**
+Nest a second try when fallback work has a different failure policy. A failed remote read might trigger a cache lookup whose own error must be reported separately.
+
+**How I answer it**
 **Nest when different parts of the body have different recovery strategies.** The guiding rule:
 **handle an error at the layer that can actually do something about it.**
 
@@ -157,6 +165,10 @@ ambition — which is Q3.
 
 ### Q3. How do you handle errors across layers (repository → service → API)?
 
+**Start here: the concepts**
+A repository can raise a storage error, a service can translate it into a domain error with its cause, and an API can map that to a client response. Log the failure where someone can act on it.
+
+**How I answer it**
 **Each layer catches the layer below's exception type and raises its own, with `from e` to preserve
 the root cause.** The low-level type never leaks upward.
 
@@ -217,6 +229,10 @@ distinction the caller needs. Either keep a `TransientServiceError` subclass, or
 
 ### Q4. What's the exact execution order of `try`/`except`/`else`/`finally`?
 
+**Start here: the concepts**
+On success, try runs, then else, then finally. On a handled failure the matching except runs and then finally. A failure inside else is outside the original handlers.
+
+**How I answer it**
 ```python
 def trace(mode):
     order = []
@@ -268,6 +284,10 @@ makes that impossible.
 
 ### Q5. What are the three ways nested handling silently loses an error?
 
+**Start here: the concepts**
+Look for a handler that silently passes, a return in finally, or cleanup that raises a new error and obscures the first. Trigger both operation and cleanup failures in a test.
+
+**How I answer it**
 This is the highest-value question in the topic. All three are invisible in review unless you know
 to look.
 
@@ -370,6 +390,10 @@ traceback, increments a metric, and either re-raises or routes the item somewher
 
 ### Q6. How do `with` and exceptions interact? What does `__exit__` returning `True` mean?
 
+**Start here: the concepts**
+When the body raises, the context manager receives the exception on exit. A truthy return suppresses it. A transaction manager should roll back and propagate an unexpected write failure.
+
+**How I answer it**
 `__exit__(exc_type, exc, tb)` is called **whichever way the block ends**. Its **return value decides
 whether the exception propagates**: truthy swallows it, falsy (`False`/`None`) lets it through.
 
@@ -427,6 +451,10 @@ Three more things worth knowing:
 
 ### Q7. In what order does nested cleanup run, and what if there are N resources?
 
+**Start here: the concepts**
+Nested managers unwind in reverse acquisition order. For a variable-length list of resources, enter each through ExitStack so a failure on acquisition three also releases resources two and one.
+
+**How I answer it**
 **Innermost-first (reverse of acquisition), even when the body raises** — the same guarantee as nested
 `finally`:
 
@@ -472,6 +500,10 @@ And `AsyncExitStack` for `async with`. See
 
 ### Q8. What is `ExceptionGroup` / `except*`, and why did it have to exist?
 
+**Start here: the concepts**
+Parallel children can fail in distinct ways before the parent observes them. An exception group carries these together. An except* handler handles matching members and lets others propagate.
+
+**How I answer it**
 **Because concurrency produces several independent failures at once, and a single exception object
 cannot represent two separate outages.**
 
@@ -529,6 +561,10 @@ Details worth having ready:
 
 ### Q9. What is `add_note()` for?
 
+**Start here: the concepts**
+Attach a note containing the batch and input row to the original exception. Reraising preserves its type for callers while making the failure easier to locate in a traceback.
+
+**How I answer it**
 Attaching context **without changing the exception type** (3.11+):
 
 ```python

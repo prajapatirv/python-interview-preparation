@@ -65,9 +65,14 @@ transforming your 100GB file.
 ## Interview questions and full answers
 
 ### Q1. What is Airflow, and when is it the wrong tool?
+
 objective: concept
 roles: data engineer
 
+**Start here: the concepts**
+Airflow schedules and tracks finite workflows with dependencies. A nightly sales report has a clear interval and completion point. A continuously running low-latency event consumer generally needs a streaming runtime.
+
+**How I answer it**
 **Airflow is a scheduler and dependency engine for batch workflows.** You declare a DAG of tasks in
 Python; Airflow decides when each task instance runs, tracks its state in a metadata database,
 retries it, and shows you the result. **It does not execute your business logic** — it starts
@@ -111,9 +116,14 @@ job and waits.
 ---
 
 ### Q2. Walk me through a DAG file. (The keywords.)
+
 objective: concept
 roles: data engineer
 
+**Start here: the concepts**
+Read the DAG as a dependency graph: identify its schedule, tasks and edges. If publish depends on validate, validate must satisfy the trigger condition for that run before publish can start.
+
+**How I answer it**
 ```python
 with DAG(
     dag_id="orders_etl",                   # the PRIMARY KEY. Renaming it orphans all history.
@@ -153,9 +163,14 @@ edit.
 ---
 
 ### Q3. Operator vs Task vs Task Instance — and which operators have you used?
+
 objective: comparison
 roles: data engineer
 
+**Start here: the concepts**
+An operator defines a kind of work, a task is its configured node, and a task instance represents one run of that node. Two daily runs can have different outcomes for the same task definition.
+
+**How I answer it**
 - **Operator** — a **class**; a template for a unit of work. `PythonOperator`, `BashOperator`.
 - **Task** — an **instance of an operator inside a DAG**; a node in the graph.
 - **Task Instance** — a specific **(task, dag_run)** pair. This is the thing that has a *state*, a
@@ -193,8 +208,12 @@ that shows you've worked on a recent version.
 ---
 
 ### Q4. `@daily`, `start_date=1 Jan`. When does the first run happen?
+
 objective: concept
 roles: data engineer
+
+**Start here: the concepts**
+For a daily data-interval timetable beginning at midnight January 1, the first complete daily interval ends January 2. Execution follows interval completion. Check the configured timetable, timezone and activation time before predicting a wall-clock launch.
 
 **Just after midnight on 2 January, with `logical_date = 1 January.`**
 
@@ -235,9 +254,14 @@ If someone says "execution_date", they mean `logical_date`, and they have been d
 ---
 
 ### Q5. What is `catchup`, and why is it the biggest footgun?
+
 objective: concept
 roles: data engineer
 
+**Start here: the concepts**
+Catchup can create runs for historical intervals after a DAG is enabled. A year of daily intervals could generate hundreds of jobs. Check catchup settings, concurrency and whether outputs are safe to backfill.
+
+**How I answer it**
 `catchup=True` tells the scheduler to create a run for **every missed interval since `start_date`**.
 Deploy a DAG with `start_date` a year ago and `schedule="@hourly"` and you get **8,760 runs queued
 the moment it unpauses** — saturating workers, hammering the source database, and if the tasks aren't
@@ -268,9 +292,14 @@ process.)
 ---
 
 ### Q6. Why must a task be idempotent, and what does that mean concretely?
+
 objective: design
 roles: data engineer
 
+**Start here: the concepts**
+A retry for yesterday’s interval should produce yesterday’s result once. Write to a deterministic partition or upsert by a stable key. Appending another full copy on every retry duplicates the report.
+
+**How I answer it**
 **Because retries, catchup, backfills and manual clears all re-run the same task for the same
 interval — and all four will happen to you.** A task must therefore be a **pure function of its data
 interval**: run it again, get the same result.
@@ -309,9 +338,14 @@ is one you hold, not one you memorised per tool.
 ---
 
 ### Q7. How do tasks share data? What are the XCom rules?
+
 objective: concept
 roles: data engineer
 
+**Start here: the concepts**
+Pass a small metadata value such as a file URI via XCom. Store the actual dataset in durable storage accessible to downstream workers. Return the URI only after the upload succeeds.
+
+**How I answer it**
 **An XCom is a row in Airflow's metadata database**, keyed by
 `(dag_id, run_id, task_id, map_index, key)`. `xcom_push` INSERTs; `xcom_pull` SELECTs. A task's
 **return value is pushed automatically** under the key `return_value`.
@@ -344,9 +378,14 @@ automatic, which is the production answer when a team keeps passing big objects.
 ---
 
 ### Q8. Classic operators vs the TaskFlow API?
+
 objective: comparison
 roles: data engineer
 
+**Start here: the concepts**
+Classic operators declare tasks explicitly. TaskFlow can turn a Python function call in DAG construction into a task dependency. The task’s return value is resolved when the workflow runs.
+
+**How I answer it**
 **Classic** wires operators together with `>>` and moves data with explicit `xcom_push`/`xcom_pull`:
 
 ```python
@@ -386,9 +425,14 @@ The decorator family is worth naming: `@task_group`, `@task.bash`, `@task.branch
 ---
 
 ### Q9. You don't know how many files will arrive. How many tasks?
+
 objective: design
 roles: data engineer
 
+**Start here: the concepts**
+A discovery task can return input references for dynamic mapping. Airflow then creates one mapped task instance per item. Bound the number and size of items to avoid overwhelming the scheduler.
+
+**How I answer it**
 **Dynamic task mapping (`.expand()`, Airflow 2.3+): one task definition, N task instances created at
 run time.**
 
@@ -422,9 +466,14 @@ create two million task instances.
 ---
 
 ### Q10. Why is your Airflow slow? (The top-level code rule.)
+
 objective: debugging
 roles: data engineer
 
+**Start here: the concepts**
+DAG files are parsed repeatedly. A database query at module import can run on each parse before any scheduled work. Put data access inside the executing task and measure DAG parse time.
+
+**How I answer it**
 **Because the scheduler re-parses every DAG file on a loop** —
 `min_file_process_interval`, default 30 seconds. Anything at module level therefore runs **every ~30
 seconds, forever, on the scheduler**, not once per run.
@@ -457,9 +506,14 @@ instead), and any `Variable.get()`/`Connection.get()`.
 ---
 
 ### Q11. Explain trigger rules. Why did the task after my branch get skipped?
+
 objective: debugging
 roles: data engineer
 
+**Start here: the concepts**
+A branch skips unselected tasks. A join using a rule that requires every upstream task to succeed may consequently skip. Choose a join rule matching the intended combination of success, skip and failure.
+
+**How I answer it**
 A trigger rule decides **when a task may run given its upstream tasks' states**. The default is
 `all_success`, which is why a failure "cancels" everything downstream — **and why a *skip* does too.**
 
@@ -508,9 +562,14 @@ publish on top of a broken upstream.
 ---
 
 ### Q12. A task failed at 3am. Walk me through it.
+
 objective: debugging
 roles: data engineer
 
+**Start here: the concepts**
+Identify the exact DAG run, task instance, interval and attempt. Inspect its logs and dependencies before clearing it. Verify that work already committed by the failed attempt can be repeated safely.
+
+**How I answer it**
 **The operational answer, in order** — this is the question that most reveals experience:
 
 1. **The UI grid** — which task instance is red, in which run? One run or every run?
@@ -547,9 +606,14 @@ never even happens.
 ---
 
 ### Q13. How do you alert, and how do SLAs actually behave?
+
 objective: design
 roles: data engineer
 
+**Start here: the concepts**
+Separate a failed task alert from a late-completion alert. Check which timing feature your Airflow version supports and which timezone and threshold it uses. An alert alone does not terminate work.
+
+**How I answer it**
 **Callbacks**, usually in `default_args` so every task gets them:
 
 ```python
@@ -581,9 +645,14 @@ symptoms-not-causes argument as [28](28_observability_distributed_systems.md).
 ---
 
 ### Q14. A sensor is blocking all your workers. Why, and what are the modes?
+
 objective: debugging
 roles: data engineer
 
+**Start here: the concepts**
+A sensor waiting in poke mode occupies a worker slot. Rescheduling can release it between checks, while deferrable operators move supported waits to a triggerer. Verify the supporting components are available.
+
+**How I answer it**
 **Because `mode="poke"` — the default — holds a worker slot for the entire wait.** A 6-hour sensor
 occupies a slot for 6 hours. Ten of those on a 16-slot deployment and nothing else can run: the
 classic *"Airflow is stuck but nothing is running"* incident.
@@ -609,9 +678,14 @@ data instead of polling for it.
 ---
 
 ### Q15. How do you coordinate two DAGs?
+
 objective: design
 roles: data engineer
 
+**Start here: the concepts**
+For two workflows, identify the producer’s actual dataset or interval and when it is ready. Trigger on the appropriate event or wait for the corresponding upstream run. Matching wall-clock dates alone can pair the wrong runs.
+
+**How I answer it**
 Three mechanisms, in the order you should prefer them:
 
 **1. Assets / Datasets — data-aware scheduling (2.4+ as `Dataset`, renamed `Asset` in Airflow 3).**
@@ -646,9 +720,14 @@ stronger, rarer version.
 ---
 
 ### Q16. How do you stop Airflow overwhelming the database?
+
 objective: design
 roles: data engineer
 
+**Start here: the concepts**
+Create a pool with a bounded number of slots for database-intensive tasks. Set per-run and DAG concurrency limits too, then check how many concurrent connections each running task actually opens.
+
+**How I answer it**
 **A pool.** It's the only concurrency control that is **global across DAGs**:
 
 ```bash
@@ -676,8 +755,12 @@ connections and other services need 10, the pool is 10 — the same connection-c
 ---
 
 ### Q17. How do you test a DAG?
+
 objective: coding
 roles: data engineer
+
+**Start here: the concepts**
+Import the DAG in a test to catch syntax and dependency errors, inspect the graph, then execute a representative interval with test inputs. Repeat the same interval and compare outputs to check retry safety.
 
 **Four layers, cheapest first.**
 

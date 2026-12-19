@@ -100,6 +100,9 @@ def test_learners_are_isolated_and_cannot_review(client, lenient_gate):
 
 def test_supabase_mode_requires_a_token(client, monkeypatch):
     monkeypatch.setattr(config, "SUPABASE_URL", "https://example.supabase.co")
+    assert client.post("/api/ai", json={"stack": "java", "mode": "ask", "text": "Kafka"}).status_code == 401
+    assert client.post("/api/reload").status_code == 401
+    assert client.post("/api/questions/save", json={}).status_code == 401
     assert client.get("/api/attempts", params={"question_id": "x"}).status_code == 401
     assert client.get("/api/attempts", params={"question_id": "x"},
                       headers={"Authorization": "Basic abc"}).status_code == 401

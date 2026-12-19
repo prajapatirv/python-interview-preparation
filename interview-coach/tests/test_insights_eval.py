@@ -74,7 +74,29 @@ def test_gate_thresholds_and_mock_is_never_evaluable():
     assert not evaluation.passes({**good, "error_recall": 0.7})
     assert not evaluation.passes({**good, "false_alarm_rate": 0.3})
     assert not evaluation.passes({**good, "evaluable": False})
+    assert not evaluation.passes({**good, "false_alarm_rate": None})
     assert evaluation.summarise([], "mock", "mock", "offline mock")["evaluable"] is False
+
+
+def test_unverifiable_is_an_unresolved_claim():
+    rows = evaluation.score_case(CASE, _check([("one consumer", "unverifiable")]))
+    assert rows[0]["found"] and not rows[0]["ok"]
+    assert evaluation.summarise(rows, "claude", "v1", "m")["false_alarm_rate"] == 0
+
+
+def test_partial_live_run_cannot_pass(workspace, monkeypatch):
+    from app.services.library import Library
+    providers = iter(["mock", "claude", "claude"])
+
+    async def check(*args):
+        return {**_check([]), "provider": next(providers), "prompt_version": "v1", "model": "m"}
+
+    monkeypatch.setattr(evaluation.checker, "check_answer", check)
+    lib = Library.load()
+    mixed = asyncio.run(evaluation.run(lib, "java", [CASE, CASE]))
+    assert mixed["provider"] == "mixed" and not mixed["evaluable"]
+    skipped = asyncio.run(evaluation.run(lib, "java", [CASE, {**CASE, "question_title": "Missing"}]))
+    assert skipped["provider"] == "claude" and not skipped["evaluable"]
 
 
 def test_run_skips_unknown_questions_and_flags_mock(workspace):

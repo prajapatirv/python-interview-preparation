@@ -36,6 +36,10 @@ incident that a lot of engineers have caused and few can explain in advance.
 
 ### Q1. What are SLI, SLO and SLA?
 
+**Start here: the concepts**
+Measure the share of requests that complete successfully: that measure is an indicator. A target over a defined window is an objective. An agreement specifies what the customer is promised and any consequences.
+
+**How I answer it**
 | Term | Definition | Example |
 |---|---|---|
 | **SLI** (Indicator) | The **metric you measure** | % of requests served in < 200 ms |
@@ -70,6 +74,10 @@ acceptable. The point of an SLO is to define *how unreliable you're allowed to b
 
 ### Q2. How do you instrument a FastAPI service with Prometheus metrics?
 
+**Start here: the concepts**
+Count completed requests by route template and status, and observe duration in a histogram. Use a route such as /orders/{id} as a label so a new time series is not created for every order.
+
+**How I answer it**
 ```python
 from prometheus_client import Counter, Histogram, Gauge, generate_latest, CONTENT_TYPE_LATEST
 from fastapi import FastAPI, Response, Request
@@ -155,6 +163,10 @@ standard metrics for you. But be able to explain the cardinality trap, because t
 
 ### Q3. How do you set up structured logging for production?
 
+**Start here: the concepts**
+Emit one structured event with operation, outcome and correlation ID. A query can group failures by operation without parsing prose. Keep secret values and raw sensitive request bodies out of logs.
+
+**How I answer it**
 **JSON to stdout. Always.** Unstructured text requires fragile regex parsing in your log aggregator;
 JSON is parsed natively by CloudWatch Logs Insights, Elasticsearch, Datadog, Loki and everything else.
 
@@ -271,6 +283,10 @@ the logs for that exact request. That correlation is the whole point of observab
 
 ### Q5. What are the key alerting rules for a Python API?
 
+**Start here: the concepts**
+Page on sustained customer impact, such as rapid consumption of the availability budget. Use CPU and queue metrics to diagnose the alert. A single slow request rarely warrants waking someone up.
+
+**How I answer it**
 | Alert | Condition | Severity | Action |
 |---|---|---|---|
 | **High error rate** | 5xx rate > 1% for 2 min | **P1** | Page on-call |
@@ -323,6 +339,10 @@ A good practice to mention: **every page must have a runbook link in the alert p
 
 ### Q6. How do you implement graceful shutdown?
 
+**Start here: the concepts**
+Stop taking new work, allow current requests a bounded time to finish, then close connections and other resources. Test shutdown while a real request is midway through a write.
+
+**How I answer it**
 When Kubernetes terminates a pod it sends **SIGTERM**, waits `terminationGracePeriodSeconds`
 (default 30), then **SIGKILL**s. Without graceful handling, every in-flight request is dropped and
 every buffered Kafka message is lost — **on every single deploy**.
@@ -403,6 +423,10 @@ call `consumer.close()` so the group rebalances immediately rather than waiting 
 
 ### Q7. How do you handle database migrations safely in production?
 
+**Start here: the concepts**
+Add a compatible column, release code that tolerates both shapes, backfill in bounded batches and switch reads after checking coverage. Remove the old column after older code stops using it.
+
+**How I answer it**
 **Never run migrations in the application startup path.** With 10 pods rolling out, ten processes race
 to run the same migration. Even with Alembic's locking you get failed startups, and a failed migration
 in a startup hook means a CrashLoopBackOff instead of a clear error.
@@ -448,6 +472,10 @@ best answer to this question.
 
 ### Q8. What is a canary deployment and how do you monitor it?
 
+**Start here: the concepts**
+Route a small portion of comparable traffic to the new release. Compare errors, latency and business success with the existing release, and decide rollback criteria before raising traffic.
+
+**How I answer it**
 Route a **small percentage of traffic** (5–10%) to the new version, watch the metrics, and roll back
 automatically if thresholds are breached.
 
@@ -508,6 +536,10 @@ and disabling is a config change rather than a rollback.
 
 ### Q9. How do you implement feature flags for safe releases?
 
+**Start here: the concepts**
+A flag separates deploying code from enabling behavior. Enable it for a small cohort, monitor the affected action, then expand or turn it off. Remove the flag after rollout to avoid permanent branches.
+
+**How I answer it**
 ```python
 from functools import lru_cache
 import boto3, json, hashlib, time

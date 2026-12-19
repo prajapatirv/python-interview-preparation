@@ -30,6 +30,7 @@ DATA_DIR = Path(os.getenv("COACH_DATA", BASE_DIR / "data")).resolve()
 
 # Supabase (Phase B). Without SUPABASE_URL the app is single-user on local SQLite and the user is the reviewer.
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
+AI_DAILY_REQUEST_LIMIT = int(os.getenv("AI_DAILY_REQUEST_LIMIT", "100" if SUPABASE_URL else "-1"))
 SUPABASE_ANON_KEY = os.getenv("SUPABASE_ANON_KEY", "").strip()           # public; the browser signs in with it
 SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "").strip()     # server only; bypasses RLS
 REVIEWERS = {v.strip().lower() for v in os.getenv("COACH_REVIEWERS", "").split(",") if v.strip()}

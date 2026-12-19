@@ -37,10 +37,15 @@ build with the GIL disabled changes that constraint. [CPython free-threading gui
 ## Interview questions and full answers
 
 ### Q1. What is the GIL and how does it affect concurrency?
+
 tags: free-threading, Python 3.13, GIL
 objective: comparison
 roles: backend
 
+**Start here: the concepts**
+In a GIL-enabled CPython interpreter, only one thread executes Python bytecode at a time. A thread waiting on socket I/O can release the lock so another runs. Measure CPU-heavy workloads separately, especially with extensions or free-threaded builds.
+
+**How I answer it**
 In a GIL-enabled CPython interpreter, the **Global Interpreter Lock** allows one thread at a time
 to execute Python bytecode in that interpreter. CPython 3.13 introduced an optional free-threaded
 build that can run Python threads in parallel with the GIL disabled. State the interpreter build
@@ -103,9 +108,14 @@ clearly that the default CPython build you'll deploy still has the GIL.
 ---
 
 ### Q2. Concurrency vs parallelism?
+
 objective: comparison
 roles: backend
 
+**Start here: the concepts**
+Two downloads can overlap while both wait on the network: that is concurrency. Two CPU cores simultaneously calculating separate checksums illustrate parallel execution. Overlap and simultaneous execution answer different questions.
+
+**How I answer it**
 **Concurrency** is *dealing with* many tasks by interleaving them — structure. One cook switching
 between four dishes. **Parallelism** is *doing* many tasks literally simultaneously on multiple
 cores — execution. Four cooks.
@@ -119,9 +129,14 @@ Parallelism helps when tasks **compute**, because computation is genuinely split
 ---
 
 ### Q3. How do you choose between threading, multiprocessing and asyncio?
+
 objective: comparison
 roles: backend
 
+**Start here: the concepts**
+Start with what spends time waiting. Threads can overlap blocking HTTP calls. Async tasks can overlap waits through async clients. Independent Python computation may benefit from processes if serialization and startup costs are small enough.
+
+**How I answer it**
 The decision tree that should come out automatically:
 
 | Workload | Tool | Why |
@@ -146,9 +161,14 @@ reservation and brutal context switching; 10,000 coroutines is a few tens of MB.
 ---
 
 ### Q4. Show `ThreadPoolExecutor` for concurrent HTTP calls.
+
 objective: coding
 roles: backend
 
+**Start here: the concepts**
+Submit an HTTP call per URL to a bounded thread pool. Collect each future’s result with its URL so a timeout identifies the failing request. Set network timeouts because cancelling a running future cannot interrupt arbitrary blocking calls.
+
+**How I answer it**
 `concurrent.futures` gives a uniform API. `map` preserves input order and re-raises on iteration;
 `submit` + `as_completed` processes results **as they finish**, which is what you usually want.
 
@@ -189,9 +209,14 @@ print(f"{time.perf_counter() - start:.1f}s")    # ~1s, not 10s
 ---
 
 ### Q5. Show multiprocessing for CPU-bound work. Why the `__main__` guard?
+
 objective: coding
 roles: backend
 
+**Start here: the concepts**
+With spawn, a child imports the main module. Protect pool startup with the main guard so importing it cannot start another pool. Put the function to run at module scope and send serializable inputs.
+
+**How I answer it**
 ```python
 from concurrent.futures import ProcessPoolExecutor
 
@@ -229,9 +254,14 @@ mp.set_start_method("spawn")            # explicit and portable; call once, at s
 ---
 
 ### Q6. What is a race condition? Show one and fix it.
+
 objective: debugging
 roles: backend
 
+**Start here: the concepts**
+Two workers can both read 10, add one, and store 11. Protect the whole read-modify-write operation with a lock. Locking only the final store still permits the stale read.
+
+**How I answer it**
 A race condition is when the result depends on the **interleaving** of threads accessing shared
 mutable state.
 
@@ -298,9 +328,14 @@ Three fixes, in order of preference:
 ---
 
 ### Q7. Name the threading synchronisation primitives.
+
 objective: concept
 roles: backend
 
+**Start here: the concepts**
+A lock protects one critical section. A semaphore can cap a pool at three users. An event can announce shutdown to many waiters. A condition lets a waiter reevaluate a predicate while holding the associated lock.
+
+**How I answer it**
 | Primitive | What it does | When |
 |---|---|---|
 | `Lock` | Mutual exclusion; one holder | Protect a critical section |
@@ -340,9 +375,14 @@ thread reacts to shutdown immediately instead of after a full second.
 ---
 
 ### Q8. What is a deadlock and how do you avoid it?
+
 objective: concept
 roles: backend
 
+**Start here: the concepts**
+If one worker holds A and waits for B while another holds B and waits for A, neither can finish. Require all workers to acquire shared resources in one consistent order and keep critical sections short.
+
+**How I answer it**
 Two or more threads each hold a lock the other needs, and both wait forever.
 
 ```python
@@ -388,9 +428,14 @@ two Python-specific cases (a re-acquired `Lock`, and two asyncio tasks).
 ---
 
 ### Q9. How does asyncio work? Explain event loop, coroutine, task.
+
 objective: concept
 roles: backend
 
+**Start here: the concepts**
+Calling an async function makes a coroutine. Scheduling it as a task lets an event loop advance it until it suspends. While one task waits for a socket, the loop can advance another ready task.
+
+**How I answer it**
 - A **coroutine** is what `async def` produces. Calling it runs nothing — it returns a coroutine
   object that must be awaited or scheduled. It can **suspend at `await`**.
 - The **event loop** runs in a single thread. It keeps a ready queue of callbacks and a selector
@@ -441,9 +486,14 @@ new code; it makes orphaned tasks impossible.
 ---
 
 ### Q10. What happens if you call `time.sleep()` inside async code?
+
 objective: debugging
 roles: backend
 
+**Start here: the concepts**
+time.sleep blocks the event-loop thread, delaying every task scheduled there. Await asyncio.sleep for a timer. For a blocking library call, consider moving the operation to a worker thread.
+
+**How I answer it**
 **It blocks the entire event loop thread**, so every other coroutine freezes — including health
 checks, other requests, and background heartbeats. In a FastAPI service, one such call in one
 endpoint stalls every concurrent request on that worker.
@@ -498,9 +548,14 @@ worst case is `async def` calling `requests.get()`. See
 ---
 
 ### Q11. How do you limit concurrency in asyncio?
+
 objective: coding
 roles: backend
 
+**Start here: the concepts**
+Suppose a downstream service permits five concurrent reads. Share one semaphore among the tasks and enter it around each actual request. Also bound task creation when millions of inputs could otherwise fill memory.
+
+**How I answer it**
 With `asyncio.Semaphore`. Launching 10,000 tasks against an API that tolerates 10 concurrent requests
 will get you rate-limited or will exhaust file descriptors.
 
@@ -545,9 +600,14 @@ loop.
 ---
 
 ### Q12. How do you share data between processes?
+
 objective: comparison
 roles: backend
 
+**Start here: the concepts**
+Processes normally have separate memory. A child updating a normal list does not update the parent’s list. Send a result through a queue, or deliberately share a buffer and coordinate access to it.
+
+**How I answer it**
 Processes don't share memory. The options, cheapest to most expensive:
 
 | Mechanism | Notes |
@@ -584,9 +644,14 @@ too — you need `get_lock()`.
 ---
 
 ### Q13. How do you handle timeouts and cancellation in asyncio?
+
 objective: coding
 roles: backend
 
+**Start here: the concepts**
+A timeout initiates cancellation of the affected work. Use a finally block to release acquired resources and let cancellation propagate. Blocking code or slow cleanup can delay when control returns to the caller.
+
+**How I answer it**
 Use `asyncio.timeout(seconds)` (3.11+) or `asyncio.wait_for`. On timeout, the inner task is
 **cancelled** by raising `CancelledError` at its current `await` point.
 
@@ -637,9 +702,14 @@ async def worker():
 ---
 
 ### Q14. What is the producer-consumer pattern? Implement it with `asyncio.Queue`.
+
 objective: coding
 roles: backend
 
+**Start here: the concepts**
+A producer puts jobs into a bounded queue and workers take them. A full queue makes the producer wait and limits the backlog. Pair each successful get with task_done after handling it so join can finish.
+
+**How I answer it**
 Producers put work on a queue, consumers take it off. This **decouples their rates** and — with
 `maxsize` — gives **backpressure**: when consumers fall behind, `put()` blocks and the producer
 naturally slows down instead of exhausting memory.
@@ -685,10 +755,15 @@ is a memory leak with a scheduling problem attached.
 ---
 
 ### Q15 [senior] Why does an asyncio worker keep running after the request deadline?
+
 tags: asyncio, cancellation, Python 3.13
 roles: backend
 objective: debugging
 
+**Start here: the concepts**
+A request deadline can expire while a separately spawned task continues. Decide who owns that task. Keep it in a structured task group for request-scoped work, or deliberately hand durable background work to a queue.
+
+**How I answer it**
 Trace task ownership first. A timeout around a request cancels the task running that timeout block. A worker started separately with `create_task()` can outlive the request if the request never awaits or cancels it. A second cause is a worker that catches `CancelledError` and keeps processing.
 
 Put request-scoped workers inside a `TaskGroup` within the timeout. On cancellation, let each worker release its resources in `finally` and propagate cancellation. Handle the resulting `TimeoutError` outside the timeout block. A worker stuck in blocking synchronous code can delay delivery of cancellation and the response. Moving that code to a thread keeps the event loop responsive, but cancelling the await does not stop a running thread.

@@ -58,6 +58,10 @@ read the docs.
 
 ### Q1. What is an abstract base class and what problem does it solve?
 
+**Start here: the concepts**
+An abstract base class marks operations subclasses must implement. If CsvReader omits its abstract read method, instantiation fails before the object reaches code expecting a reader.
+
+**How I answer it**
 An ABC defines a **contract that Python enforces at instantiation**. Any subclass that hasn't
 implemented every `@abstractmethod` cannot be constructed:
 
@@ -112,6 +116,10 @@ method that *most* subclasses needn't implement.)
 
 ### Q2. Is an ABC an interface?
 
+**Start here: the concepts**
+An ABC can define both a shared interface and working methods. A common parse method can call an abstract read method supplied by the subclass. That shares behavior as well as names.
+
+**How I answer it**
 **No, and this is the most useful thing to say about ABCs.** Java separates `interface` (contract
 only) from `abstract class` (contract + shared code). Python has **one construct that does both** —
 which is why an ABC is usually the right answer when you own the hierarchy.
@@ -157,6 +165,10 @@ ABC. Only need a shape → Protocol.**
 
 ### Q3. How do you make a property, classmethod or staticmethod abstract?
 
+**Start here: the concepts**
+Place abstractmethod directly on the underlying function, inside property, classmethod or staticmethod. Try instantiating a subclass that omits the implementation to verify the requirement is active.
+
+**How I answer it**
 Stack the decorators with `@abstractmethod` **innermost**:
 
 ```python
@@ -200,6 +212,10 @@ form subsumes them.
 
 ### Q4. What does an ABC *not* check? (The limits.)
 
+**Start here: the concepts**
+An ABC can detect an unimplemented abstract name. A replacement with an incompatible signature or wrong return value can still satisfy the runtime abstract check. Exercise the contract through a caller.
+
+**How I answer it**
 **It checks that the names exist on the class at instantiation. That's all.** Specifically it does
 not check:
 
@@ -252,6 +268,10 @@ about the real one's behaviour. See [`04_testing_tdd/`](../04_testing_tdd/).
 
 ### Q5. ABC vs `typing.Protocol` — when do you use each?
 
+**Start here: the concepts**
+Use a Protocol when unrelated objects already provide the required operations and static checking is enough. Use an ABC when construction must enforce implementation or subclasses share concrete behavior.
+
+**How I answer it**
 ```python
 from typing import Protocol, runtime_checkable
 
@@ -307,6 +327,10 @@ It's a smoke test. For real safety, rely on the static check.
 
 ### Q6. What does `ABC.register()` do, and what are its limits?
 
+**Start here: the concepts**
+Registering a virtual subclass can make isinstance and issubclass recognize it. Registration does not insert the ABC into its method resolution order or supply missing methods.
+
+**How I answer it**
 It declares an existing class a **virtual subclass** without touching it:
 
 ```python
@@ -346,6 +370,10 @@ lack of a runtime guarantee.
 
 ### Q7. What does `collections.abc` give you for free?
 
+**Start here: the concepts**
+A collection ABC can supply derived operations once you implement its required primitives. For a Sequence, implement item lookup and length, then test inherited iteration and membership behavior.
+
+**How I answer it**
 Implement the two or three required methods and inherit the rest of the interface:
 
 ```python
@@ -387,6 +415,10 @@ subclassing the immutable one makes immutability structural rather than a conven
 
 ### Q8. `__init_subclass__` vs ABC vs metaclass — which and why?
 
+**Start here: the concepts**
+Use __init_subclass__ for a lightweight registration hook, abstract methods for required behavior, and a metaclass when class construction itself needs control. Test what happens at class definition versus instantiation.
+
+**How I answer it**
 Three tools, three different moments:
 
 ```python
@@ -429,6 +461,10 @@ and [`12_framework_internals/03_plugin_architecture.py`](../12_framework_interna
 
 ### Q9. When should you NOT use an ABC?
 
+**Start here: the concepts**
+A one-function collaborator can often be a callable argument. Forcing every test double to inherit a base class adds coupling without improving the simple call contract.
+
+**How I answer it**
 Volunteering this is what makes the answer senior — ABCs get over-applied by people arriving from
 Java.
 
@@ -459,6 +495,10 @@ second implementation.
 
 ### Q10. How do ABCs interact with multiple inheritance and the MRO?
 
+**Start here: the concepts**
+Use the concrete class’s method resolution order to see which implementation satisfies an abstract method. Cooperative super calls can continue through other bases, so inspect the whole chain in a diamond.
+
+**How I answer it**
 `ABC` is just `class ABC(metaclass=ABCMeta)`, so ABCs follow the normal C3 linearization
 ([06 — OOP and MRO](06_oop_inheritance_mro.md)). Two practical consequences:
 

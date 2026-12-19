@@ -61,6 +61,10 @@ The second half is the integration question, and the whole answer is **one order
 
 ### Q1. Which Python Kafka client, and why?
 
+**Start here: the concepts**
+List the semantics the client must support, such as idempotent writes and transactional output. Run a real delivery-failure test as well as a throughput benchmark before choosing a Python binding.
+
+**How I answer it**
 | Client | Based on | Use when | Watch out for |
 |---|---|---|---|
 | **`confluent-kafka-python`** | librdkafka (C) | **production default** — fastest, full feature set, transactions, Schema Registry | needs a wheel/compiler; config keys are librdkafka's dotted names |
@@ -82,6 +86,10 @@ point.
 
 ### Q2. What's the minimum producer config for "don't lose messages"?
 
+**Start here: the concepts**
+Trace a send from the application queue through broker acknowledgment. Configure adequate replication and acknowledgments, handle reported failures, and drain outstanding sends on shutdown. Producer settings alone cannot preserve an unsent record after process loss.
+
+**How I answer it**
 ```python
 from confluent_kafka import Producer
 
@@ -148,6 +156,10 @@ except BufferError:
 
 ### Q3. What's the minimum consumer config, and why is the default dangerous?
 
+**Start here: the concepts**
+Use an explicit group and coordinate committed offsets with durable processing. If a checkpoint passes a failed database write, restarting can skip it. Verify both offset storage and commit behavior in the chosen client.
+
+**How I answer it**
 ```python
 consumer = Consumer({
     "bootstrap.servers": "b-1:9092,b-2:9092",
@@ -207,6 +219,10 @@ survivable **if the handler is idempotent** (Q6).
 
 ### Q4. How do you tune for throughput versus latency?
 
+**Start here: the concepts**
+Larger batches and compression can improve throughput but introduce buffering delay. Measure delivery latency at low traffic as well as throughput at peak traffic so the batch timer is visible.
+
+**How I answer it**
 They're opposing goals, and the honest answer is that there are four named profiles with one or two lines
 differing between them:
 
@@ -260,6 +276,10 @@ deploy, not the 3am page — and "I validate the config at startup" is a strong,
 
 ### Q5. The consumer keeps rebalancing. Why, and how do you fix it?
 
+**Start here: the concepts**
+Compare handling time per poll with the maximum poll interval, then inspect heartbeat health and membership changes. Reducing batch size can help slow handlers without simply increasing every timeout.
+
+**How I answer it**
 **Because processing takes longer than `max.poll.interval.ms` between `poll()` calls.** The broker's
 contract is "call `poll()` regularly or I'll assume you're dead". With `max.poll.records=500` and 1 second
 of work per message, one poll's worth of work is 500 seconds — well past the 300-second default.
@@ -295,6 +315,9 @@ only because the handler is idempotent. Everything comes back to idempotency.
 ---
 
 ### Q6. Kafka → Aurora: how do you avoid losing or duplicating rows?
+
+**Start here: the concepts**
+Insert a stable event ID and its target row change in one database transaction. Only after commit should the consumer advance its offset. Replaying after a lost acknowledgment then observes the existing claim.
 
 **This is the integration question, and the answer is one ordering plus one SQL clause.**
 
@@ -374,6 +397,10 @@ ON CONFLICT (order_id) DO UPDATE
 
 ### Q7. What's Aurora-specific about this?
 
+**Start here: the concepts**
+An Aurora writer can change during failover. Reconnect using the writer endpoint for updates and reconciliation. A read replica can lag, so its missing receipt cannot establish that the write failed.
+
+**How I answer it**
 Five things, and they're the difference between "I've read about RDS" and "I've operated it":
 
 **1. Two endpoints, and using the wrong one is the most common mistake.**
@@ -440,6 +467,10 @@ last.**
 
 ### Q8. How do you publish an event and update the database atomically?
 
+**Start here: the concepts**
+Write an outbox record alongside the domain change in the same transaction. Publish it asynchronously and track delivery. The publisher may repeat after a crash, so keep the same event ID across attempts.
+
+**How I answer it**
 **The dual-write problem**, and it's the mirror image of Q6. This is broken:
 
 ```python
@@ -488,6 +519,10 @@ exists because there is no clever ordering.
 
 ### Q9. Where does the configuration live?
 
+**Start here: the concepts**
+Keep environment-specific bootstrap servers, topics and group IDs in configuration. Load sensitive connection material through the deployment’s secret mechanism. Log the selected group and topic without logging credentials.
+
+**How I answer it**
 **In the environment, never in the repo**, with a mapping rule that needs no code change per setting:
 
 ```python
@@ -531,6 +566,9 @@ actually use.
 ---
 
 ### Q10. How do you test and monitor a Kafka consumer?
+
+**Start here: the concepts**
+Test the crash between sink commit and offset commit and assert one durable effect after restart. Monitor lag, processing age, commit errors and sink success so a stalled worker cannot appear healthy.
 
 **Testing, three levels:**
 

@@ -33,6 +33,10 @@ Modern Python adds `ExceptionGroup`/`except*` and `add_note()`. Knowing those si
 
 ### Q1. Explain `try` / `except` / `else` / `finally`.
 
+**Start here: the concepts**
+Parse a number inside try. Catch ValueError for a malformed number. Put work that needs the parsed value in else and resource cleanup in finally. An exception raised inside else is outside that try’s handlers.
+
+**How I answer it**
 Four clauses, each with a distinct job:
 
 - **`try`** — the code that might fail. Keep it **as small as possible**.
@@ -70,6 +74,10 @@ returns (see Q9).
 
 ### Q2. Why is a bare `except:` or `except Exception: pass` bad?
 
+**Start here: the concepts**
+Silently swallowing an error can make an incomplete import look successful. Catch the specific expected exception, attach the row number and choose explicitly whether to skip it or fail the job.
+
+**How I answer it**
 **A bare `except:` catches `BaseException`**, which includes:
 
 - **`KeyboardInterrupt`** — your program can no longer be stopped with Ctrl-C.
@@ -110,6 +118,10 @@ Silence is the sin, not breadth.
 
 ### Q3. Describe Python's exception hierarchy.
 
+**Start here: the concepts**
+Ordinary application failures usually derive from Exception. KeyboardInterrupt and SystemExit derive directly from BaseException. Catching only Exception lets those control signals propagate.
+
+**How I answer it**
 ```
 BaseException
 ├── SystemExit                 (sys.exit)
@@ -148,6 +160,10 @@ Useful groupings to know:
 
 ### Q4. How do you create custom exceptions? Show a good hierarchy.
 
+**Start here: the concepts**
+Make OutOfStock a subclass of OrderError. A caller that can suggest a replacement catches OutOfStock. A top-level handler that logs all order failures can catch their shared base.
+
+**How I answer it**
 Subclass **`Exception`**, never `BaseException`. Define **one base for your application** so callers
 can catch everything you raise with a single clause, then specific subclasses carrying structured
 context.
@@ -197,6 +213,10 @@ except AppError as e:
 
 ### Q5. What is exception chaining? `raise ... from ...`?
 
+**Start here: the concepts**
+When a database lookup fails, the service can raise CustomerLookupError from the database exception. The caller sees a domain-level error and the traceback retains the original cause for diagnosis.
+
+**How I answer it**
 When you translate a low-level error into a domain error, the original cause must survive or you've
 thrown away the only useful debugging information.
 
@@ -242,6 +262,10 @@ except json.JSONDecodeError as e:
 
 ### Q6. How do you re-raise while preserving the traceback?
 
+**Start here: the concepts**
+Inside an except block, log the needed context and use bare raise. It propagates the active exception with its traceback, preserving the original failure location.
+
+**How I answer it**
 Use a **bare `raise`** inside the `except` block. It re-raises the *current* exception with its
 traceback intact.
 
@@ -273,6 +297,10 @@ aggregators lose the ability to group by message template.
 
 ### Q7. EAFP vs LBYL — which is Pythonic?
 
+**Start here: the concepts**
+A membership test followed by a lookup can observe different states if data changes between operations. Try the lookup and handle KeyError when absence is expected. Keep unrelated work outside that handler.
+
+**How I answer it**
 - **LBYL** ("Look Before You Leap") — check preconditions, then act.
 - **EAFP** ("Easier to Ask Forgiveness than Permission") — just do it, handle the exception.
 
@@ -312,6 +340,10 @@ for s in million_strings:
 
 ### Q8. What are `ExceptionGroup` and `except*` (Python 3.11)?
 
+**Start here: the concepts**
+Several concurrent tasks can fail for different reasons. An ExceptionGroup carries the failures together. An except* ValueError handler processes the matching subgroup while unmatched exceptions continue propagating.
+
+**How I answer it**
 An **`ExceptionGroup`** bundles several *unrelated* exceptions that were raised together — the
 natural result of concurrent work where three of ten tasks failed for three different reasons.
 Before 3.11 you had to pick one to raise and lose the rest.
@@ -357,6 +389,10 @@ so that those aren't accidentally caught by `except* Exception`.
 
 ### Q9. What happens when `return` appears in both `try` and `finally`?
 
+**Start here: the concepts**
+A return in finally can replace the value the try block was about to return. It can also hide an exception. Keep cleanup in finally and let the return value or exception come from the main operation.
+
+**How I answer it**
 **The `finally` return wins, and it silently discards both the `try`'s return value and any in-flight
 exception.** This is a genuine footgun.
 
@@ -388,6 +424,10 @@ compute it in an `except` clause.
 
 ### Q10. How do you add context to an exception without changing its type? (3.11+)
 
+**Start here: the concepts**
+Catch a parsing exception, call add_note with the source file and row, then re-raise it. The exception type stays the same, so existing handlers still match while the traceback now includes the note.
+
+**How I answer it**
 `err.add_note("...")` attaches a string that prints below the traceback. It preserves the exception's
 type and traceback, so `except SpecificError` clauses upstream still match — which is exactly what
 you want when you're enriching, not translating.
@@ -416,6 +456,10 @@ difference between a five-minute fix and an afternoon of log archaeology.
 
 ### Q11. How do you handle errors in a thread or process pool?
 
+**Start here: the concepts**
+Submitting work can succeed before the worker fails. Read the future’s result to observe that failure in the caller. Record which input each future represents so a failed item can be diagnosed or retried.
+
+**How I answer it**
 **An exception inside a worker is captured in the `Future` and re-raised when you call
 `future.result()`.** If you never call `result()`, the failure is **completely silent** — no log, no
 traceback, no non-zero exit code. This is the most common concurrency bug in production Python.
@@ -470,6 +514,10 @@ collected mid-flight, and its exception is reported as "Task exception was never
 
 ### Q12. Design a retry strategy for transient failures.
 
+**Start here: the concepts**
+If a read times out, retry within a deadline with bounded backoff and jitter. If a payment write times out, first decide how a stable operation ID will prevent a duplicate charge.
+
+**How I answer it**
 The principles, in the order they matter:
 
 1. **Only retry transient errors.** Timeouts, connection resets, HTTP 429/502/503/504, DB deadlocks.
@@ -524,6 +572,10 @@ load. The breaker fails fast once the error rate crosses a threshold. See
 
 ### Q13. How should a REST API map exceptions to responses?
 
+**Start here: the concepts**
+Map a missing record to an appropriate client response and unexpected failures to a server error. Keep details in internal logs under a correlation ID so the response can stay useful without exposing internals.
+
+**How I answer it**
 **Raise domain exceptions in the service layer; translate them centrally.** The router should contain
 no `try/except` for domain errors, and HTTP status codes should be decided in exactly one place.
 
@@ -596,6 +648,10 @@ async def get_order(oid: int):
 
 ### Q14. What is the cost of exceptions in Python?
 
+**Start here: the concepts**
+A try block that usually succeeds has a different cost from repeatedly raising and constructing tracebacks. Measure a realistic success-to-failure mix before replacing normal control flow in a hot loop.
+
+**How I answer it**
 **Entering a `try` block is essentially free** in Python 3.11+ (PEP 659 "zero-cost exceptions").
 Previously the interpreter pushed a block onto a stack on every `try`; now the compiler emits an
 exception table consulted **only when an exception actually occurs**. So wrapping code in `try` costs

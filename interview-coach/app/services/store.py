@@ -20,6 +20,8 @@ ATTEMPT_FIELDS = ("question_id", "stack", "topic", "level", "answer_text", "chec
 
 
 class Store(Protocol):
+    def reserve_ai_requests(self, user_id: str, count: int, limit: int) -> bool: ...
+
     def add_attempt(self, *, question_id: str, stack: str, topic: str, level: str, answer_text: str,
                     check: dict, provider: str, prompt_version: str = "", user_id: str = LOCAL_USER) -> dict: ...
     def attempts(self, question_id: str, *, saved_only: bool = False, user_id: str = LOCAL_USER) -> list[dict]: ...
@@ -39,6 +41,8 @@ def total_score(scores: dict) -> float:
 
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS ai_daily_usage (
+    user_id TEXT PRIMARY KEY, usage_day TEXT NOT NULL, requests INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS attempts (
     id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, question_id TEXT NOT NULL,
     stack TEXT NOT NULL, topic TEXT NOT NULL DEFAULT '', level TEXT NOT NULL DEFAULT '',
@@ -70,6 +74,19 @@ class SqliteStore:
             self._db.commit()
 
     # ------------------------------------------------------------------ helpers
+    def reserve_ai_requests(self, user_id: str, count: int, limit: int) -> bool:
+        if count < 1 or count > limit:
+            return False
+        with self._lock, self._db:
+            cur = self._db.execute("""
+                INSERT INTO ai_daily_usage VALUES (?, date('now'), ?)
+                ON CONFLICT(user_id) DO UPDATE SET usage_day=excluded.usage_day,
+                    requests=CASE WHEN usage_day=excluded.usage_day THEN requests+excluded.requests
+                                  ELSE excluded.requests END
+                WHERE usage_day<>excluded.usage_day OR requests <= ? - excluded.requests
+            """, (user_id, count, limit))
+            return cur.rowcount == 1
+
     @staticmethod
     def _attempt(r) -> dict:
         d = dict(r)

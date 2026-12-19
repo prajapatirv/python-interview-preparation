@@ -42,6 +42,30 @@ create table if not exists public.submissions (
 create index if not exists ix_submissions_status on public.submissions (status, created_at desc);
 
 -- ---------------------------------------------------------------- Row Level Security
+-- Apply this block to existing installations before enabling the hosted request budget.
+create table if not exists public.ai_daily_usage (
+    user_id text primary key, usage_day date not null, requests integer not null
+);
+alter table public.ai_daily_usage enable row level security;
+revoke all on public.ai_daily_usage from public, anon, authenticated;
+grant select, insert, update on public.ai_daily_usage to service_role;
+
+create or replace function public.reserve_ai_requests(caller_id text, requested integer, daily_limit integer)
+returns boolean language plpgsql security invoker set search_path = '' as $$
+begin
+    if requested < 1 or requested > daily_limit then return false; end if;
+    insert into public.ai_daily_usage as u (user_id, usage_day, requests)
+    values (caller_id, (current_timestamp at time zone 'UTC')::date, requested)
+    on conflict (user_id) do update set usage_day = excluded.usage_day,
+        requests = case when u.usage_day = excluded.usage_day then u.requests + excluded.requests
+                        else excluded.requests end
+    where u.usage_day <> excluded.usage_day or u.requests <= daily_limit - excluded.requests;
+    return found;
+end;
+$$;
+revoke all on function public.reserve_ai_requests(text,integer,integer) from public, anon, authenticated;
+grant execute on function public.reserve_ai_requests(text,integer,integer) to service_role;
+
 alter table public.attempts enable row level security;
 alter table public.submissions enable row level security;
 

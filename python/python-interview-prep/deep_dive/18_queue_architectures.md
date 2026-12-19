@@ -36,6 +36,10 @@ libraries together.
 
 ### Q1. What is the difference between a message queue and a message broker?
 
+**Start here: the concepts**
+A queue holds messages until workers process them. A broker hosts messaging facilities and may also route or fan out messages. Two workers sharing a work queue normally compete for each job.
+
+**How I answer it**
 **A message queue** (SQS, RabbitMQ, Celery+Redis) is **point-to-point**:
 
 - One producer, one logical consumer group.
@@ -79,6 +83,10 @@ not a limitation.
 
 ### Q2. AWS SQS vs SNS vs Kafka — when do you use which?
 
+**Start here: the concepts**
+Use a queue when workers share jobs, a notification topic when many recipients need a copy, and a retained log when independent consumers need replay. Start with the required recovery behavior.
+
+**How I answer it**
 | Service | Pattern | Retention | Fan-out | Ordering | Best for |
 |---|---|---|---|---|---|
 | **SQS Standard** | Queue (P2P) | Up to 14 days | No | **Best-effort** | Task offloading, worker queues |
@@ -109,6 +117,10 @@ For a single 'send this email' task, plain **SQS** or Celery."
 
 ### Q3. How do you implement an SQS worker in Python?
 
+**Start here: the concepts**
+Receive a message, perform its durable work and delete it using the receipt handle. If the worker dies first, visibility expiry allows another attempt. A stable operation ID protects repeated work.
+
+**How I answer it**
 ```python
 import boto3, json, logging
 
@@ -188,6 +200,10 @@ configuration, no scaling logic. For most SQS workloads this is the better answe
 
 ### Q4. What is the SNS + SQS fan-out pattern and why use it?
 
+**Start here: the concepts**
+Publish an order once to an SNS topic with separate billing and shipping queues. Shipping can fall behind without forcing billing to wait. Monitor and redrive the two backlogs independently.
+
+**How I answer it**
 **SNS delivers one message to multiple SQS queues in parallel.** Each queue has its own consumer, its
 own visibility timeout, its own retry policy and its own DLQ.
 
@@ -255,6 +271,10 @@ deciding question.
 
 ### Q5. How does a dead-letter queue work in production?
 
+**Start here: the concepts**
+After repeated failed deliveries, isolate the message for diagnosis. Record its original ID and repair the cause before redriving. Replaying an entire failure queue unchanged can recreate the incident.
+
+**How I answer it**
 A **DLQ** is a secondary queue receiving messages that couldn't be processed after
 `maxReceiveCount` attempts. It captures poison pills **without losing them** and — critically —
 **without blocking the main queue**.
@@ -319,6 +339,10 @@ can push perfectly good messages into the DLQ.
 
 ### Q6. How do you implement an outbox pattern to guarantee event publishing?
 
+**Start here: the concepts**
+Persist the domain change and the event to publish in one transaction. A relay keeps retrying unpublished events. If it dies after publishing, downstream deduplication makes another publish safe.
+
+**How I answer it**
 **The dual-write problem**: you need to save to the database **and** publish an event. There is no
 transaction spanning both.
 
@@ -390,6 +414,10 @@ they don't publish the same rows.
 
 ### Q7. What is CQRS?
 
+**Start here: the concepts**
+Separate commands that change state from queries optimized to read it. The order command can succeed before the read model shows it. Decide how the UI should handle that delay.
+
+**How I answer it**
 **Command Query Responsibility Segregation** — separate the **write model** (commands:
 create/update/delete) from the **read model** (queries: optimised projections).
 

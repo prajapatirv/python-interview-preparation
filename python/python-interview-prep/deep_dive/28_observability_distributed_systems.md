@@ -58,6 +58,10 @@ Four specific things separate a real answer from a recited one:
 
 ### Q1. What's the difference between monitoring and observability?
 
+**Start here: the concepts**
+A dashboard can tell you checkout latency rose. Investigating only checkouts using one payment provider in one region requires enough context to ask a question the dashboard author never anticipated.
+
+**How I answer it**
 **Monitoring** is checking known signals against known thresholds. You decide in advance what to watch
 — CPU, error rate, a specific query's latency — and you get alerted when it crosses a line. It answers
 questions you already thought of.
@@ -80,6 +84,10 @@ you get the first.
 
 ### Q2. What are the three pillars, and why do you need all three?
 
+**Start here: the concepts**
+Metrics quantify how often and how long, logs record individual events, and traces connect work across services. Start from a latency spike, select a slow trace and inspect the corresponding failing step.
+
+**How I answer it**
 Because **each answers a question the others structurally cannot**:
 
 | Pillar | Answers | Cost shape | Cardinality |
@@ -124,6 +132,10 @@ OpenTelemetry's span-with-attributes *is* a wide event.
 
 ### Q3. Metrics: what are the four types, and what are the rules?
 
+**Start here: the concepts**
+A counter tracks completed orders, a gauge tracks current queue depth, a histogram groups durations into buckets and a summary can expose precomputed quantiles. Choose labels with bounded cardinality before deployment.
+
+**How I answer it**
 ```python
 counter   = "monotonically increasing total"   # requests, errors, messages, bytes
 gauge     = "a value that goes up and down"    # queue depth, in-flight requests, pool size
@@ -165,6 +177,10 @@ infrastructure graph green.
 
 ### Q4. Logs: what makes a log line useful?
 
+**Start here: the concepts**
+For a failed write, record the operation, outcome, duration and correlation ID. A message saying only that something failed cannot identify which service call or retry produced it.
+
+**How I answer it**
 **Structure.** One JSON object per event, not a sentence:
 
 ```python
@@ -216,6 +232,10 @@ ones. Two refinements worth naming:
 
 ### Q5. Traces: how do they actually work across a network?
 
+**Start here: the concepts**
+A trace ID follows a request, and span IDs identify individual operations and their parentage. Propagate context through outbound HTTP and messages so the database span can be linked back to checkout.
+
+**How I answer it**
 A **span** is one unit of work with a start, duration, status and attributes. A **trace** is the tree
 of spans sharing a `trace_id`, linked by `parent_span_id`. The tree is built by propagating a header.
 
@@ -274,6 +294,10 @@ is for, and it's reasonable to call it a fourth pillar.
 
 ### Q6. What is the glue, and why does it matter most?
 
+**Start here: the concepts**
+Consistent service names, timestamp conventions and trace IDs let an investigator join a log entry to a slow span. Test a request crossing a queue, where propagation is easy to lose.
+
+**How I answer it**
 **A correlation ID, minted at the ingress edge or adopted from the inbound header, propagated through
 every hop, and stamped on every log line and span.** Without it the three pillars are three datasets
 you cannot join, and an incident becomes guesswork.
@@ -319,6 +343,10 @@ queue — which is exactly where your latency usually is.
 
 ### Q7. What goes on a dashboard? (RED and USE)
 
+**Start here: the concepts**
+For a user-facing route display rate, errors and duration. For a worker pool display utilization, saturation and errors. A growing queue with flat throughput often explains rising user latency.
+
+**How I answer it**
 **RED — for request-driven services.** Three graphs per service, in this order:
 
 | | What | Query shape |
@@ -355,6 +383,10 @@ services. Whichever framing you use, the dashboard rules are:
 
 ### Q8. Explain SLI, SLO and error budget — and how you alert on them.
 
+**Start here: the concepts**
+If the target is 99.9% successful requests, one in a thousand failures uses the long-run allowance. Alert when observed failures consume that allowance too quickly over relevant windows.
+
+**How I answer it**
 ```
 SLI  — the measurement:  "fraction of /checkout requests served in <300ms with a non-5xx status"
 SLO  — the target:       "99.9% over a rolling 28 days"
@@ -408,6 +440,10 @@ do right now?"** If not, it's a dashboard panel or a ticket, not a page.
 
 ### Q9. How do you actually instrument a Python service?
 
+**Start here: the concepts**
+Instrument one inbound route and one outbound dependency first. Send a request, verify duration and status are recorded once and confirm its trace context appears in the matching logs.
+
+**How I answer it**
 **OpenTelemetry**, with the collector pattern. One SDK, one wire protocol, swap backends without
 touching code:
 

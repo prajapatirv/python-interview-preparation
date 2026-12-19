@@ -38,6 +38,10 @@ proves you've thought about head-of-line blocking rather than just exception han
 
 ### Q1. What kinds of failures occur in a Kafka consumer?
 
+**Start here: the concepts**
+Separate a temporary timeout from a permanently malformed message. Retry the timeout within a budget. Preserve the failing payload and its metadata for diagnosis when no retry can decode it.
+
+**How I answer it**
 Three families, each needing a different response — and the whole design follows from this
 classification:
 
@@ -77,6 +81,10 @@ them by hand.
 
 ### Q2. What is a poison pill message and how do you handle it?
 
+**Start here: the concepts**
+A poison record fails deterministically every time. Route it to a failure channel with its source coordinates and error type, and advance past it only after that handoff succeeds.
+
+**How I answer it**
 A message that **always fails processing** — undeserialisable bytes, a schema the consumer can't
 read, data that fails validation.
 
@@ -115,6 +123,10 @@ produced. Handling them well is the safety net; schema enforcement is the fix.
 
 ### Q3. Why not just retry in a loop inside the consumer?
 
+**Start here: the concepts**
+Sleeping and retrying indefinitely can block every later record in the partition. Cap the local attempts and decide whether preserving strict order justifies pausing the partition.
+
+**How I answer it**
 **Short in-memory retries are fine** — two or three attempts with a small backoff (under a second or
 so) for a brief network blip. That's cheap and avoids the complexity of retry topics for the common
 case.
@@ -160,6 +172,10 @@ for anything longer.**
 
 ### Q4. Explain the retry-topic pattern.
 
+**Start here: the concepts**
+On a temporary failure, publish the event with attempt number and next eligible time. Advance the original checkpoint only after the transfer is durable. A crash around that handoff can otherwise lose or duplicate the event.
+
+**How I answer it**
 Instead of blocking, **republish the failed message to a dedicated retry topic with a delay tier**,
 then commit the original and move on. The main flow never stalls.
 
@@ -215,6 +231,10 @@ Python you build it yourself** — which is exactly why this question is asked i
 
 ### Q5. How does a delayed retry consumer wait without breaking the group?
 
+**Start here: the concepts**
+Pausing a partition prevents early retry while allowing the consumer to keep polling for group activity. Resume it when its next event is due and avoid blocking unrelated partitions.
+
+**How I answer it**
 **You cannot `sleep()` for minutes inside the poll loop** — that's the `max.poll.interval.ms` problem
 from Q3. The technique is **pause / seek / resume**, while continuing to call `poll()` so the
 consumer stays in the group.
@@ -268,6 +288,10 @@ adequate for many systems.
 
 ### Q6. What should a DLQ message contain?
 
+**Start here: the concepts**
+Keep the event ID, original location, attempt history and error context sufficient to diagnose and replay. Restrict access to sensitive payloads and keep credentials out of exception details.
+
+**How I answer it**
 **The original message, completely untouched** — key, value, and original headers — **plus** metadata
 headers. The original payload must be byte-identical so you can replay it without transformation.
 
@@ -324,6 +348,10 @@ def send_to_dlq(producer, msg, error, group, attempt=0):
 
 ### Q7. How do you reprocess messages from a DLQ?
 
+**Start here: the concepts**
+Fix the underlying cause and replay a small sample with the original event IDs. Check outcomes before increasing throughput. A stable ID protects a partially successful first attempt from running twice.
+
+**How I answer it**
 **Fix the root cause first.** Replaying into the same bug just re-fills the DLQ and wastes a
 maintenance window. Establish *why* the messages failed — a code bug, bad producer data, a schema
 mismatch, or a downstream that was down — before touching anything.
@@ -390,6 +418,10 @@ Kafka. Fewer moving parts and no risk of a loop, but it bypasses whatever else c
 
 ### Q8. What is consumer idempotency and why is it essential?
 
+**Start here: the concepts**
+If an invoice event is delivered twice, the second delivery must leave the same invoice balance. Define idempotency on the business effect and store its evidence durably.
+
+**How I answer it**
 An **idempotent consumer produces the same outcome whether it processes a message once or ten
 times**.
 
@@ -415,6 +447,10 @@ an email fails it (the customer gets two) unless you record that you sent it.
 
 ### Q9. Show techniques for implementing an idempotent consumer.
 
+**Start here: the concepts**
+Insert the event ID into a table with a unique constraint in the same transaction as the update. If the insert claims no row, retrieve the recorded result instead of applying the update again.
+
+**How I answer it**
 **1. Natural idempotency** — make the operation inherently repeatable. Best where it applies, because
 there's no extra state to manage.
 
@@ -482,6 +518,10 @@ answer; version checks when events can arrive out of order; Redis only as an opt
 
 ### Q10. Which ID should you deduplicate on — Kafka offset or event ID?
 
+**Start here: the concepts**
+Topic, partition and offset identify one stored record. Republishing it to a retry topic changes those coordinates. An immutable business event ID can survive both deliveries.
+
+**How I answer it**
 **A producer-assigned business event ID (a UUID) carried in the payload or a header.** Not
 `(topic, partition, offset)`.
 
@@ -523,6 +563,10 @@ debugging**, not as a dedupe key.
 
 ### Q11. What happens to ordering when you use retry topics?
 
+**Start here: the concepts**
+If update A moves to a retry topic while B continues on the main topic, B can finish first. Use a sequence check or pause related work when that reversal would corrupt state.
+
+**How I answer it**
 **Ordering is broken, and you must say so before being asked.** This is the central trade-off of the
 pattern, and volunteering it is what marks you as having actually operated one.
 
@@ -573,6 +617,10 @@ ordering problem is often to not need ordering.**
 
 ### Q12. How do you handle deserialisation errors in `confluent-kafka-python`?
 
+**Start here: the concepts**
+Keep access to the raw bytes and headers when decoding fails. Record the topic, partition and offset and confirm quarantine succeeds before checkpointing past the unreadable record.
+
+**How I answer it**
 **With a plain `Consumer`** you get raw bytes and deserialise yourself, so it's an ordinary
 `try/except`:
 
@@ -618,6 +666,10 @@ a framing problem, a plain-JSON message on an Avro topic, or genuine corruption.
 
 ### Q13. How do you prevent a retry storm on a failing downstream?
 
+**Start here: the concepts**
+When a shared dependency is unavailable, simultaneous retries can prolong the outage. Limit concurrent attempts, add jitter, and reduce or pause intake until the dependency can handle traffic.
+
+**How I answer it**
 When a downstream goes fully down, **every** message fails, so every message gets retried — and your
 retry traffic **multiplies** load on a service that's already unhealthy, delaying its recovery. You
 also flood your retry topics and DLQ with messages that would succeed fine in ten minutes.
@@ -690,6 +742,10 @@ msg = c.poll(1.0)                           # KEEP POLLING — stays in the grou
 
 ### Q14. How do you monitor failure handling in production?
 
+**Start here: the concepts**
+Track retry age, attempts, dead-letter arrivals and successful recovery. A falling error rate can be misleading if the oldest unprocessed event keeps aging, so measure completion as well.
+
+**How I answer it**
 **Metrics** — what to emit and alert on:
 
 | Metric | Alert threshold | Why |

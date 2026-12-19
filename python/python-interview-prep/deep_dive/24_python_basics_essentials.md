@@ -50,6 +50,10 @@ mutate the caller's object, never rebind the caller's name" is right and takes t
 
 ### Q1. `is` vs `==` — and why does `is` sometimes appear to work?
 
+**Start here: the concepts**
+Two equal lists can occupy different objects. Use == to compare their values and is to test identity, such as a sentinel. Reusing integer objects is an implementation detail.
+
+**How I answer it**
 `==` calls `__eq__` (value equality). `is` compares `id()` — whether both names point at the *same
 object*.
 
@@ -101,6 +105,10 @@ booleans, which then raises on `if`).
 
 ### Q2. Is Python pass-by-value or pass-by-reference?
 
+**Start here: the concepts**
+A function parameter initially refers to the caller’s object. Appending to a supplied list mutates that object. Assigning the parameter a new list only changes its local binding.
+
+**How I answer it**
 **Neither — it's pass-by-object-reference** (also called call-by-sharing). The parameter name becomes
 a *new local name bound to the same object*.
 
@@ -141,6 +149,10 @@ def f(xs, n):
 
 ### Q3. What's the mutable default argument bug?
 
+**Start here: the concepts**
+Create a function with a default list, append once and call it again without arguments. The second call sees the same list. Allocate a fresh list inside the function for per-call state.
+
+**How I answer it**
 **Default values are evaluated once, when the `def` statement executes** — not per call. So a
 mutable default is a single shared object that lives on the function:
 
@@ -186,6 +198,10 @@ for hoisting a global lookup into a local (`def f(x, _len=len):`). It's a sharp 
 
 ### Q4. What is truthiness, and what bug does it cause?
 
+**Start here: the concepts**
+Zero, an empty string and None are all false in a condition. If zero is a valid configured timeout, test explicitly for None before substituting the default.
+
+**How I answer it**
 An object is falsy if `__bool__` returns `False`, or (absent that) `__len__` returns `0`. The falsy
 built-ins: `None`, `False`, `0`, `0.0`, `0j`, `""`, `[]`, `{}`, `set()`, `()`, `range(0)`, and
 `datetime.time(0, 0)` before 3.5.
@@ -230,6 +246,10 @@ a valid stored value.
 
 ### Q5. Shallow vs deep copy — and when does the difference matter?
 
+**Start here: the concepts**
+Copying a dictionary copies its slots but can leave both dictionaries referring to the same nested list. Mutating that list demonstrates why nested changes can cross a shallow copy.
+
+**How I answer it**
 ```python
 original = {"user": "ravi", "roles": ["admin", "dev"]}
 assigned = original                 # NOT a copy — another name for the same dict
@@ -275,6 +295,10 @@ mean to.
 
 ### Q6. Explain `*args`, `**kwargs`, and positional-only / keyword-only parameters.
 
+**Start here: the concepts**
+A slash marks preceding positional-only parameters, and a star can start keyword-only parameters. A function can capture extra positional arguments in a tuple and extra keyword arguments in a dictionary.
+
+**How I answer it**
 Same symbols, two directions. **In a signature they collect; at a call site they unpack.**
 
 ```python
@@ -322,6 +346,10 @@ write a dataclass or a `TypedDict` instead.
 
 ### Q7. Why is `+=` on strings in a loop a performance bug?
 
+**Start here: the concepts**
+Strings are immutable. Repeated concatenation can repeatedly copy an expanding prefix, depending on the implementation and references. Collect fragments and join once for predictable construction cost.
+
+**How I answer it**
 Strings are immutable, so every concatenation allocates a **new** string and copies both operands.
 In a loop that's O(n²) total work:
 
@@ -370,6 +398,10 @@ f"{amount=}"          # 'amount=1234.5678'  — the debug form, 3.8+
 
 ### Q8. Explain sorting: key functions, stability, `sorted()` vs `.sort()`.
 
+**Start here: the concepts**
+Sort records using a key such as department. Equal keys retain their previous order. sorted returns a new list, while list.sort rearranges the list and returns None.
+
+**How I answer it**
 ```python
 orders = [{"id": 3, "total": 50}, {"id": 1, "total": 50}, {"id": 2, "total": 120}]
 sorted(orders, key=lambda o: (-o["total"], o["id"]))      # total DESC, then id ASC → [2, 1, 3]
@@ -394,6 +426,9 @@ sorted(orders, key=lambda o: (-o["total"], o["id"]))      # total DESC, then id 
 ---
 
 ### Q9. Are type hints enforced? What are they for?
+
+**Start here: the concepts**
+Annotating a price as int does not automatically stop a caller passing a string. Static checking can flag it before execution. Validate untrusted values where they enter the application.
 
 **Not at runtime, at all:**
 
@@ -444,6 +479,10 @@ And `@dataclass`, which is where hints become load-bearing: the annotations *gen
 
 ### Q10. Which numeric and operator behaviours differ from what a Java developer expects?
 
+**Start here: the concepts**
+Python’s // floors toward negative infinity, so -3 // 2 gives -2. Ordinary integers can also grow past fixed machine-word limits. Check these details when porting arithmetic from Java.
+
+**How I answer it**
 ```python
 7 // 2      #  3
 -7 // 2     # -4    ← FLOOR division: rounds toward −infinity. Java gives -3 (truncates toward 0)
@@ -478,6 +517,10 @@ Each one, and why it matters:
 
 ### Q11. The loop idioms worth knowing cold.
 
+**Start here: the concepts**
+Use enumerate for positions, zip for aligned sequences, and items for dictionary pairs. With unequal sequences, ordinary zip ends at the shorter one. Use strict pairing if unequal lengths indicate an error.
+
+**How I answer it**
 ```python
 for i, name in enumerate(names, start=1):      # never `for i in range(len(names))`
     ...

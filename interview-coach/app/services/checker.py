@@ -179,7 +179,7 @@ async def _claude_check(system: str, user: str) -> dict:
     return parse_json("".join(b.text for b in msg.content if b.type == "text"))
 
 
-async def check_answer(lib, req: dict) -> dict:
+async def check_answer(lib, req: dict, *, before_live=None) -> dict:
     stack = lib.stack(req["stack"])
     if stack is None:
         raise ValueError("unknown stack")
@@ -194,6 +194,8 @@ async def check_answer(lib, req: dict) -> dict:
     provider = ai.mode()
     result = None
     if provider == "claude":
+        if before_live is not None:
+            before_live()
         try:
             topic = lib.topic(stack.id, q["topic"]) if q else None
             raw = await _claude_check(ai.system_prompt(stack, topic),

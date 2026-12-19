@@ -60,6 +60,10 @@ The three things they're specifically listening for:
 
 ### Q1. Walk me through it. Production is broken; what do you do?
 
+**Start here: the concepts**
+Start with one failing customer action, when it first failed and how widespread it is. Compare the failure time with recent changes. If restoring a known-good version is safe, mitigate first and preserve evidence for diagnosis.
+
+**How I answer it**
 **Step 0 — Declare the incident.** One channel, one commander, one scribe. This sounds like process
 theatre and isn't: without it you get four engineers independently restarting things, and nobody can
 reconstruct afterwards what changed. State explicitly: *what is the customer impact*, *what is the
@@ -111,6 +115,10 @@ matter more than the first, because they generalise to the next incident.
 
 ### Q2. What's the difference between liveness and readiness, and why does it matter?
 
+**Start here: the concepts**
+A slow-starting replica can be alive while it cannot serve requests yet. Readiness controls whether it receives traffic. Liveness can trigger a restart, which can worsen a temporary dependency outage.
+
+**How I answer it**
 They answer different questions and have different consequences:
 
 | Probe | Question | Failing means | Typical check |
@@ -148,6 +156,10 @@ See [`08_scaling_production_resilience/04_health_checks_graceful_shutdown.py`](.
 
 ### Q3. Rolling vs blue/green vs canary — when do you use each?
 
+**Start here: the concepts**
+Rolling replaces replicas in batches. Blue/green keeps two deployable environments and switches traffic. A canary sends limited traffic to a new version to measure impact before broadening exposure.
+
+**How I answer it**
 | | Rolling | Blue/green | Canary |
 |---|---|---|---|
 | How | replace instances in batches | two full environments, flip the pointer | route x% of traffic to the new version |
@@ -198,6 +210,10 @@ above.
 
 ### Q4. How do you deploy when the two versions must coexist?
 
+**Start here: the concepts**
+During rollout an old writer may share storage with a new reader and vice versa. Test both combinations against the same schema and message format before letting versions coexist.
+
+**How I answer it**
 **During any rolling deploy, version N and N+1 run simultaneously** — and they share a database, a
 cache, and Kafka topics. Every change must therefore be **backward compatible for one version**.
 Four surfaces, four rules:
@@ -229,6 +245,10 @@ use disjoint keyspaces and the old entries expire on their own.
 
 ### Q5. How do you change a database schema with zero downtime?
 
+**Start here: the concepts**
+Add the new representation first and keep old readers working. Backfill and reconcile data before switching reads. Drop old fields only once old code and rollback paths no longer require them.
+
+**How I answer it**
 **Never in one step.** The question to ask about any migration is: *"if the old code is still running
 when this lands, does it break?"* A rename always does:
 
@@ -287,6 +307,10 @@ confirm nothing reads it, *then* remove it.
 
 ### Q6. What does graceful shutdown actually involve?
 
+**Start here: the concepts**
+Remove the instance from routing, stop accepting new jobs and give active work time to finish. After the deadline, make unfinished work recoverable so the next process can retry safely.
+
+**How I answer it**
 Kubernetes sends `SIGTERM`, waits `terminationGracePeriodSeconds` (default 30), then `SIGKILL`. What
 you do in that window decides whether a deploy costs zero requests or hundreds:
 
@@ -324,6 +348,10 @@ unconsumed. See [`06_kafka/08_kafka_to_aurora_sink.py`](../06_kafka/08_kafka_to_
 
 ### Q7. What capabilities make zero-downtime possible? (Build these before the incident.)
 
+**Start here: the concepts**
+Practice taking a replica out of service under load. Verify health-based routing, spare serving capacity, request draining and compatibility with the rollback version before an incident tests them together.
+
+**How I answer it**
 This is the question behind the question, and volunteering it is what makes the answer senior. You
 cannot *decide* to have zero downtime during an incident; you can only *spend* capabilities you already
 built:
@@ -349,6 +377,10 @@ matter how careful the pipeline is.
 
 ### Q8. What does it cost? (Name the trade-offs.)
 
+**Start here: the concepts**
+Keeping both releases available costs capacity. Maintaining backward-compatible schemas costs engineering time. Compare those costs with the disruption an outage would cause and the recovery time the service requires.
+
+**How I answer it**
 Every technique above has a price, and naming them unprompted is the strongest signal in this whole
 topic:
 

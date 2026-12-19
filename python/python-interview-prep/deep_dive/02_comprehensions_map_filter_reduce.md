@@ -39,6 +39,10 @@ wrong tool.
 
 ### Q1. What are the four kinds of comprehension?
 
+**Start here: the concepts**
+Start with 2, 2 and 3. A list of their squares holds 4, 4 and 9. A set keeps 4 and 9 once each. A dictionary can pair each number with its square. A generator expression computes the next square when asked.
+
+**How I answer it**
 ```python
 nums = range(6)
 
@@ -58,6 +62,10 @@ There is no "tuple comprehension". `(x for x in xs)` is a generator, not a tuple
 
 ### Q2. Why is a list comprehension usually faster than a `for` loop with `.append()`?
 
+**Start here: the concepts**
+A comprehension builds the list using interpreter support for appending its results. For short arithmetic on many items, the loop overhead can matter. Time both versions on the same input when each iteration calls an expensive function.
+
+**How I answer it**
 Because of what the bytecode does, not because of magic. The loop version must, **on every
 iteration**:
 
@@ -97,6 +105,10 @@ harder to read than the loop, the loop wins.
 
 ### Q3. How do you read a nested comprehension?
 
+**Start here: the concepts**
+Read the for clauses from left to right. For rows [[1, 2], [3]], visit the first row, emit each member, then visit the second row. The flattened result is [1, 2, 3].
+
+**How I answer it**
 **Write the `for` clauses in exactly the order you'd nest the loops.** Left-to-right, outermost
 first. The expression that gets collected sits at the far left.
 
@@ -135,6 +147,10 @@ print(pairs)   # [(1,0), (2,0), (2,1), (3,0), (3,1), (3,2)]
 
 ### Q4. Where do `if` and `if/else` go?
 
+**Start here: the concepts**
+A trailing condition decides whether an item appears. A conditional expression chooses which value appears. Filtering three numbers for positives can shorten the output. Labeling each number positive or nonpositive keeps three labels.
+
+**How I answer it**
 This is the single most-confused piece of comprehension syntax, and the reason is that the two
 constructs are different things that happen to share a keyword.
 
@@ -161,6 +177,10 @@ Multiple filters chain as an implicit AND: `[n for n in nums if n % 2 if n > 2]`
 
 ### Q5. Does the loop variable leak into the enclosing scope?
 
+**Start here: the concepts**
+The iteration variable has its own scope. Set x to 99, evaluate [x for x in range(2)], and inspect x afterward. Its original binding still holds 99.
+
+**How I answer it**
 **Not in Python 3.** Each comprehension executes in its own implicit function scope, so the loop
 variable is local to it and any same-named outer variable is untouched. (This was *not* true of list
 comprehensions in Python 2, which is where the folklore comes from.)
@@ -195,6 +215,10 @@ result = [y for x in items if (y := expensive(x)) is not None]
 
 ### Q6. What is the late-binding closure trap?
 
+**Start here: the concepts**
+A closure can retain a variable that a loop changes. Three callbacks created in one loop can all read the last value when called later. Bind the current value as a default parameter when each callback needs its own snapshot.
+
+**How I answer it**
 **Closures capture variables, not values.** A lambda created inside a loop holds a reference to the
 loop variable; by the time the lambda is *called*, the loop has finished and the variable holds its
 final value. So every lambda sees the same last value.
@@ -226,6 +250,10 @@ closures, or `Depends()` providers in a loop.
 
 ### Q7. When should you NOT use a comprehension?
 
+**Start here: the concepts**
+Imagine parsing ten rows, logging each failure and keeping the row numbers for an error report. An explicit loop gives each action a place. A comprehension works best when producing the output takes one clear expression.
+
+**How I answer it**
 Five concrete cases:
 
 1. **Side effects.** `[print(x) for x in xs]` builds a throwaway list of `None`s to do I/O. Use a
@@ -240,6 +268,10 @@ Five concrete cases:
 
 ### Q8. How do you handle a function that may fail for some items?
 
+**Start here: the concepts**
+Parsing strings '4', 'bad' and '8' as integers fails at the middle item. Put the conversion in a loop with a narrow ValueError handler when the requirement is to report the bad input and continue to 8.
+
+**How I answer it**
 You can't put `try`/`except` in a comprehension, so **push the error handling into a small helper**
 that returns a sentinel, then filter the sentinel out. The walrus makes this a single pass:
 
@@ -277,6 +309,10 @@ noticing.
 
 ### Q9. Count word frequency with a dict comprehension — what's wrong with the obvious version?
 
+**Start here: the concepts**
+Counting red, blue, red by scanning the entire list for every word repeats work. Walk it once and add one to the current count for each word. Counter implements that accumulation.
+
+**How I answer it**
 ```python
 words = "a b a c b a".split()
 
@@ -300,6 +336,10 @@ len(b)). Convert `b` to a `set` first and it becomes O(len(a)).
 
 ### Q10. Build a dict from two lists.
 
+**Start here: the concepts**
+Pair names and scores in matching positions with zip, then build a dictionary from the pairs. With three names and two scores, plain zip drops the unmatched name. Use strict=True when that mismatch signals corrupt input.
+
+**How I answer it**
 ```python
 keys, vals = ["a", "b"], [1, 2]
 
@@ -323,6 +363,10 @@ fillvalue=None)`.
 
 ### Q11. What do `map` and `filter` do, and how do they differ from comprehensions?
 
+**Start here: the concepts**
+Map applies a function to each value. Filter keeps values that pass a test. In Python 3 both produce iterators: with map(int, ['4', 'bad']), the first pull succeeds and the second raises ValueError.
+
+**How I answer it**
 `map(func, iterable)` applies `func` to every item. `filter(pred, iterable)` keeps items where
 `pred(item)` is truthy. **In Python 3 both return lazy iterators**, not lists — a common Python-2
 holdover mistake.
@@ -361,6 +405,10 @@ print(list(filter(None, [1, 0, "a", "", None, 3])))   # [1, 'a', 3]
 
 ### Q12. Which is more Pythonic — `map`/`filter` or a comprehension?
 
+**Start here: the concepts**
+Given input strings with spaces, map(str.strip, names) directly names the transformation. When the expression also filters blank names or combines fields, a comprehension can show that rule more clearly.
+
+**How I answer it**
 The honest answer, and the one that shows judgement rather than dogma:
 
 **Prefer a comprehension when the transform needs a lambda.** `map(lambda x: x * 2, xs)` is strictly
@@ -398,6 +446,10 @@ the preferred spelling for map and filter. Treat `map`/`filter` as a tool you us
 
 ### Q13. What is `reduce` and why is it not a builtin any more?
 
+**Start here: the concepts**
+Reduce carries one partial result through a sequence. Starting at 1 and multiplying by 2, 3 and 4 yields 24. An explicit initial value also defines the result on empty input. Import reduce from functools.
+
+**How I answer it**
 `functools.reduce(func, iterable[, initial])` folds an iterable into a single value by repeatedly
 applying a two-argument function: `f(f(f(a, b), c), d)`.
 
@@ -473,6 +525,10 @@ Even there, a three-line loop is defensible. Know `reduce`, use it sparingly, an
 
 ### Q14. What is `operator` and why use it with `map`/`reduce`/`sorted`?
 
+**Start here: the concepts**
+The operator module supplies callables for ordinary operations. To sort records by their second field, give sorted the key function itemgetter(1). Sorting calls it on each record to obtain the comparison value.
+
+**How I answer it**
 The `operator` module exposes Python's operators as **C-implemented functions**, so you can pass them
 where a callable is expected without paying for a lambda.
 
@@ -501,6 +557,10 @@ rows.sort(key=operator.itemgetter("age", "name"))
 
 ### Q15. How do `map`/`filter`/`reduce` compose into a data pipeline, and what's the Python-native alternative?
 
+**Start here: the concepts**
+Feed a stream of numeric strings into int, keep the positive values and add them. A generator expression inside sum performs the conversion and filtering as input arrives. A list at every stage consumes additional space.
+
+**How I answer it**
 The functional composition reads inside-out and gets ugly fast:
 
 ```python

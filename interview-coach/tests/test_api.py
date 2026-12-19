@@ -122,3 +122,25 @@ def test_one_shared_plural_word_does_not_establish_a_passage_match():
     card = {"id": "offset", "body": "Consumers commit offsets.", "sections": []}
     result = rehearsal.compare(card, "Consumers.")
     assert not result["points"][0]["excerpt"]
+
+
+def test_live_request_budget_stops_dispatch(client, monkeypatch):
+    from app import config
+    from app.services import ai
+
+    calls = []
+
+    async def stream(req, ctx):
+        calls.append(req["text"])
+        yield "response"
+
+    monkeypatch.setattr(config, "AI_DAILY_REQUEST_LIMIT", 1)
+    monkeypatch.setattr(ai, "mode", lambda: "claude")
+    monkeypatch.setattr(ai, "stream_answer", stream)
+    body = {"mode": "ask", "stack": "java", "text": "Kafka"}
+    assert client.post("/api/ai", json=body).status_code == 200
+    assert client.post("/api/ai", json=body).status_code == 429
+    assert calls == ["Kafka"]
+    store = client.app.state.store
+    assert not store.reserve_ai_requests("another", 2, 1)
+    assert store.reserve_ai_requests("another", 1, 1)

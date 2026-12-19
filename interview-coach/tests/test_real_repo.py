@@ -64,6 +64,8 @@ def test_genai_path_resolves_original_cards_and_covers_all_topic_packs(lib):
 
 
 def test_every_python_index_entry_has_a_foundation_and_a_quick_answer(lib):
+    for card in lib.questions("python"):
+        assert bank.section(card, "concepts").strip(), card["id"]
     cards = [q for q in lib.questions("python") if q["kind"] == "index"]
     assert len(cards) >= 345
     for card in cards:
@@ -287,14 +289,10 @@ def test_aws_edition_coverage_and_pal_provenance(lib):
             ids.add(card["id"])
             for field in ("answer", "concepts", "why", "how", "source-and-review"):
                 assert bank.section(card, field), (card["id"], field)
+            assert "https://docs.aws.amazon.com/" in bank.section(card, "official-reference"), card["id"]
             pal.extend(s["key"] for s in card["sections"] if s["key"].startswith("pal-practice-"))
     assert sorted(pal) == [f"pal-practice-q{i:02}" for i in range(1, 16)]
     assert ids == {f"aws-{g:02}-{n:02}" for g in range(1, 28) for n in range(1, 11)}
-    for group in (1, 2, 3, 25, 26, 27):
-        for n in range(1, 11):
-            card = lib.question(f"aws-{group:02}-{n:02}")
-            assert "https://docs.aws.amazon.com/" in bank.section(card, "official-reference")
-            assert "Independent technical review pending" in bank.section(card, "source-and-review")
     found = lib.find_questions("duplicate records", "aws", 0, 10)["questions"]
     assert "aws-01-05" in {q["id"] for q in found}
     assert all(q["stack"] == "aws" for q in found)

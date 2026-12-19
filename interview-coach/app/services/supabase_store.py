@@ -29,6 +29,12 @@ class SupabaseStore:
                      "Content-Type": "application/json"})
 
     # ------------------------------------------------------------------ plumbing
+    def reserve_ai_requests(self, user_id: str, count: int, limit: int) -> bool:
+        r = self._client.post("/rpc/reserve_ai_requests", json={
+            "caller_id": user_id, "requested": count, "daily_limit": limit})
+        r.raise_for_status()
+        return r.json() is True
+
     def _call(self, method: str, table: str, *, params=None, json=None, returning=True) -> list[dict]:
         headers = {"Prefer": "return=representation"} if returning else {}
         r = self._client.request(method, "/" + table, params=params, json=json, headers=headers)

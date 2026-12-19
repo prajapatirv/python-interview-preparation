@@ -34,6 +34,10 @@ often makes things *worse* (because each pod opens its own connection pool).
 
 ### Q1. Horizontal vs vertical scaling — which do you prefer for Python services?
 
+**Start here: the concepts**
+Adding memory to one host scales it vertically. Running two replicas scales horizontally if either can handle the next request. Measure the bottleneck first: neither change fixes a database lock holding up both replicas.
+
+**How I answer it**
 | | Vertical (scale up) | Horizontal (scale out) |
 |---|---|---|
 | **Approach** | Bigger machine — more CPU/RAM | More instances behind a load balancer |
@@ -69,6 +73,10 @@ difference between scaling being a config change and being a rewrite."
 
 ### Q2. How do you make a Python service stateless?
 
+**Start here: the concepts**
+A user signs in through replica A and makes the next request to replica B. Store session state where either can retrieve it, or use an appropriately validated token. Local process memory cannot guarantee continuity.
+
+**How I answer it**
 Every piece of in-process state is a reason two requests from the same user must hit the same
 instance. Remove them all.
 
@@ -117,6 +125,10 @@ and rolling deploys. Treat them as a temporary bridge, never a design.
 
 ### Q3. How do you scale a FastAPI service with Gunicorn + Uvicorn?
 
+**Start here: the concepts**
+Each ASGI worker is a process with its own memory and connections. Load-test a representative worker count and measure tail latency, memory and database usage before increasing it again.
+
+**How I answer it**
 ```python
 # gunicorn.conf.py
 workers = 4                          # see the sizing discussion below
@@ -174,6 +186,9 @@ senior answer.
 
 ### Q4. What are the common bottlenecks when scaling to 20× traffic?
 
+**Start here: the concepts**
+Multiply current requests per second by twenty and trace work per request. Ten database queries per request may saturate the database before the Python process runs out of CPU.
+
 **In the order they actually bite:**
 
 **1. Database connections — almost always first.**
@@ -226,6 +241,10 @@ almost never where people assume." See
 
 ### Q5. How do you implement database connection pooling?
 
+**Start here: the concepts**
+A pool lends an existing connection to one unit of work and takes it back on completion. Set acquisition timeouts and size across all replicas. Ten replicas with ten connections each can reserve a hundred.
+
+**How I answer it**
 Connections are **expensive** — a PostgreSQL connection costs a backend process and ~5–10 MB. Opening
 one per request is both slow (TCP + TLS + auth, ~10–50 ms) and a hard scaling ceiling.
 
@@ -282,6 +301,10 @@ the #1 scaling failure, and it's why "just add more pods" makes things worse.
 
 ### Q6. Explain auto-scaling in Kubernetes / ECS for a Python service.
 
+**Start here: the concepts**
+Use a signal tied to unmet demand, such as sustained queue age. Account for startup delay and spare capacity. Doubling workers cannot drain a queue if a downstream quota already limits completions.
+
+**How I answer it**
 **HPA (Horizontal Pod Autoscaler)** adds/removes pods based on metrics:
 
 ```yaml
@@ -335,6 +358,10 @@ spec:
 
 ### Q7. How do you implement retry with exponential backoff?
 
+**Start here: the concepts**
+After a transient failure, wait longer on successive attempts and add random jitter. Cap the delay and overall deadline. For a write, use a stable request ID so a lost response does not duplicate the effect.
+
+**How I answer it**
 See [Error handling Q12](08_error_handling.md#q12-design-a-retry-strategy-for-transient-failures) for
 the full design discussion. The async version:
 
@@ -393,6 +420,10 @@ Use **`tenacity`** in production; be able to write the above from memory in an i
 
 ### Q8. What is the strangler fig pattern for zero-downtime migration?
 
+**Start here: the concepts**
+Route one well-defined operation to a replacement service while the old system serves the rest. Compare results and retain a route back. Decide which service owns writes before shifting traffic.
+
+**How I answer it**
 Replace an old system **incrementally** by routing a growing share of traffic to the new one, until
 the old is unused and can be retired. Named after the fig that grows around a host tree and
 eventually replaces it.
@@ -439,6 +470,10 @@ or CDC, plus a reconciliation job. Say this — it's where these migrations actu
 
 ### Q9. How do you scale a Kafka consumer group?
 
+**Start here: the concepts**
+With four partitions, a conventional consumer group can have at most four consumers actively reading distinct partitions. Measure lag by partition before adding workers: one hot key may limit a single partition.
+
+**How I answer it**
 **The fundamental constraint: maximum parallelism within a consumer group equals the number of
 partitions.** Consumers beyond that sit idle.
 
@@ -482,6 +517,10 @@ consumer = Consumer({
 
 ### Q10. What is load shedding and backpressure?
 
+**Start here: the concepts**
+A bounded work queue makes producers wait when it fills. Load shedding rejects some work before the service exhausts its resources. Observe queue age alongside rejection rate to see which callers bear the cost.
+
+**How I answer it**
 Two complementary defences against overload.
 
 **Backpressure** — signal *upstream* to slow down. A bounded queue does this naturally: when it's

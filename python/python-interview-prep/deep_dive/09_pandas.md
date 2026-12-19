@@ -36,6 +36,10 @@ almost nobody can explain it.
 
 ### Q1. What is the difference between a Series and a DataFrame?
 
+**Start here: the concepts**
+A Series holds one labeled sequence, such as daily revenue. A DataFrame holds columns sharing a row index, so selecting revenue from a sales table produces a Series.
+
+**How I answer it**
 A **Series** is a one-dimensional labelled array with a **single dtype**, backed by a NumPy array (or
 an Arrow array with the pyarrow backend) plus an `Index`.
 
@@ -79,6 +83,10 @@ fix when you want clean positional labels.
 
 ### Q2. Difference between `loc` and `iloc`?
 
+**Start here: the concepts**
+With index labels 10 and 20, loc[10] selects the first row by its label. iloc[0] selects the same row by its position. Sorting can change which row occupies position zero.
+
+**How I answer it**
 - **`.loc[]` selects by LABEL.** Slices are **end-inclusive**. Accepts boolean masks and callables.
 - **`.iloc[]` selects by INTEGER POSITION.** Slices are **end-exclusive**, like normal Python.
 
@@ -116,6 +124,10 @@ Also worth knowing: **`.at` / `.iat`** are the scalar-only fast paths — notice
 
 ### Q3. How do you handle missing data?
 
+**Start here: the concepts**
+Decide what absence means before filling it. A missing test score could mean the test was never taken. Replacing it with zero changes the average. Inspect isna() counts before and after cleaning.
+
+**How I answer it**
 **Detect** first, decide second:
 
 ```python
@@ -158,6 +170,10 @@ df["city"] = df["city"].fillna("UNKNOWN")                # categorical -> explic
 
 ### Q4. Explain `groupby` with multiple aggregations.
 
+**Start here: the concepts**
+Group orders by region and calculate revenue sum and order count separately. A region with two orders of 5 and 7 should produce total 12 and count 2.
+
+**How I answer it**
 `groupby` is **split-apply-combine**: split rows into groups by key, apply a function to each group,
 combine the results.
 
@@ -199,6 +215,10 @@ print(out)
 
 ### Q5. What is the difference between `merge`, `join` and `concat`?
 
+**Start here: the concepts**
+Merge orders with customers on customer ID. Join commonly aligns indexes. Concat stacks monthly orders along rows. Check row counts because a duplicated customer key can multiply orders in a merge.
+
+**How I answer it**
 - **`merge`** — SQL-style join on **columns** (or indexes), with `how="inner"|"left"|"right"|
   "outer"|"cross"`. The workhorse.
 - **`join`** — a convenience method for joining on the **index**. `df.join(other)` is
@@ -244,6 +264,10 @@ the default `_x`/`_y` is unreadable three merges later.
 
 ### Q6. `apply` vs `map` vs vectorisation — which is fastest?
 
+**Start here: the concepts**
+Adding two numeric columns operates on whole arrays. Applying a Python function to each row incurs repeated calls. Time the actual operation and dtype, since a vector-looking string method can still allocate expensive intermediate objects.
+
+**How I answer it**
 The performance ladder, best to worst:
 
 1. **Vectorised operations** — column arithmetic, `.str`, `.dt`, `np.where`, `np.select`. These run
@@ -298,6 +322,10 @@ namedtuples rather than constructing a Series per row.
 
 ### Q7. How do you process a CSV larger than memory?
 
+**Start here: the concepts**
+Read a large CSV in chunks. For a global mean, carry each chunk’s sum and count forward and divide once at the end. Averaging chunk averages gives small chunks too much weight.
+
+**How I answer it**
 This is the senior question in a Pandas round. Layered answer:
 
 **1. Don't load what you don't need.**
@@ -366,6 +394,10 @@ pd.read_parquet("sales.parquet", columns=["region", "amount"],
 
 ### Q8. How do you reduce DataFrame memory usage?
 
+**Start here: the concepts**
+Measure memory by column including object contents. A million repeated region strings may shrink with a categorical dtype. Check cardinality and range before changing types.
+
+**How I answer it**
 **Measure first** — `deep=True` is essential, because without it object columns report only the
 pointer array, not the strings themselves:
 
@@ -406,6 +438,10 @@ memory explosion.
 
 ### Q9. What is `SettingWithCopyWarning` and how do you avoid it?
 
+**Start here: the concepts**
+To update selected rows in the original frame, assign through one loc operation. Selecting rows into an intermediate object and updating that object can leave the original unchanged. Copy-on-write makes that distinction explicit.
+
+**How I answer it**
 It warns that you may be modifying a **copy** rather than the original, so your assignment might
 silently do nothing.
 
@@ -444,6 +480,10 @@ the ambiguity is gone, the warning becomes an error, and the rule is simply "alw
 
 ### Q10. Explain `pivot_table` vs `pivot` vs `melt`.
 
+**Start here: the concepts**
+Pivot moves unique row-column pairs into cells. Two sales for the same day and region require an aggregation such as sum with pivot_table. Melt takes those region columns back into individual rows.
+
+**How I answer it**
 - **`pivot`** — reshapes **long → wide**. Purely a reshape: it **raises** on duplicate
   index/column pairs because it has no way to combine them.
 - **`pivot_table`** — the same reshape but **aggregates** duplicates via `aggfunc`, plus
@@ -481,6 +521,10 @@ Related: **`stack`/`unstack`** do the same thing between columns and a MultiInde
 
 ### Q11. How do you work with dates and time series?
 
+**Start here: the concepts**
+Parse timestamps before resampling. Decide which time zone defines a business day: a sale shortly after UTC midnight may belong to the previous local day. Group after that conversion.
+
+**How I answer it**
 ```python
 df = pd.DataFrame({"ts": pd.date_range("2026-09-01", periods=10, freq="D"),
                    "sales": range(10)})
@@ -528,6 +572,10 @@ df.ts = df.ts.dt.tz_localize("UTC").dt.tz_convert("Asia/Kolkata")
 
 ### Q12. How do you find and remove duplicates?
 
+**Start here: the concepts**
+Define what identifies a duplicate. Two rows can share an order ID yet differ in status. Sort by the business timestamp before keeping the latest revision and specify how ties are resolved.
+
+**How I answer it**
 ```python
 df.duplicated(subset=["id"], keep="first").sum()    # how many dupes
 df[df.duplicated(subset=["id"], keep=False)]        # ALL rows involved — for inspection
@@ -560,6 +608,10 @@ latest = events.loc[events.groupby("id")["ts"].idxmax()]     # index of max ts p
 
 ### Q13. What is the difference between `transform` and `agg` in `groupby`?
 
+**Start here: the concepts**
+For three employee rows in two teams, agg can return two team averages. Transform returns a team average beside each of the three original rows so each salary can be compared with its team.
+
+**How I answer it**
 - **`agg`** reduces each group to **one row**. Output has one row per group.
 - **`transform`** returns a result with the **same shape as the input**, aligned back to the original
   rows. Output has the same number of rows as the input.
@@ -605,6 +657,10 @@ So: `agg` = reduce, `transform` = broadcast back, `filter` = select groups, `app
 
 ### Q14. How would you rank or get top-N per group?
 
+**Start here: the concepts**
+To select two sellers per region, order within each region and decide how ties should behave. A rank cutoff can include more than two tied sellers. A fixed-size selection needs a tie-breaker.
+
+**How I answer it**
 Three approaches, each with a reason:
 
 ```python

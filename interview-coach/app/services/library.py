@@ -28,7 +28,6 @@ import json
 import re
 import threading
 from dataclasses import dataclass, field
-from functools import cached_property
 from pathlib import Path
 
 from .. import config
@@ -128,6 +127,8 @@ class Library:
         self.stacks = stacks
         self.root = root
         self._by_id = {q["id"]: q for s in stacks for t in s.topics for q in t.questions}
+        self._search_index = None
+        self._index_lock = threading.Lock()
 
     # ------------------------------------------------------------------ loading
     @classmethod
@@ -303,23 +304,25 @@ class Library:
             return []
         return [q for t in s.topics if topic_id in (None, "", t.id) for q in t.questions]
 
-    @cached_property
-    def _search_index(self):
+    def _build_search_index(self):
         terms = json.loads((config.STATIC_DIR / "learning-terms.json").read_text(encoding="utf-8"))
-        aliases = [(retrieve.tokens(t["term"]), retrieve.tokens(t["name"])) for t in terms]
+        aliases = [(set(retrieve.tokens(t["term"])), set(retrieve.tokens(t["name"]))) for t in terms]
         genai = {q["id"] for stage in self.genai_path() for q in stage["questions"]}
         rows = []
         for card in self._by_id.values():
             title = card["title"].casefold()
             tags, words, body = retrieve.question_fields(card)
             for short, expanded in aliases:
-                if set(short) <= words or set(expanded) <= words:
-                    tags.update(short + expanded)
+                if short <= words or expanded <= words:
+                    tags.update(short, expanded)
             rows.append((card, title, words, tags, body))
         return rows, genai
 
     def find_questions(self, query: str, scope: str, offset: int, limit: int) -> dict:
-        rows, genai = self._search_index
+        with self._index_lock:
+            if self._search_index is None:
+                self._search_index = self._build_search_index()
+            rows, genai = self._search_index
         phrase = query.strip().casefold()
         terms = set(retrieve.tokens(phrase))
         matches = []

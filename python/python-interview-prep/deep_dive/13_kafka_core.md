@@ -39,6 +39,10 @@ parallelism** (and why those two are in tension), **how replication and ISR give
 
 ### Q1. What is Kafka and why is it used?
 
+**Start here: the concepts**
+An order service appends an event once. Billing and analytics keep their own reading positions in the event log, so analytics can pause and replay without asking billing to resend orders.
+
+**How I answer it**
 Apache Kafka is a **distributed, durable, partitioned commit log** used as an event streaming
 platform. The mental model that matters: it is **not a queue**, it is an **append-only log that
 consumers read at their own position**.
@@ -68,6 +72,10 @@ processing, feeding data lakes, and increasingly feeding ML/GenAI pipelines with
 
 ### Q2. Explain topic, partition, offset, broker and cluster.
 
+**Start here: the concepts**
+A topic names the stream. A partition is one ordered log within it, and an offset identifies a position in that log. Brokers host partitions and together form the cluster.
+
+**How I answer it**
 - **Broker** — a single Kafka server. Brokers form a **cluster**.
 - **Topic** — a logical stream of records, e.g. `orders`. Split into **partitions**.
 - **Partition** — an **ordered, immutable, append-only log** stored on a broker (and replicated to
@@ -99,6 +107,10 @@ years out of date.
 
 ### Q3. How does Kafka decide which partition a message goes to?
 
+**Start here: the concepts**
+With a consistent keyed partitioner and unchanged partition count, events for an account go to the same partition. An explicit partition overrides that choice. Verify the partitioner when changing producer clients.
+
+**How I answer it**
 Three cases, in priority order:
 
 1. **An explicit partition is specified** → that one is used.
@@ -132,6 +144,10 @@ key hashing is almost always right.
 
 ### Q4. How does Kafka guarantee ordering?
 
+**Start here: the concepts**
+Records are ordered within each partition. To keep account updates together, use the account as the key and preserve processing order downstream. Two partitions do not provide one global sequence.
+
+**How I answer it**
 **Only within a single partition.** There is no global ordering across a topic, and there cannot be
 without giving up parallelism entirely.
 
@@ -172,6 +188,10 @@ the business actually needs."
 
 ### Q5. How do you choose the number of partitions?
 
+**Start here: the concepts**
+Estimate peak throughput per partition and required consumer parallelism. Four workers cannot divide one partition among themselves in a conventional group. Adding partitions later can change where a key lands.
+
+**How I answer it**
 **Partitions cap consumer parallelism**: the maximum number of active consumers in one group equals
 the partition count. Extra consumers sit idle.
 
@@ -205,6 +225,10 @@ still apply). Start at 6–12 for a normal service topic and over-provision rath
 
 ### Q6. Explain replication: leader, followers, ISR.
 
+**Start here: the concepts**
+Writes go to the partition leader and followers copy its log. The in-sync replica set tracks replicas sufficiently caught up to participate in normal durability decisions.
+
+**How I answer it**
 Each partition has a **replication factor** (3 in production). One replica is the **leader** and
 handles all writes (and, by default, all reads); the others are **followers** that continuously fetch
 from the leader.
@@ -239,6 +263,10 @@ take all three copies. Worth mentioning for cloud deployments.
 
 ### Q7. What do `acks=0`, `acks=1` and `acks=all` mean?
 
+**Start here: the concepts**
+With acks=0 the producer does not wait for broker acknowledgment. With 1 it waits for the leader. With all, success requires acknowledgment by the current in-sync replicas under the applicable minimum.
+
+**How I answer it**
 | Setting | Producer waits for | Durability | Throughput |
 |---|---|---|---|
 | **`acks=0`** | Nothing — fire and forget | **Data loss likely**; you won't even know | Highest |
@@ -277,6 +305,10 @@ you want: an explicit error is recoverable; silent single-copy storage is not.
 
 ### Q8. What is `min.insync.replicas` and what happens when the ISR falls below it?
 
+**Start here: the concepts**
+Suppose the minimum is two and only one replica remains in sync. A write requiring all acknowledgments fails. Monitor both failed writes and the size of the in-sync set.
+
+**How I answer it**
 It's a topic (or broker) setting giving the **minimum ISR size required for an `acks=all` write to
 succeed**.
 
@@ -308,6 +340,10 @@ survives ordinary maintenance.
 
 ### Q9. What is unclean leader election?
 
+**Start here: the concepts**
+Electing an out-of-sync replica can restore service when no in-sync leader is available, but the new leader may lack previously acknowledged records. Decide explicitly whether availability justifies that loss.
+
+**How I answer it**
 If **every** ISR replica is unavailable, Kafka has two options:
 
 - **`unclean.leader.election.enable=false` (the default)** — the partition stays **offline** until an
@@ -328,6 +364,10 @@ trade you're making knowingly.
 
 ### Q10. How do consumer groups work?
 
+**Start here: the concepts**
+Two conventional groups can each read every event. Two consumers in one group divide the assigned partitions, so adding a second consumer shares work within that group.
+
+**How I answer it**
 Consumers sharing a **`group.id`** form a group. The **group coordinator** (a broker) assigns each
 partition to **exactly one** consumer in that group, so the work is divided with no duplication
 inside the group.
@@ -380,6 +420,10 @@ off, and why compaction keeps only the latest offset per key.
 
 ### Q11. What is a rebalance, and how do you reduce its impact?
 
+**Start here: the concepts**
+When a member leaves, partition ownership can move. Stop dispatching revoked partitions and reconcile completed work before handing them off. Bound processing time so slow work does not repeatedly trigger reassignment.
+
+**How I answer it**
 A **rebalance** redistributes partitions among group members. Triggered when a consumer joins,
 leaves, crashes, or the subscription/partition count changes.
 
@@ -434,6 +478,10 @@ unboundedly. The fix is to **reduce `max.poll.records`**, not to raise the inter
 
 ### Q12. What is the difference between `session.timeout.ms` and `max.poll.interval.ms`?
 
+**Start here: the concepts**
+Heartbeats show that a member is reachable. The poll interval tracks whether the application is still making progress through poll calls. A reachable but stuck worker can still lose its assignment.
+
+**How I answer it**
 Two independent liveness checks, and confusing them is the most common Kafka consumer
 misconfiguration.
 
@@ -466,6 +514,10 @@ problem, not a `session.timeout.ms` one.
 
 ### Q13. What does `auto.offset.reset` do?
 
+**Start here: the concepts**
+Offset reset matters when the group lacks a usable committed position. A group with a valid checkpoint resumes there. Test a new group separately when demonstrating earliest versus latest.
+
+**How I answer it**
 It applies in **exactly two situations**, and only those:
 
 1. The group has **no committed offset** for a partition — a brand-new consumer group.
@@ -500,6 +552,10 @@ or `consumer.seek()` explicitly.
 
 ### Q14. How do Kafka retention and log compaction work?
 
+**Start here: the concepts**
+Time or size retention removes old log segments. Compaction eventually retains the latest value per key, subject to deletion-marker rules. Neither mechanism guarantees every historical change remains available forever.
+
+**How I answer it**
 Two **cleanup policies**, controlled by `cleanup.policy`:
 
 **`delete` (default)** — remove whole **segments** once they exceed `retention.ms` (default 7 days)
@@ -542,6 +598,10 @@ while. And compacted topics **require keys** — a null key on a compacted topic
 
 ### Q15. Why is Kafka so fast?
 
+**Start here: the concepts**
+Batching spreads request overhead across many records, and sequential log access favors efficient I/O. Measure latency too: waiting to form a larger batch can delay a single record.
+
+**How I answer it**
 Five mechanisms, and being able to name them all is a good depth signal:
 
 1. **Sequential disk I/O.** Kafka only **appends**. Sequential writes on spinning disks reach

@@ -36,6 +36,10 @@ is what happens with **methods**, **async functions** and **stacking order**.
 
 ### Q1. What is a decorator? Write the simplest possible one.
 
+**Start here: the concepts**
+A decorator receives the original function at definition time and returns the object that callers will see under that name. A timing wrapper starts the clock, calls the original with its arguments and returns its result.
+
+**How I answer it**
 A decorator is a function that receives another function and returns a replacement — normally a
 closure that wraps the original and adds behaviour around the call. It works because functions in
 Python are **first-class objects**: they can be passed as arguments, returned from functions, and
@@ -85,6 +89,10 @@ to any function without knowing its signature.
 
 ### Q2. Why do we use `functools.wraps`?
 
+**Start here: the concepts**
+After wrapping a function called pay, check its name and help text. Without wraps, tools often see the wrapper’s metadata. wraps copies the original metadata and sets __wrapped__ so inspection can reach the original.
+
+**How I answer it**
 Because the wrapper is a *different function object*, and without help it advertises itself as
 `wrapper`. That breaks a surprising amount of machinery:
 
@@ -140,6 +148,10 @@ print(charge.__wrapped__)           # the undecorated original
 
 ### Q3. How do you write a decorator that takes arguments? Write `@retry(times=3)`.
 
+**Start here: the concepts**
+When Python evaluates @retry(times=3), the first call captures the policy. Its result takes the function and returns a wrapper. Define whether three means three total attempts. Retry only failures that can safely be replayed.
+
+**How I answer it**
 You need **one extra level of nesting**. `@retry(times=3)` is a *call* that must **return a
 decorator**, which is then applied to the function:
 
@@ -200,6 +212,10 @@ memory, because that's the interview ask.
 
 ### Q4. In what order are stacked decorators applied?
 
+**Start here: the concepts**
+With @outer above @inner, the stored function is outer(inner(fn)). Trace one call: the outer wrapper starts first, then the inner wrapper, and finally the original body. Return values travel back in reverse.
+
+**How I answer it**
 **Applied bottom-up at definition time; executed top-down at call time.** They nest like onion
 layers.
 
@@ -258,6 +274,10 @@ whatever function object they receive — you want them to register the fully-wr
 
 ### Q5. How do you write a decorator that works both with and without parentheses?
 
+**Start here: the concepts**
+Support @trace and @trace() by accepting an optional function. When no function arrives yet, return the decorator waiting for one. When the function arrives immediately, wrap it and return the wrapper.
+
+**How I answer it**
 Users will write both `@timer` and `@timer(unit="s")`, and you'd like both to work. The trick is to
 **check whether the first positional argument is callable**: if it is, the decorator was used bare
 and you've been handed the function; if not, you were called with options and must return the
@@ -296,6 +316,10 @@ want from an instrumentation decorator.
 
 ### Q6. How do you write a class-based decorator, and when is it useful?
 
+**Start here: the concepts**
+A callable object can retain state between calls. For a call counter, its constructor saves the wrapped function and its __call__ method increments the count before forwarding the arguments. Decide whether concurrent calls share the counter.
+
+**How I answer it**
 Implement `__init__(self, func)` to capture the function and `__call__(self, *args, **kwargs)` to
 intercept calls. Use `functools.update_wrapper(self, func)` — the class-based equivalent of
 `@wraps` — to copy metadata onto the instance.
@@ -336,6 +360,10 @@ which is not something you want in real code.
 
 ### Q7. How do decorators work on methods? What about `self`?
 
+**Start here: the concepts**
+A function wrapper stored on a class still binds the instance on lookup. When invoking cart.total(), the wrapper receives cart as its first argument. Forward all positional and keyword arguments to preserve that behavior.
+
+**How I answer it**
 **A function-based decorator works on methods unchanged.** Decoration happens at class-body
 execution time, on the plain function, before the descriptor protocol turns it into a bound method.
 When you later call `obj.method(x)`, `self` simply arrives as the first element of `*args`:
@@ -421,6 +449,10 @@ class C:
 
 ### Q8. What does `functools.lru_cache` do, and what are its caveats?
 
+**Start here: the concepts**
+Call a cached function twice with the same hashable arguments. The second call can reuse the stored result. If the result depends on a changing external price, that reuse needs explicit invalidation or another freshness policy.
+
+**How I answer it**
 It memoises results in a dict keyed by the call arguments, evicting the **least-recently-used**
 entry once `maxsize` is exceeded. `@functools.cache` (3.9+) is `lru_cache(maxsize=None)` — unbounded.
 
@@ -472,6 +504,10 @@ class Repo:
 
 ### Q9. How do you write a decorator for async functions?
 
+**Start here: the concepts**
+An async timing wrapper must await the wrapped coroutine before stopping the clock. Timing only the call that creates the coroutine measures creation and misses the work performed when the coroutine runs.
+
+**How I answer it**
 **The wrapper itself must be `async def` and must `await` the original.** A normal wrapper would
 return an un-awaited coroutine object, so the body never runs and you get a
 `RuntimeWarning: coroutine was never awaited`.
@@ -511,6 +547,10 @@ It blocks the whole event loop. Use `await asyncio.sleep(...)`. See
 
 ### Q10. Can you decorate a class?
 
+**Start here: the concepts**
+A class decorator runs after Python builds the class. A registry decorator can add the finished class under a format name and return that class, so ordinary construction and lookup both use the same object.
+
+**How I answer it**
 Yes. A class decorator receives the **class object** and returns it (usually modified) or a
 replacement. `@dataclass`, `@functools.total_ordering` and `@runtime_checkable` all work this way.
 
@@ -543,6 +583,10 @@ better still — see
 
 ### Q11. Write an authorisation decorator like those in Flask/FastAPI apps.
 
+**Start here: the concepts**
+A permission check must run on every protected call before entering the function. Test a caller lacking the required role and confirm the handler’s side effect never occurs. Use the framework’s trusted caller identity.
+
+**How I answer it**
 The decorator inspects the current user and raises **before** the view body runs.
 
 ```python
@@ -597,6 +641,10 @@ Knowing *when a decorator is the wrong abstraction* is a senior-level signal. Se
 
 ### Q12. Which built-in decorators should you know?
 
+**Start here: the concepts**
+For a temperature object, expose a computed reading with property. Use classmethod for a constructor that receives the actual subclass, and staticmethod for a helper whose inputs contain everything it needs.
+
+**How I answer it**
 | Decorator | What it does |
 |---|---|
 | `@staticmethod` | No `self`/`cls` — a plain function namespaced in the class |
@@ -635,6 +683,10 @@ def _(value: int): return value
 
 ### Q13. How do you unit-test a decorated function, or bypass the decorator?
 
+**Start here: the concepts**
+Test the wrapper by calling the decorated name and observing both its side effect and the return value. With wraps, __wrapped__ exposes one inner layer for a unit test of the underlying function.
+
+**How I answer it**
 Three techniques, used together:
 
 1. **Test the decorator in isolation** against a trivial dummy function, so you test the *behaviour*

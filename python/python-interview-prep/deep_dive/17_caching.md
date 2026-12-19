@@ -35,6 +35,10 @@ database at exactly the moment traffic is highest.
 
 ### Q1. What are the main caching strategies?
 
+**Start here: the concepts**
+In cache-aside, a miss sends the application to the database. With write-through, the write path maintains both layers. With write-behind, a successful cache write may precede durable storage. Trace a crash before choosing.
+
+**How I answer it**
 | Strategy | How it works | Consistency | Use when |
 |---|---|---|---|
 | **Cache-aside (lazy)** | App checks cache; on miss loads the source and populates | Fresh on the populating read; stale until TTL | **Read-heavy, infrequent writes.** The default. |
@@ -65,6 +69,10 @@ keys before they expire, so users never experience a miss on the data they're mo
 
 ### Q2. Implement cache-aside with Redis in Python.
 
+**Start here: the concepts**
+Look up product 7 in Redis. On a miss read its authoritative record, serialize it and cache it with a lifetime. If Redis is unavailable, define whether the database can safely absorb that traffic.
+
+**How I answer it**
 ```python
 import redis.asyncio as aioredis
 import json
@@ -132,6 +140,10 @@ TTL (30–60 s), or use a Bloom filter to reject impossible IDs.
 
 ### Q3. How do you avoid cache stampede (thundering herd)?
 
+**Start here: the concepts**
+When a popular entry expires, many readers may rebuild it simultaneously. Coalesce refreshes for that key or serve a bounded stale value. Adding jitter spreads expirations across different keys.
+
+**How I answer it**
 **The problem:** a hot key expires. In the milliseconds before anyone repopulates it, **100
 concurrent requests all miss** and all issue the same expensive database query simultaneously. The
 database — which was comfortable serving one such query every 15 minutes — now gets 100 at once and
@@ -230,6 +242,10 @@ Elegant, lock-free, and worth naming — it shows you've read beyond the basics.
 
 ### Q4. What are Redis eviction policies and which do you choose?
 
+**Start here: the concepts**
+When the memory limit is reached, Redis can evict eligible keys under its policy or reject writes. Pick eligibility based on whether all stored values can be recreated, and monitor actual evictions.
+
+**How I answer it**
 When Redis hits `maxmemory`, `maxmemory-policy` decides what happens:
 
 | Policy | Evicts | Use for |
@@ -267,6 +283,9 @@ deliberate speed/accuracy trade, and raising the sample count improves accuracy 
 ---
 
 ### Q5. How do you implement function-level caching with decorators?
+
+**Start here: the concepts**
+A cached pure function reuses a result for equal arguments. Call it twice and inspect the hit count. Include all inputs affecting the result and bound the cache when inputs can grow indefinitely.
 
 **In-process, single instance:**
 
@@ -337,6 +356,10 @@ memory address. A `key_fn` hook (above) is the escape hatch for anything non-tri
 
 ### Q6. What is cache invalidation and what are the common patterns?
 
+**Start here: the concepts**
+After changing a product’s price in the database, invalidate or update its cached representation. A stale read can race with invalidation and refill old data, so specify acceptable staleness and expiry.
+
+**How I answer it**
 Phil Karlton's line — "there are only two hard things in Computer Science: cache invalidation and
 naming things" — is quoted so often that interviewers want to hear the *patterns*, not the joke.
 
@@ -391,6 +414,10 @@ source, which is always correct.
 
 ### Q7. What is a two-level (L1/L2) caching architecture?
 
+**Start here: the concepts**
+A process-local cache avoids a network hop. A shared cache lets several processes reuse a value. A change in the shared cache may leave each process’s private copy stale until invalidation or expiry.
+
+**How I answer it**
 - **L1** = in-process memory (`dict`, `cachetools.TTLCache`, `lru_cache`). **Microsecond** access.
   Limited to one instance, and each instance has its own copy.
 - **L2** = shared Redis. **Millisecond** access (a network round trip). Shared by all instances.
@@ -439,6 +466,10 @@ speculatively.
 
 ### Q8. What is CDN caching and how do you control it from a Python API?
 
+**Start here: the concepts**
+A CDN can reuse an API response near clients if the cache key and response headers allow it. Compare two users requesting the same URL before caching any personalized response.
+
+**How I answer it**
 A CDN caches responses at **edge locations** near users. For cacheable content it removes both the
 network distance and your server load entirely — the cheapest request is the one that never reaches
 you.

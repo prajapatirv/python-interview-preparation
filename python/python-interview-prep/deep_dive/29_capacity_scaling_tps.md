@@ -57,6 +57,10 @@ wrong because it's a **guess**, and capacity planning is arithmetic. What they'r
 
 ### Q1. Where do you start?
 
+**Start here: the concepts**
+Define the target operation and its latency limit. One checkout might make five storage calls. Count operations at both boundaries before converting expected orders per second into infrastructure demand.
+
+**How I answer it**
 **By refusing to answer until you have numbers.** Specifically four:
 
 1. **Current latency distribution** — p50, p95, p99, per endpoint. Not the average.
@@ -89,6 +93,10 @@ before saying anything else, because it makes every subsequent decision obvious.
 
 ### Q2. What is Little's Law and why is it the whole answer?
 
+**Start here: the concepts**
+At steady state, average concurrency equals arrival rate times average time spent in the system. At 100 requests per second and 0.2 seconds per request, expect about 20 requests in flight.
+
+**How I answer it**
 ```
 L = λ × W        concurrency = arrival rate × time in system
 
@@ -132,6 +140,10 @@ requests × a 2MB working set is 338MB you must have, or you OOM before you satu
 
 ### Q3. Why not plan for 100% utilization?
 
+**Start here: the concepts**
+At full utilization there is no spare capacity for a burst or a slow request. Even with unchanged average demand, variability increases waiting time. Leave headroom and verify tail latency under bursts.
+
+**How I answer it**
 Because **queueing delay goes to infinity as utilization approaches 1.** From M/M/1, response time
 multiplies by `1/(1−ρ)`:
 
@@ -172,6 +184,10 @@ service time, and the deploy that temporarily removes a batch of instances.
 
 ### Q4. Where is the bottleneck, really?
 
+**Start here: the concepts**
+Observe waiting and utilization at each dependency. If the application waits on a saturated database connection pool, adding application replicas may create more waiters without increasing completed transactions.
+
+**How I answer it**
 **Almost never the app tier**, because that's the one tier that's stateless and trivially horizontal.
 From the Q1 table, the five bottlenecks and their five *different* answers:
 
@@ -206,6 +222,10 @@ request, a single-partition Kafka topic, and a leader-only write path.
 
 ### Q5. What do you do before buying capacity?
 
+**Start here: the concepts**
+Count avoidable work. Replacing ten per-order lookups with one batch may increase capacity without new hosts. Compare completed requests, errors and tail latency on the same traffic mix.
+
+**How I answer it**
 **Remove work.** Four changes, in payoff order, on the Q1 profile:
 
 | # | Change | Latency | Load removed |
@@ -255,6 +275,10 @@ generation, cache warming. The cost is eventual consistency and a worker fleet t
 
 ### Q6. How do you size pools, replicas and partitions?
 
+**Start here: the concepts**
+Start from measured throughput of one healthy worker and the downstream connection budget. Size replica and pool counts together, then verify a replica loss still leaves enough service capacity.
+
+**How I answer it**
 **All three come from Little's Law.** This is the part that shows you've actually done it.
 
 **Connection pool per pod:**
@@ -309,6 +333,10 @@ spikes take seconds.
 
 ### Q7. How do you stop overload from becoming an outage?
 
+**Start here: the concepts**
+Bound the number of in-flight requests and set deadlines before queues grow without limit. Reject excess work early enough for accepted requests to finish. Budget retries so clients cannot multiply overload.
+
+**How I answer it**
 Capacity planning is never exact, so the system must **degrade** rather than collapse. Four mechanisms,
 and all four are in [`08_scaling_production_resilience/`](../08_scaling_production_resilience/):
 
@@ -350,6 +378,9 @@ spending capacity on a response nobody will read.
 
 ### Q8. How do you prove it?
 
+**Start here: the concepts**
+Run representative load through the complete request path. Increase traffic until the first objective fails, hold there long enough to expose backlogs, then verify the system recovers when traffic falls.
+
 **Load-test to 2× the target, and watch saturation — not throughput.**
 
 1. **Baseline first.** Test the current system at 100 TPS to validate the harness. If your test
@@ -381,6 +412,10 @@ exactly the cliff you're looking for.
 
 ### Q9. What does it cost?
 
+**Start here: the concepts**
+Include idle headroom, storage, network and operational work in the comparison. Divide cost by successful operations meeting the latency target so cheap failed requests do not improve the result.
+
+**How I answer it**
 Have this conversation before someone else does:
 
 | Approach | Pods | Monthly | Latency |
@@ -403,6 +438,10 @@ blocking call in the event loop undoes it.
 
 ### Q10. When does the architecture have to change, not just the config?
 
+**Start here: the concepts**
+If every order must update one locked row, extra workers queue on that row. Reconsider the invariant or partition ownership when measurements show that serialization sets the throughput ceiling.
+
+**How I answer it**
 Worth volunteering, because it shows you know the limits of the approach above. Set `TARGET_TPS = 6000`
 in the companion and the bottlenecks that remain are the ones caching and batching cannot fix:
 

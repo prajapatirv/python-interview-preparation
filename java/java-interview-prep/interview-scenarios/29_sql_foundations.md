@@ -449,7 +449,7 @@ Whether you can name each anomaly with a concrete example, and whether you know 
 2. **Say isolation is the tunable one.** Atomicity and durability are always on. Isolation is a dial between correctness and concurrency, so that is where the anomalies live.
 3. **Walk through the anomalies, from simplest to subtle.** Dirty read, non-repeatable read and phantom read are the three in the SQL standard. Lost update and write skew are not in the standard's list, but they occur in real systems, so I mention them.
 4. **State the defaults.** Oracle and PostgreSQL both default to READ COMMITTED: each *statement* sees only data committed before that statement began. It prevents dirty reads. It still allows non-repeatable reads, phantoms, lost updates and write skew.
-5. **Explain MVCC.** Readers read old versions, so readers don't block writers and writers don't block readers. Only two writers on the same row wait for each other. This is why Oracle and PostgreSQL scale well on mixed workloads.
+5. **Explain MVCC.** Ordinary snapshot reads can see committed versions while a writer holds a row lock. Conflicting updates and locking reads can wait. This is why Oracle and PostgreSQL scale well on mixed workloads.
 6. **Name the stronger options precisely.** Oracle offers READ COMMITTED, SERIALIZABLE and READ ONLY. Oracle's SERIALIZABLE is snapshot isolation, which can still allow write skew. PostgreSQL has REPEATABLE READ (a snapshot per transaction), and its SERIALIZABLE detects dangerous patterns and aborts one transaction. PostgreSQL treats READ UNCOMMITTED as READ COMMITTED, so dirty reads never happen.
 7. **Fix the scenario in the narrowest way.** Use an atomic update, or lock the row you read:
 ```sql
@@ -477,6 +477,12 @@ Check the rows-updated count. If it is 0, the item sold out.
 **60-second answer**
 ACID means a transaction is atomic (all or nothing), consistent (constraints always hold), isolated (concurrent work doesn't interfere) and durable (committed data survives a crash). Isolation is the tunable part. The classic anomalies are dirty reads, non-repeatable reads and phantoms, and in practice we also worry about lost updates and write skew. Oracle and PostgreSQL both default to READ COMMITTED, where each statement sees only data committed before it started. That stops dirty reads but not lost updates, so for something like the last item in stock I use an atomic update or `FOR UPDATE`. Both databases use MVCC, so readers don't block writers. Oracle's SERIALIZABLE is really snapshot isolation and still allows write skew, whereas PostgreSQL's SERIALIZABLE detects it, at the cost of retries.
 
+**Practical check**
+Start two PostgreSQL SERIALIZABLE transactions with two doctors on call. Each counts two and takes a different doctor off call. Can both commit? One receives SQLSTATE `40001`, potentially at commit. Start a fresh transaction and repeat the count. It sees one doctor, so the second request must keep that doctor on call. Replaying just the UPDATE would discard the rule that justified it.
+
+**Source and review**
+PostgreSQL 16 exercise checked 17 December 2026. Owner approved on 19 December 2026. [Transaction isolation](https://www.postgresql.org/docs/16/transaction-iso.html) and [serialization failure handling](https://www.postgresql.org/docs/16/mvcc-serialization-failure-handling.html)
+
 ### Q10 [mid] Locks and deadlocks in a database?
 tags: locks, deadlocks, transactions, oracle, postgresql, row-locking, basics
 
@@ -484,7 +490,7 @@ tags: locks, deadlocks, transactions, oracle, postgresql, row-locking, basics
 - **Lock:** a marker the database puts on data so two sessions cannot change the same thing at once. Without locks, two concurrent updates could overwrite each other.
 - **Row lock:** taken automatically on each row an `UPDATE`, `DELETE` or `SELECT ... FOR UPDATE` touches. It is held until `COMMIT` or `ROLLBACK`. Other sessions can still read the row in Oracle and PostgreSQL (they see the old committed version), but a second writer must wait.
 - **Blocking:** session B waits because session A holds a lock. It is normal and usually brief. It becomes a problem when A holds the lock for a long time.
-- **Deadlock:** A holds row 1 and wants row 2, while B holds row 2 and wants row 1. Neither can ever proceed. The database detects the cycle and kills one victim. Oracle raises `ORA-00060: deadlock detected` and rolls back only the victim's current statement, not the whole transaction. PostgreSQL aborts the whole transaction (SQLSTATE `40P01`).
+- **Deadlock:** A holds row 1 and wants row 2, while B holds row 2 and wants row 1. Neither can ever proceed. The database detects the cycle and chooses a victim to break it. Oracle raises `ORA-00060: deadlock detected` and rolls back only the victim's current statement, not the whole transaction. PostgreSQL aborts the whole transaction (SQLSTATE `40P01`).
 - **`NOWAIT`:** `SELECT ... FOR UPDATE NOWAIT` fails immediately instead of waiting. Oracle raises `ORA-00054: resource busy`. PostgreSQL raises `55P03`.
 - **Foreign key (FK):** a column that points to a row in another table, for example `order_item.order_id` points to `orders.id`.
 - **`SKIP LOCKED`:** a `FOR UPDATE` option that silently skips rows other sessions have locked. It suits work queues. PostgreSQL has had it since 9.5, and Oracle supports it from 12c onward.
@@ -526,7 +532,13 @@ SELECT id FROM jobs WHERE status='NEW' FETCH FIRST 10 ROWS ONLY FOR UPDATE SKIP 
 - *How do you find who is blocking?* -> Query `V$SESSION.blocking_session` in Oracle or `pg_blocking_pids()` in PostgreSQL, then find that session's SQL and transaction age.
 
 **60-second answer**
-A database locks the rows you change until you commit, so a second writer waits. Waiting is normal. A deadlock is two sessions each holding a row the other needs, so the database kills one, giving `ORA-00060` in Oracle. To prevent deadlocks I update rows in the same order everywhere and keep transactions short, with no slow calls inside them. I index foreign keys, because in Oracle an unindexed FK makes parent deletes lock or scan the child table. Oracle doesn't escalate locks, but that still blocks child writes. For work queues I use `FOR UPDATE SKIP LOCKED` so workers don't queue behind each other. I retry the deadlock victim a few times and watch blocking sessions and deadlock errors in the logs.
+A database locks the rows you change until you commit, so a second writer waits. Waiting is normal. A deadlock is two sessions each holding a row the other needs, so the database breaks the cycle, giving `ORA-00060` in Oracle. To prevent deadlocks I update rows in the same order everywhere and keep transactions short, with no slow calls inside them. I index foreign keys, because in Oracle an unindexed FK makes parent deletes lock or scan the child table. Oracle doesn't escalate locks, but that still blocks child writes. For work queues I use `FOR UPDATE SKIP LOCKED` so workers don't queue behind each other. I retry the deadlock victim a few times and watch blocking sessions and deadlock errors in the logs.
+
+**Practical check**
+At READ COMMITTED, A reserves the last unit with a conditional decrement and keeps its transaction open. B issues the same update. Predict B's result when A commits. B waits, rechecks `stock > 0` and updates zero rows. Now give A and B a different row each and have each request the other's row. The cycle produces SQLSTATE `40P01`. Roll back the failed attempt and, within the retry budget, start the entire reservation again, including the availability checks. Acquire rows in ascending ID order on both paths.
+
+**Source and review**
+PostgreSQL 16 exercise checked 17 December 2026. Owner approved on 19 December 2026. [Explicit locking](https://www.postgresql.org/docs/16/explicit-locking.html) and [transaction isolation](https://www.postgresql.org/docs/16/transaction-iso.html)
 
 ### Q11 [mid] Normalization vs denormalization?
 tags: normalization, denormalization, 3nf, oltp, materialized-view, sql, basics
@@ -743,6 +755,17 @@ Whether you know that "check, then write" is a race condition, and that the fix 
 
 **60-second answer**
 Optimistic locking means I don't lock rows when I read. I keep a version column and update with `WHERE id = ? AND version = ?`, setting `version = version + 1`. If zero rows were updated, someone else got there first, so I reload and retry or return a conflict. For idempotent inserts, I put a unique constraint on a stable event ID. In Postgres I use `INSERT ... ON CONFLICT (event_id) DO NOTHING`. In Oracle I use `MERGE`, or I insert and catch ORA-00001. The point is that the database enforces the rule atomically, which "SELECT then INSERT" cannot do. I monitor conflict and duplicate rates, and I cap retries.
+
+**Practical check**
+Two editors read balance 100 at version 0. A saves 70 and increments the version. B tries to save 50 against version 0. Check the update count before telling B the edit succeeded: zero rows match. For a separate 10-unit credit, insert event E7 with `ON CONFLICT (event_id) DO NOTHING RETURNING event_id`. Apply the credit and advance the version only if the insert returned a row, in the same transaction. On redelivery the insert returns no row. The balance remains 80 at version 2. Assume E7 always identifies the same credit and the account exists.
+
+**Source and review**
+PostgreSQL 16 exercise checked 17 December 2026. Owner approved on 19 December 2026. [INSERT and ON CONFLICT](https://www.postgresql.org/docs/16/sql-insert.html)
+
+**Follow-up: the connection drops during commit**
+The client sends COMMIT for credit E7 and loses its connection before receiving the reply. Both outcomes fit that observation. Open a fresh transaction on the writer and submit the same event ID and payload through the same unique-key claim. If the original rolled back, the new transaction claims E7 and applies the credit. If the original committed, the claim returns zero rows. Read the stored receipt in a following statement at READ COMMITTED and return its original result. A concurrent claim can wait for the first transaction to finish.
+
+Store the account, amount and result with the event in the same transaction as the balance change. Reject a reused ID with a different account or amount. An empty lookup on a lagging replica cannot settle the outcome. In either branch, starting from balance 70, two submissions of E7 for 10 must leave one receipt and balance 80. [PostgreSQL transaction isolation](https://www.postgresql.org/docs/16/transaction-iso.html)
 
 ### Q15 [senior] Bind variables vs literals and SQL injection?
 tags: sql, bind-variables, prepared-statement, sql-injection, query-performance, jdbc, basics

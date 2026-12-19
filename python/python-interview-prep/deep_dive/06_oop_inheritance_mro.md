@@ -37,6 +37,10 @@ the MRO, not the parent" is the differentiator.
 
 ### Q1. Explain the four pillars of OOP with Python examples.
 
+**Start here: the concepts**
+Consider a notification service. A sender interface names the send operation. Email and SMS implement it differently. The caller uses the same operation on both, and each implementation keeps its own connection details private.
+
+**How I answer it**
 **Encapsulation** — bundle data with the behaviour that operates on it, and hide internals. Python
 enforces nothing; it uses convention:
 - `_x` — "internal, don't touch" (honoured by convention and by `from x import *`).
@@ -71,6 +75,10 @@ for thing in (Duck(), Robot()):          # no shared base class needed
 
 ### Q2. What is the difference between multilevel and multiple inheritance?
 
+**Start here: the concepts**
+In a chain, SavingsAccount inherits Account and PremiumSavings inherits SavingsAccount. In multiple inheritance, one class lists two direct bases. Inspect __bases__ for the direct parents and __mro__ for the lookup sequence.
+
+**How I answer it**
 - **Multilevel** — a *chain*: `C(B)`, `B(A)`. A grandparent relationship. Java has this.
 - **Multiple** — one class inherits from **two or more bases at once**: `class C(A, B)`. Java does
   *not* have this for classes (only multiple interfaces), which is why the MRO has no Java analogue.
@@ -100,6 +108,10 @@ the MRO (Q3–Q4).
 
 ### Q3. What is the MRO and how does C3 linearisation work?
 
+**Start here: the concepts**
+The method resolution order lists where Python looks for attributes. For class C(A, B), lookup starts at C and respects the declared order and the parents’ own ordering constraints. Python rejects incompatible orders when defining the class.
+
+**How I answer it**
 The **Method Resolution Order** is the flat, ordered list of classes Python searches when looking up
 an attribute. It's computed **once at class creation** and cached on `__mro__`.
 
@@ -161,6 +173,10 @@ P requires X-before-Y, Q requires Y-before-X. No consistent order exists, so Pyt
 
 ### Q4. Explain the diamond problem and how Python solves it.
 
+**Start here: the concepts**
+When B and C both inherit A, a subclass D(B, C) reaches A through two paths. Cooperative super calls follow one ordered list, allowing each implementation to run once when each forwards once.
+
+**How I answer it**
 The diamond: `D` inherits `B` and `C`, both of which inherit `A`. A naive depth-first search would
 reach `A` twice (once through B, once through C), calling `A`'s method **twice** — which corrupts
 state in any `__init__` that increments a counter, opens a connection, or appends to a list.
@@ -201,6 +217,10 @@ the *instance's* type, not by the static class hierarchy.
 
 ### Q5. What exactly does `super()` do?
 
+**Start here: the concepts**
+super() continues lookup after the defining class in the current instance’s method resolution order. A sibling can therefore run next. Print the order and trace a call through two mixins to see which implementation receives it.
+
+**How I answer it**
 `super()` returns a **proxy object** that delegates attribute lookup to the class **after the current
 one in the MRO of `type(self)`**.
 
@@ -237,6 +257,10 @@ D().hello()      # D, B, C, A  <- the same super() in B went to C
 
 ### Q6. How do you design cooperative `__init__` methods for multiple inheritance?
 
+**Start here: the concepts**
+Have each initializer consume the keyword arguments it owns and forward the rest with super(). By the time object receives the call, no application arguments should remain. A missing forward silently skips later initialization.
+
+**How I answer it**
 The contract that makes multiple inheritance work in practice:
 
 - Every class in the hierarchy **accepts `**kwargs`**.
@@ -290,6 +314,10 @@ This is why libraries designed for mixin use (Django's class-based views, DRF) a
 
 ### Q7. What is a mixin? Give an example.
 
+**Start here: the concepts**
+A mixin contributes a focused behavior, such as converting an object to a log record. Document which fields it expects from the host so a class can reuse that behavior without duplicating the implementation.
+
+**How I answer it**
 A **mixin** is a small class that adds **one focused capability**, is not meant to be instantiated on
 its own, usually holds no state of its own, and is combined via multiple inheritance.
 
@@ -330,6 +358,10 @@ Three mixins is plenty; past that, prefer composition.
 
 ### Q8. Instance method vs `@classmethod` vs `@staticmethod`?
 
+**Start here: the concepts**
+Call an instance method to read one account’s balance. A classmethod receives the actual class and can construct that subclass from a string. A staticmethod receives only the arguments explicitly supplied by the caller.
+
+**How I answer it**
 | | Receives | Sees | Typical use |
 |---|---|---|---|
 | Instance method | `self` | Instance + class state | Normal behaviour |
@@ -374,6 +406,10 @@ keep it in the class only when it's conceptually part of the class's API.
 
 ### Q9. How do you create an abstract class in Python?
 
+**Start here: the concepts**
+Mark a required operation with abstractmethod in an ABC. A partially implemented subclass may exist, but calling it to construct an instance fails until the required abstract operations are implemented.
+
+**How I answer it**
 Inherit from `abc.ABC` and decorate methods with `@abstractmethod`. The class **cannot be
 instantiated** until a subclass implements every abstract method — and the error is raised at
 instantiation.
@@ -434,6 +470,10 @@ def process(gateway: SupportsCharge, amt):    # mypy checks any argument structu
 
 ### Q10. How does Python implement encapsulation? What is name mangling?
 
+**Start here: the concepts**
+A leading underscore advertises internal use. Two leading underscores trigger class-specific name mangling, useful when base and subclass fields would collide. A caller with access to the object can still inspect it.
+
+**How I answer it**
 **Python has no private members.** It has conventions and one mechanical trick.
 
 - **`_single_underscore`** — pure convention meaning "internal API, may change". Tooling honours it
@@ -474,6 +514,10 @@ don't write pre-emptive getters and setters.
 
 ### Q11. What are dunder (magic) methods? Implement a few.
 
+**Start here: the concepts**
+Python operations delegate to special methods: len(cart) asks its type for __len__. Returning the number of items lets the same cart participate in built-in length and truth checks.
+
+**How I answer it**
 Special methods Python calls for built-in operations. They're how you make your class behave like a
 built-in type — and Python's polymorphism is largely *protocol*-based, so implementing the right
 dunder is how you opt into `len()`, `in`, `for`, `+`, `with`, `[]` and so on.
@@ -521,6 +565,10 @@ becomes unhashable — see
 
 ### Q12. Composition vs inheritance — which do you prefer and why?
 
+**Start here: the concepts**
+A checkout service can hold a payment processor and delegate charging to it. Substituting a fake processor in a test requires no new checkout subclass. Inheritance fits when callers can use the subtype wherever they expect the base.
+
+**How I answer it**
 **Composition, by default.** The reasoning:
 
 **Inheritance** models *is-a* and couples the child to the parent's **implementation**, not just its
@@ -563,6 +611,10 @@ from them.
 
 ### Q13. What is `__slots__` and when would you use it?
 
+**Start here: the concepts**
+Slots declare storage for named attributes. On a class with no inherited instance dictionary, setting an undeclared attribute fails. Check subclasses too, since a subclass can acquire its own instance dictionary.
+
+**How I answer it**
 Declaring `__slots__ = ("x", "y")` replaces the per-instance `__dict__` with a fixed array of
 descriptor-backed slots. Two benefits:
 
@@ -605,6 +657,10 @@ The modern shortcut: `@dataclass(slots=True)` (3.10+) gives you slots plus gener
 
 ### Q14. Method overriding vs overloading in Python?
 
+**Start here: the concepts**
+A subclass can override a base method and callers dispatch on the actual instance. Defining the same method name twice in one class body binds the last definition. Use explicit dispatch when behavior depends on argument type.
+
+**How I answer it**
 **Overriding** — a subclass redefines a parent method. Fully supported; it's runtime polymorphism
 driven by the MRO.
 

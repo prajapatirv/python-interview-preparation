@@ -43,6 +43,10 @@ is itself the signal.
 
 ### Q1. What is the difference between a list and a tuple, and when would you genuinely choose a tuple?
 
+**Start here: the concepts**
+A tuple fixes which objects occupy its slots. Use `(row, column)` to look up a cell in a dictionary: both coordinates are integers, so the pair has a stable hash. Keep pending moves in a list when the player can append another move.
+
+**How I answer it**
 The textbook half of the answer is that a list is mutable and a tuple is immutable. The half that
 gets you the job is *what immutability buys you*:
 
@@ -71,15 +75,18 @@ Homogeneous varying-length sequence → list.
 
 > **Java contrast.** There is no direct equivalent. A tuple is closest to a small immutable
 > `record` (Java 16+) used as a `HashMap` key, and a list is `ArrayList`. Java's `List.of(...)`
-> creates an *unmodifiable* list, which is not the same as a tuple — it's still not hashable in the
-> value-based way a tuple is.
+> creates an *unmodifiable* list. Java lists implement element-based equality and hash codes.
+> Changing an element that participates in the hash can break lookup after insertion as a key.
 
 ---
 
 ### Q2. Is a tuple always hashable? Is it truly immutable?
 
-**No to both, strictly speaking** — and this is the follow-up interviewers use to see whether you
-understood or memorised.
+**Start here: the concepts**
+Imagine a tuple holding a shopping list. Appending milk changes the list, while the tuple still points to the same list. Python allows that append but raises `TypeError` if you try to hash the tuple or replace its first slot.
+
+**How I answer it**
+A tuple is immutable. Whether it is hashable depends on its elements.
 
 A tuple is immutable in the sense that you cannot rebind its slots: `t[0] = x` raises `TypeError`.
 But if a slot *holds a reference to a mutable object*, that object can still be mutated. The tuple's
@@ -102,6 +109,10 @@ stops reassignment of `xs`, not `xs.add(...)`.
 
 ### Q3. How is a Python dict implemented, and what are the complexities?
 
+**Start here: the concepts**
+A dictionary uses a key’s hash to locate a candidate slot and checks equality to confirm a match. Insert keys A and B, then overwrite A. Looking up A returns the new value, while iteration still visits A before B.
+
+**How I answer it**
 A dict is an **open-addressing hash table** (not separate chaining like Java's `HashMap`). On a
 collision, CPython probes for another slot using a perturbation scheme derived from the full hash,
 rather than walking a linked list in a bucket.
@@ -145,6 +156,10 @@ print(list(d))      # ['a', 'b', 'c', 'z'] — new key appended
 
 ### Q4. What makes an object usable as a dict key or set element?
 
+**Start here: the concepts**
+Two keys that compare equal must have equal hashes, and the hash must stay stable during lookup. Put `(3, 4)` in a set and make another pair with the same coordinates. Membership succeeds even though the second pair can be a different object.
+
+**How I answer it**
 It must be **hashable**, which is a contract, not a type:
 
 1. It implements `__hash__`, returning an `int` that **never changes during the object's lifetime**.
@@ -192,6 +207,10 @@ The shortcut for real code: `@dataclass(frozen=True)` generates a consistent `__
 
 ### Q5. `set` vs `frozenset` — give a real use for `frozenset`.
 
+**Start here: the concepts**
+A permission set represents membership without ordering. Freeze the permissions `read` and `write` to make a cache key. Constructing another frozenset in reverse order retrieves the same entry.
+
+**How I answer it**
 Both are unordered collections of unique hashable items with O(1) membership and the full algebra
 (`|` union, `&` intersection, `-` difference, `^` symmetric difference). The difference is that
 `set` is mutable (`add`, `discard`, `update`) and `frozenset` is not — which makes `frozenset`
@@ -220,6 +239,10 @@ arguments, so you convert the incoming set to a `frozenset` at the boundary.
 
 ### Q6. Explain shallow copy vs deep copy.
 
+**Start here: the concepts**
+Copy a list containing a single inner list. Appending to the outer copy leaves the original outer length unchanged. Appending to the shared inner list is visible through both outer lists. A deep copy of these lists gives the copy its own inner list.
+
+**How I answer it**
 A **shallow copy** creates a new outer container but copies *references* to the inner objects. The
 idioms are `list.copy()`, `dict.copy()`, a full slice `xs[:]`, `list(xs)`, and `copy.copy(x)`.
 
@@ -247,6 +270,10 @@ safe; prefer immutable structures.
 
 ### Q7. What is the classic mutable default argument bug?
 
+**Start here: the concepts**
+Python evaluates a default argument when the function definition runs. If the default is an empty list, two calls can append to the same list. Use a default of None and allocate inside the function when each call needs its own list.
+
+**How I answer it**
 **Default argument values are evaluated exactly once, at function *definition* time**, and stored on
 the function object (`func.__defaults__`). A mutable default is therefore shared by every call that
 doesn't supply the argument, and it accumulates state across calls.
@@ -284,6 +311,10 @@ class Cart:
 
 ### Q8. When would you use `collections.Counter`? Show a top-k example.
 
+**Start here: the concepts**
+Count one occurrence per input item. For `red, blue, red`, the counter holds red twice and blue once, so `most_common(1)` returns red with a count of two. Asking for an absent color gives a count of zero.
+
+**How I answer it**
 `Counter` is a `dict` subclass for counting hashable items. Three things make it worth reaching for:
 
 - **`most_common(k)`** gives the top-k by frequency using a heap — O(n log k), not a full sort.
@@ -316,6 +347,10 @@ counts, and the anagram-grouping class of coding-round problems.
 
 ### Q9. `defaultdict` vs `dict.setdefault` vs `dict.get` — which and why?
 
+**Start here: the concepts**
+Decide whether a missing key should become part of the dictionary. Reading `d.get('west', [])` leaves an ordinary dictionary empty. With `defaultdict(list)`, indexing `d['west']` stores a new list, so appending a sale builds that region’s group.
+
+**How I answer it**
 All three deal with "the key might not be there," but they behave differently:
 
 | | Inserts missing key? | Constructs the default eagerly? | Typical use |
@@ -350,6 +385,10 @@ If you want lookups to stay read-only after building, convert with `dict(by_user
 
 ### Q10. Why use `deque` instead of `list` for a queue?
 
+**Start here: the concepts**
+A queue serves the oldest waiting item first. Put A then B on the right of a deque and remove from the left: A leaves first. A list can produce that result too, but removing its first slot shifts the remaining references.
+
+**How I answer it**
 Because `list` is a *dynamic array*: `list.pop(0)` and `list.insert(0, x)` are **O(n)** — every
 remaining element is memmoved one slot. Build a queue on a list and you get O(n²) behaviour that
 looks fine for 100 items and falls over at 100,000.
@@ -386,6 +425,10 @@ you want `queue.Queue`, which adds blocking and `task_done()`.
 
 ### Q11. What are `namedtuple` and `dataclass`, and how do they differ?
 
+**Start here: the concepts**
+Give a point the fields x and y so callers can read `point.x`. A named tuple also supports unpacking into two values. A dataclass can hold changing state, such as a counter that increments after each visit.
+
+**How I answer it**
 Both give you a "record with named fields" instead of a bare tuple or dict.
 
 **`collections.namedtuple`** (or the typed `typing.NamedTuple`) creates an actual **tuple subclass**:
@@ -430,6 +473,10 @@ validation** at a system boundary (see [FastAPI deep dive](10_web_frameworks.md)
 
 ### Q12. Is `OrderedDict` still useful now that `dict` preserves order?
 
+**Start here: the concepts**
+An LRU cache needs to move an existing key to the most recently used end after a hit. With keys A then B, reading A and moving it to the end makes B the next eviction. OrderedDict provides both operations directly.
+
+**How I answer it**
 Yes, in three specific cases — and knowing them signals you understand the difference between
 "ordered" and "order-aware":
 
@@ -470,6 +517,10 @@ coding-round question (see [`11_coding_challenges/03_lru_cache.py`](../11_coding
 
 ### Q13. What is `ChainMap` used for?
 
+**Start here: the concepts**
+Look up a setting in command-line overrides, then environment values, then defaults. A ChainMap reads the first mapping containing the name. Writing through the chain updates its first mapping, so a new override leaves the defaults intact.
+
+**How I answer it**
 `ChainMap` layers several mappings into **one read view without copying them**. Lookup tries each
 mapping in order and returns the first hit. The classic application is **layered configuration**:
 CLI arguments override environment variables, which override a config file, which overrides
@@ -498,6 +549,10 @@ model nested scopes in an interpreter.
 
 ### Q14. How do you remove duplicates from a list while keeping order?
 
+**Start here: the concepts**
+For `['B', 'A', 'B']`, record each item as a dictionary key as it arrives. The second B reuses its slot. Iterating the keys gives `['B', 'A']`. This requires hashable items.
+
+**How I answer it**
 `list(set(items))` deduplicates but **destroys order** (set iteration order depends on hashes).
 Since dicts preserve insertion order, the idiom is:
 
@@ -532,6 +587,10 @@ This shape appears constantly in Kafka consumers (dedupe by event ID) and Pandas
 
 ### Q15. What do `is` and `==` check, and why does `a is b` sometimes return `True` for small ints?
 
+**Start here: the concepts**
+Two separately constructed empty lists compare equal because they contain the same items. They have different identities. After assigning one variable to the other, both names refer to the same list and an append through either name is visible through both.
+
+**How I answer it**
 `==` invokes `__eq__` and compares **values**. `is` compares **identity** — whether both names refer
 to the same object in memory (equivalent to `id(a) == id(b)`).
 

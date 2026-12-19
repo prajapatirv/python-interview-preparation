@@ -41,6 +41,10 @@ These three are the "advanced Python" signals, and they are probed for different
 
 ### Q1. What is a context manager and what problem does it solve?
 
+**Start here: the concepts**
+Opening a file acquires a resource. A with block gives execution a defined exit that closes it even if parsing the third line raises an exception. Cleanup belongs with the acquisition.
+
+**How I answer it**
 An object defining **setup and teardown** around a block, via `__enter__` and `__exit__`. It
 guarantees the teardown runs **even if the block raises, returns, or breaks**, replacing verbose and
 easily-forgotten `try/finally` scaffolding.
@@ -74,6 +78,10 @@ with open("in.txt") as src, open("out.txt", "w") as dst:
 
 ### Q2. Write a class-based context manager for a database transaction.
 
+**Start here: the concepts**
+A transaction manager begins work on entry. On a normal exit it commits, and on an exception it rolls back. Make the exception visible to the caller after cleanup so failure cannot look like success.
+
+**How I answer it**
 `__exit__` receives the exception triple `(exc_type, exc_value, traceback)`, all `None` on success.
 Commit when there was no exception, roll back when there was, always release the cursor.
 
@@ -113,6 +121,10 @@ Two details worth narrating:
 
 ### Q3. How do you write a context manager using `contextlib`?
 
+**Start here: the concepts**
+A generator decorated with contextmanager yields the resource once. Code before the yield acquires it and a finally block releases it when control returns, including when the with body raises.
+
+**How I answer it**
 Decorate a generator with `@contextmanager`. Code before `yield` is the enter phase, the yielded
 value is bound by `as`, and code after `yield` is the exit phase. **Put the exit code in a
 `finally`**, or it won't run when the block raises.
@@ -165,6 +177,10 @@ raises, because the generator is exhausted.
 
 ### Q4. How can a context manager suppress an exception?
 
+**Start here: the concepts**
+When the body raises, Python passes the exception information to __exit__. Returning a true value suppresses the error. Suppress FileNotFoundError only when an already missing file is an acceptable outcome.
+
+**How I answer it**
 **By returning a truthy value from `__exit__`.** That tells Python "I handled it, don't propagate."
 
 ```python
@@ -205,6 +221,10 @@ the body too.
 
 ### Q5. What other `contextlib` utilities are useful?
 
+**Start here: the concepts**
+When a user supplies a variable number of files, enter each one through ExitStack. If opening file three fails, the stack still closes the first two in reverse order.
+
+**How I answer it**
 | Utility | Purpose |
 |---|---|
 | `ExitStack()` | Manage a **dynamic/variable number** of context managers |
@@ -271,6 +291,9 @@ async def main():
 
 ### Q6. What is a descriptor?
 
+**Start here: the concepts**
+A descriptor is an object stored on a class that controls attribute access. For item.price, Python can call the descriptor with item as the instance. This lets many fields share one validation mechanism.
+
 **Any object that defines `__get__`, `__set__` or `__delete__` and is stored as a class attribute.**
 When you access that attribute on an instance, Python doesn't return the descriptor object — it
 calls the descriptor's method.
@@ -305,6 +328,10 @@ print(Demo.method.__get__(Demo(), Demo))   # the same bound method, manually
 
 ### Q7. Data descriptor vs non-data descriptor — how does lookup precedence work?
 
+**Start here: the concepts**
+A descriptor that defines __set__ or __delete__ is a data descriptor. If it also defines __get__, it takes priority over an instance entry of the same name. A method is a non-data descriptor and can be shadowed on an instance.
+
+**How I answer it**
 A **data descriptor** defines `__set__` **or** `__delete__`. A **non-data descriptor** defines only
 `__get__`.
 
@@ -347,6 +374,10 @@ and never calls the descriptor again. That's the whole caching mechanism — and
 
 ### Q8. Write a reusable validation descriptor.
 
+**Start here: the concepts**
+Give each validated field a distinct backing name using __set_name__. Reject a negative price before storing it and verify that a second instance retains its own independent price.
+
+**How I answer it**
 Use `__set_name__` (3.6+) to learn the attribute name automatically, store the real value in the
 instance `__dict__` under a private name, and validate in `__set__`.
 
@@ -393,6 +424,10 @@ was error-prone. Mentioning that history shows you know why `__set_name__` was a
 
 ### Q9. How is `@property` related to descriptors?
 
+**Start here: the concepts**
+A property implements descriptor lookup. Reading circle.area can compute a value from radius each time. Assigning to a property with no setter raises AttributeError.
+
+**How I answer it**
 `property` **is** a built-in data descriptor class. `@property` creates a `property` object whose
 `__get__` calls your getter function; `.setter` returns a *new* `property` with `__set__` wired to
 the setter, and `.deleter` likewise for `__delete__`.
@@ -458,6 +493,10 @@ property later without breaking any caller**, which is why pre-emptive getters a
 
 ### Q10. What is a metaclass?
 
+**Start here: the concepts**
+Instances are built by calling a class. Classes are themselves objects built by a metaclass. During class creation the metaclass receives the name, bases and namespace and can inspect what the class defines.
+
+**How I answer it**
 A metaclass is **the class of a class** — it controls how class objects are created. Since classes
 are themselves objects in Python, they have a type, and that type is their metaclass. The default is
 `type`.
@@ -497,6 +536,10 @@ A custom metaclass subclasses `type` and overrides:
 
 ### Q11. Write a metaclass that enforces a rule on subclasses.
 
+**Start here: the concepts**
+If every concrete plugin must declare a format, validate the new class when it is created. Define how the abstract base is exempt, and verify that an invalid plugin fails before it ever handles a request.
+
+**How I answer it**
 Override `__new__` to inspect the namespace before the class exists.
 
 ```python
@@ -526,6 +569,10 @@ invariant across an entire class hierarchy.
 
 ### Q12. Implement a Singleton with a metaclass. Is it a good idea?
 
+**Start here: the concepts**
+A metaclass can intercept a class call and return a previously created instance. Two calls in one process can then share state. Separate processes each have their own cache, so this cannot enforce a system-wide singleton.
+
+**How I answer it**
 Override `__call__` on the metaclass so that instantiating the class returns a cached instance.
 
 ```python
@@ -580,6 +627,10 @@ one more reason to prefer the alternatives.
 
 ### Q13. What are the alternatives to metaclasses?
 
+**Start here: the concepts**
+To register subclasses, __init_subclass__ can update a registry as each subclass is defined. For transforming just one class, a class decorator can take the finished class and return the result.
+
+**How I answer it**
 This is the question that actually matters, because the answer is "almost always, use one of these":
 
 **1. `__init_subclass__`** (3.6+) — a hook on the *parent* called whenever a subclass is created.
@@ -637,6 +688,10 @@ creation, `__init_subclass__` is strictly better.
 
 ### Q14. Where are metaclasses used in real frameworks?
 
+**Start here: the concepts**
+ABCMeta records which abstract methods still need implementations. Instantiating a subclass that omits one fails. Frameworks can similarly inspect class declarations once and build reusable field metadata.
+
+**How I answer it**
 Knowing concrete examples proves you've read library source, not just tutorials:
 
 - **Django** — `ModelBase` scans the class namespace for `Field` descriptors, builds the `_meta`

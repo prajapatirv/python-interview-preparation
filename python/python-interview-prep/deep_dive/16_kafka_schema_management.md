@@ -37,6 +37,10 @@ safe**. The last one is the most commonly asked and the most commonly fumbled.
 
 ### Q1. Why do we need schema management in Kafka?
 
+**Start here: the concepts**
+An order consumer may expect amount to be an integer. If a producer changes it to a string without coordination, decoding or downstream calculations can fail. A schema makes the expected representation explicit.
+
+**How I answer it**
 **Because Kafka brokers don't validate payloads.** A topic is a byte log. If the `orders` producer
 team renames `total` to `total_amount`, every consumer breaks — at runtime, in production, with no
 warning at deploy time.
@@ -65,6 +69,10 @@ Catching a bad schema at CI is infinitely cheaper than catching it in a DLQ.
 
 ### Q2. What is Confluent Schema Registry and how does it work?
 
+**Start here: the concepts**
+A registry stores schema versions and checks proposed changes under a subject’s compatibility policy. A serialized message can identify its writer schema so a reader knows how to interpret the bytes.
+
+**How I answer it**
 A **REST service** that stores schemas under **subjects** with **versions**, assigns each unique
 schema a **global ID**, and **checks compatibility** on registration.
 
@@ -109,6 +117,10 @@ PRODUCER                     SCHEMA REGISTRY                    CONSUMER
 
 ### Q3. Describe the Confluent wire format.
 
+**Start here: the concepts**
+In the traditional Confluent payload framing, a version byte and schema ID precede the serialized data. Look up the writer schema for that ID before decoding. Protobuf framing also identifies the message type.
+
+**How I answer it**
 ```
 Byte 0      : magic byte, always 0x00
 Bytes 1-4   : schema ID, 4-byte BIG-ENDIAN signed int
@@ -143,6 +155,10 @@ same ID, because the registry deduplicates by schema content.
 
 ### Q4. Avro vs Protobuf vs JSON Schema — how do you choose?
 
+**Start here: the concepts**
+Choose using the consumers and tooling. Avro offers writer-reader resolution, Protobuf uses numbered fields and generated types, and JSON Schema expresses constraints on JSON. Test how each handles an old event.
+
+**How I answer it**
 | | **Avro** | **Protobuf** | **JSON Schema** |
 |---|---|---|---|
 | **Encoding** | Compact binary | Compact binary | Text (JSON) |
@@ -178,6 +194,10 @@ and JSON degrade more gracefully.
 
 ### Q5. What is a subject, and what are the subject naming strategies?
 
+**Start here: the concepts**
+A subject is the name under which versions and compatibility rules are tracked. Topic-based naming can separate keys and values. Record-based naming can share a type across topics, changing which producers must coordinate.
+
+**How I answer it**
 A **subject** is the scope under which schema **versions** and **compatibility** are tracked. Choosing
 the strategy determines what "compatible" is checked *against*.
 
@@ -220,6 +240,10 @@ schema; then a key schema change breaks things with no compatibility check havin
 
 ### Q6. Explain the compatibility modes.
 
+**Start here: the concepts**
+Backward compatibility asks whether a new reader can read old data. Forward asks whether an old reader can read new data. Transitive checks extend beyond the immediately previous schema.
+
+**How I answer it**
 This is the highest-frequency question in this topic, and the part people get backwards is **which
 side you upgrade first**.
 
@@ -264,6 +288,9 @@ a shared production one.
 ---
 
 ### Q7. Which schema changes are safe under `BACKWARD` compatibility in Avro?
+
+**Start here: the concepts**
+Add an Avro reader field with a suitable default. When reading a record written before the field existed, the reader can supply that default. Test a stored old record to verify the application meaning too.
 
 **Safe:**
 
@@ -327,6 +354,10 @@ correct way to rename a field without breaking historical data.
 
 ### Q8. What are Protobuf schema evolution rules?
 
+**Start here: the concepts**
+Protobuf field numbers identify values on the wire. When retiring a field, reserve its number and avoid assigning it a different meaning. Test old readers against the new writer.
+
+**How I answer it**
 Protobuf identifies fields by **number**, not name — which changes the rules in a way worth knowing:
 
 **Safe:**
@@ -366,6 +397,10 @@ a wire break. Treat it as breaking in practice.
 
 ### Q9. Produce Avro messages with `confluent-kafka-python` and Schema Registry.
 
+**Start here: the concepts**
+Configure the serializer with the schema and registry client, encode a representative record, then send it. Handle serialization errors separately from broker delivery errors because they occur at different stages.
+
+**How I answer it**
 ```python
 from confluent_kafka import Producer
 from confluent_kafka.schema_registry import SchemaRegistryClient
@@ -417,6 +452,10 @@ register them from CI. The schema is source, not configuration.
 
 ### Q10. Consume Avro messages with the deserialiser.
 
+**Start here: the concepts**
+Read the writer schema ID from the message, resolve it through the registry and decode using the compatible reader schema. Try an older event missing a newly defaulted field.
+
+**How I answer it**
 ```python
 from confluent_kafka import Consumer
 from confluent_kafka.schema_registry import SchemaRegistryClient
@@ -462,6 +501,10 @@ message. Route it to the DLQ — deserialisation failures are always permanent. 
 
 ### Q11. Should producers auto-register schemas in production?
 
+**Start here: the concepts**
+Automatic registration is convenient during development. In production, review and register a known schema before deploying writers when schema changes require coordinated rollout. Test a writer with an unregistered incompatible schema.
+
+**How I answer it**
 **No.** Set **`auto.register.schemas=false`** in production and register schemas through **CI/CD**
 after an explicit compatibility check.
 
@@ -497,6 +540,10 @@ behaviour can change without a deploy — usually you want the explicit version.
 
 ### Q12. How do you check compatibility before deploying?
 
+**Start here: the concepts**
+Check the proposed schema under the subject’s actual compatibility policy in CI. Also replay representative stored events: a structurally compatible currency field can still change business meaning.
+
+**How I answer it**
 Call the registry's compatibility endpoint in the pipeline and **fail the build** if incompatible.
 
 ```python
@@ -544,6 +591,10 @@ the registry's one-directional check misses.
 
 ### Q13. How do you handle a truly breaking schema change?
 
+**Start here: the concepts**
+Move incompatible records to an explicitly versioned contract, migrate readers, and track old-format traffic. Keep a replay plan for stored records while both versions exist.
+
+**How I answer it**
 Sometimes you genuinely must break — a field's type was wrong from the start, or the domain model has
 fundamentally changed. **Don't force it into the same subject** with `NONE` compatibility; that just
 breaks consumers at runtime instead of at CI.
@@ -573,6 +624,10 @@ sunset date, and owner contacts for every topic. This is the same discipline as
 
 ### Q14. What are data contracts and schema references?
 
+**Start here: the concepts**
+A contract includes semantics and ownership as well as field types. A reference lets several schemas reuse a named version of an address type. Test dependents before changing that shared definition.
+
+**How I answer it**
 **Schema references** let one schema **import another**, so shared types are defined once:
 
 ```json

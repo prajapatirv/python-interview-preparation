@@ -54,6 +54,10 @@ Everything else in this document is a consequence of that.
 
 ### Q1. Explain the LEGB rule.
 
+**Start here: the concepts**
+For an ordinary name inside a function, search the local scope, enclosing function scopes, module globals and built-ins. Shadowing len with a local integer changes what len resolves to in that function.
+
+**How I answer it**
 LEGB is the order in which Python resolves a **bare name**:
 
 ```python
@@ -108,6 +112,10 @@ print(i)        # 2 — the loop variable survives; a `for` is not a scope
 
 ### Q2. Why does this raise `UnboundLocalError`, and what are the fixes?
 
+**Start here: the concepts**
+An assignment can make x local throughout the function. Reading x before that assignment raises UnboundLocalError even if the module has x. Pass it in or explicitly choose the intended outer binding.
+
+**How I answer it**
 ```python
 counter = 10
 
@@ -165,6 +173,10 @@ mockable. See [`05_web_apis_fastapi/app/dependencies.py`](../05_web_apis_fastapi
 
 ### Q3. What does `nonlocal` do, and when do you actually use it?
 
+**Start here: the concepts**
+A closure can count calls by declaring nonlocal count and incrementing the enclosing function’s count. Each invocation of the outer factory can create a separate counter.
+
+**How I answer it**
 `nonlocal` rebinds a name in the **nearest enclosing function scope**. It does not reach module
 level (that's `global`) and it requires the name to **already exist** in an enclosing function —
 unlike `global`, which will happily create a module-level name.
@@ -228,6 +240,10 @@ is atomic at the C level).
 
 ### Q4. `global` vs `nonlocal` — state the difference precisely.
 
+**Start here: the concepts**
+Global directs assignment to the module’s namespace. Nonlocal rebinds an existing variable in an enclosing function. Test two counter factories to see whether their updates are shared.
+
+**How I answer it**
 | | `global x` | `nonlocal x` |
 |---|---|---|
 | Target | the **module-level** namespace | the nearest **enclosing function** scope |
@@ -261,6 +277,10 @@ mutating an object.** `global config` is unnecessary for `config["retries"] = 5`
 
 ### Q5. Does Python have variable declarations? What does `x: int` do?
 
+**Start here: the concepts**
+A variable annotation describes an intended type. A bare module annotation such as quantity: int records the annotation but supplies no value. Reading quantity before assignment raises NameError.
+
+**How I answer it**
 **No declarations.** The first assignment both creates the binding and fixes its scope. The
 consequences:
 
@@ -296,6 +316,10 @@ Pydantic at the edges of your system (request bodies, config, event payloads). T
 
 ### Q6. Why can't a method see a class attribute as a bare name?
 
+**Start here: the concepts**
+A method’s name lookup does not use the surrounding class namespace as an enclosing function scope. Read a class default through self or the class to make that lookup explicit.
+
+**How I answer it**
 ```python
 MULTIPLIER = 3
 
@@ -342,6 +366,10 @@ to `this.base`. Python requires the explicit `self.`/`Config.` — which is the 
 
 ### Q7. Why do all these callbacks print the same number?
 
+**Start here: the concepts**
+Callbacks created in a loop can share one binding for i. Call them after the loop and each reads its final value. A factory or default argument captures a value for each callback.
+
+**How I answer it**
 ```python
 handlers = [lambda: print(i) for i in range(3)]
 for h in handlers: h()        # 2, 2, 2
@@ -378,6 +406,10 @@ app.add_route(route, lambda: handle(route))` — every route handles the last ro
 
 ### Q8. Do comprehension and `except` variables leak?
 
+**Start here: the concepts**
+A comprehension’s iteration variable stays local to it. An except-as target is cleared after the handler, so retaining the name for later use requires an explicit assignment to a different variable.
+
+**How I answer it**
 **Comprehensions: no.** Each comprehension (list, set, dict, generator) runs in its own implicit
 function scope:
 
@@ -427,6 +459,10 @@ and a trap when you reuse `i` later.
 
 ### Q9. What's the difference between `globals()`, `locals()` and `vars()`?
 
+**Start here: the concepts**
+Globals exposes the module namespace, locals describes the current scope, and vars(obj) accesses an object’s attribute dictionary when available. Editing a locals snapshot is an unreliable way to assign a function variable.
+
+**How I answer it**
 ```python
 globals()          # the module's live __dict__ — WRITABLE, and writes take effect
 locals()           # module level: same as globals(). In a function: a SNAPSHOT dict
@@ -455,6 +491,10 @@ Legitimate uses of `globals()`: a module-level plugin registry, lazy singletons,
 
 ### Q10. What are the real-world consequences of module-level state?
 
+**Start here: the concepts**
+A module-level dictionary is shared by calls within one process and can survive between tests. Different worker processes can hold different copies. Choose durable shared storage for state all workers must agree on.
+
+**How I answer it**
 This is the question behind the question, and the one worth volunteering. Module-level mutable
 state is a **process-wide singleton**, so:
 

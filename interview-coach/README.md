@@ -195,3 +195,9 @@ editorial judgement based on the reported rounds in this repo, not survey data, 
 ## Reviewed knowledge bank
 
 The offline discovery engine indexes the Coach library and tracks approval per content revision. Run `python -m app.knowledge sync` from this directory and open **Reviewed bank** to browse approved questions. The [knowledge engine guide](docs/knowledge/README.md) links to the review commands, architecture, taxonomy and rollout criteria.
+
+### Live AI request allowance
+
+Hosted mode defaults to 100 live AI requests per authenticated user per UTC day. Set `AI_DAILY_REQUEST_LIMIT` to change the allowance. Zero disables live requests and -1 removes the limit (the local default). Streaming and answer checks reserve one request before dispatch. A reviewer evaluation reserves one per case. Failed or interrupted requests keep their reservation. Offline mock requests use no allowance.
+
+For an existing Supabase installation, apply the `ai_daily_usage` table and `reserve_ai_requests` function block in [the database schema](supabase/schema.sql) before deploying the application. The hosted allowance is shared across server instances. Saving bank content and reloading it require a reviewer account in hosted mode.

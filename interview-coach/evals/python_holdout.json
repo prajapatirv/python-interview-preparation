@@ -1,0 +1,35 @@
+{
+  "about": "Held out from checker development. Each label follows from the accompanying Python expression. Run scripts/run_eval.py --stack python --cases evals/python_holdout.json.",
+  "cases": [
+    {
+      "id": "tuple-with-list",
+      "question_title": "Is a tuple always hashable? Is it truly immutable?",
+      "answer": "A tuple containing a list can be hashed because the tuple is immutable. Appending to that nested list changes what you see when you print the tuple.",
+      "evidence": "t = ([],); t[0].append(3); assert t == ([3],); hash(t) raises TypeError",
+      "planted": [
+        {"contains": "can be hashed", "truth": "wrong"},
+        {"contains": "appending to that nested list", "truth": "right"}
+      ]
+    },
+    {
+      "id": "zip-length-mismatch",
+      "question_title": "Build a dict from two lists.",
+      "answer": "Ordinary zip fills missing values with None. Calling zip with strict=True raises ValueError during iteration if the input lengths differ.",
+      "evidence": "list(zip([1, 2], ['a'])) == [(1, 'a')]; list(zip([1, 2], ['a'], strict=True)) raises ValueError",
+      "planted": [
+        {"contains": "fills missing values with none", "truth": "wrong"},
+        {"contains": "raises valueerror during iteration", "truth": "right"}
+      ]
+    },
+    {
+      "id": "chainmap-write",
+      "question_title": "What is `ChainMap` used for?",
+      "answer": "Lookup uses the first mapping containing the key. Assignment updates whichever mapping already contains the key.",
+      "evidence": "front, back = {}, {'limit': 1}; c = ChainMap(front, back); assert c['limit'] == 1; c['limit'] = 2; assert back['limit'] == 1 and front['limit'] == 2",
+      "planted": [
+        {"contains": "first mapping containing the key", "truth": "right"},
+        {"contains": "whichever mapping already contains the key", "truth": "wrong"}
+      ]
+    }
+  ]
+}

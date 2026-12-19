@@ -19,19 +19,21 @@ from app.services import evaluation, library  # noqa: E402
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--stack", default="java")
+    ap.add_argument("--cases", type=Path, default=evaluation.CASES_FILE, help="JSON file of labeled checker cases")
     ap.add_argument("--min-recall", type=float, default=0.75)
     ap.add_argument("--max-false-alarm", type=float, default=0.2)
     ap.add_argument("--no-record", action="store_true", help="do not append the run to data/eval_runs.jsonl")
     args = ap.parse_args()
     lib = library.Library.load()
-    summary = asyncio.run(evaluation.run(lib, args.stack, evaluation.load_cases()))
+    summary = asyncio.run(evaluation.run(lib, args.stack, evaluation.load_cases(args.cases)))
+    summary["case_set"] = args.cases.name
     ok = evaluation.passes(summary, args.min_recall, args.max_false_alarm)
     summary["passed"] = ok
     if not args.no_record:
         evaluation.record(summary)
     print(json.dumps(summary, indent=2))
     if not summary["evaluable"]:
-        print("\nNot evaluable: the offline mock cannot flag wrong claims. Set ANTHROPIC_API_KEY.", file=sys.stderr)
+        print("\nEvaluation requires every case to run with the same live checker configuration.", file=sys.stderr)
     return 0 if ok else 1
 
 

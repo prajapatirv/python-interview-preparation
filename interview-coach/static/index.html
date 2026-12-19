@@ -301,12 +301,16 @@ function paintAuth() {
   b.style.display = ''; b.textContent = t ? 'Sign out' + (t.user && t.user.email ? ' (' + t.user.email + ')' : '') : 'Sign in';
   b.onclick = () => t ? auth.signOut() : auth.signIn();
 }
-async function api(path, opts) {
+async function authenticatedFetch(path, opts) {
   opts = Object.assign({}, opts); opts.headers = Object.assign({}, opts.headers, auth.header());
   let r = await fetch(path, opts);
   if (r.status === 401 && await auth.refresh()) {
     opts.headers = Object.assign({}, opts.headers, auth.header()); r = await fetch(path, opts);
   }
+  return r;
+}
+async function api(path, opts) {
+  const r = await authenticatedFetch(path, opts);
   const ct = r.headers.get('content-type') || '';
   const body = ct.includes('json') ? await r.json() : await r.text();
   if (!r.ok) throw new Error((body && body.detail) || r.statusText);
@@ -467,7 +471,7 @@ async function streamAI(payload, box, onDone) {
   const paint = () => { pending = false; out.innerHTML = md(text.replace(/\nSCORES:.*$/m, '')); };
   let resp;
   try {
-    resp = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    resp = await authenticatedFetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(Object.assign({ stack: S.stack }, payload)) });
     if (!resp.ok) { const e = await resp.json().catch(() => ({})); throw new Error(e.detail || resp.statusText); }
     const reader = resp.body.getReader(), dec = new TextDecoder();

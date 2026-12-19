@@ -1,5 +1,26 @@
 # Interview Labs current state and quality coverage
 
+## Current release checks, 19 December 2026
+
+The local Coach loads **3,900 cards** across Java (2,901), Python (729) and AWS (270). The owner accepted the pending material for use and waived further review. The local reviewed-bank registry records 1,122 owner decisions against the active content digests: 469 Java foundation or changed-answer revisions, 383 Python deep dives and 270 AWS cards. The registry snapshot is `2be14db163f6fc5020eb65398419d6fc6faea330b367fbf0d177c38e5dd9ecc3`. The historical Answer Map still identifies 52 revisions changed since its original reader decisions.
+
+| Area | Observed result |
+|---|---|
+| Python foundations | Added 347 card-specific explanations. All 729 cards returned their own foundation through offline Basics. Compared the edited chapters with Git HEAD for labels, titles, IDs, tags, levels, roles, objectives and link targets. |
+| AWS source checks | Completed the remaining 165 imported cards, adding a dated official service reference and a practical exercise to each. All 240 imported cards and all 30 supplements have references. The 15 PAL variants retain their original source IDs. No live AWS resources were created. |
+| SQL replay | In PostgreSQL 16, replayed event E7 after each possible outcome of the first transaction: commit and rollback. Starting at 70, both runs finished at 80 with one stored receipt for 80. The exercise selected the two database outcomes explicitly. Network fault injection remains untested. |
+| Live checker | On the existing Kafka set, all 9 planted claims matched, error recall was 1.0 and false-alarm rate was 0. On the new Python holdout, verified all six labels with CPython. The live run found all three incorrect claims, matched four of six claim strings overall and raised zero false alarms. Two correct claims had no substring match. Both runs used the same prompt version `155e43d6`. |
+| Offline scoring | Compared three correct explanations with plausible incorrect versions. Totals out of 25 were 7/6 for tuple hashing, 8/8 for zip and 9/9 for ChainMap. Word- and length-based scores tied two pairs. Independent learner ratings have not been collected. |
+| Access and request budgets | Hosted streaming requires a signed-in user. Saving and reloading require a reviewer. The daily live-request budget defaults to 100 per user in hosted mode and is configurable. PostgreSQL 16 accepted three of eight concurrent reservations against a limit of three, denied direct learner invocation and reset usage on the next UTC day. |
+| Local release | Ruff, 65 Python examples, 61 Java examples and JavaPrepLive compilation passed. JDK 23 ran the Java examples and compiled JavaPrepLive with `--release 21`. The content checker passed 297 index links and 36 cross-stack pairs. Both SQLite databases restored with matching row counts and passed integrity checks. Source withdrawal and stale revision visibility are covered by the Coach suite. |
+| Local read load | With eight concurrent clients issuing 80 alternating search and card reads, cold p95 was 6,299 ms before serializing index construction and 1,318 ms afterward. Warm p95 was 45 ms. These are single-machine observations. |
+
+The local test suites passed 242 tests (118 Coach, 15 shared prepkit, 36 Python runner and 73 preparation tests). The offline HTTP smoke driver passed status, round, card lookup, search and comparison. Headless Chrome rendered the S3 recovery card at 390 px and 1,280 px. A simulated provider timeout saved the fallback assessment and a subsequent over-budget request received HTTP 429.
+
+The configured test environment lacks a disposable hosted Supabase project. Four live store contract cases therefore skipped. The hosted schema and deployment have not been exercised end to end.
+
+## Historical baseline
+
 Measured on 8 December 2026 against the working tree based on `6d82b68`. Counts below use the cards that Interview Coach actually loads from Markdown. The [master plan](MASTER_PLAN.md) gives the delivery sequence and acceptance criteria.
 
 ## Learner-visible inventory
@@ -183,3 +204,15 @@ Starting from `76aef4f`, eight [Spring foundation cards](java/java-interview-pre
 The core IoC and AOP examples compiled with OpenJDK 26.0.1 using `javac --release 21` and both ran successfully. The [JDK proxy simulation](java/java-interview-prep/examples/06_spring_core/02_aop_proxy_and_self_invocation.java) logged one transaction around a self-call, rollback on IllegalStateException and commit on IOException under its modeled default rules. A separate SQLite savepoint experiment retained only the outer write. Actual Spring transaction-manager and JPA provider behavior was checked against documentation; these executions used local models.
 
 The full Coach suite passed 114 tests with four credential-dependent Supabase skips. All 297 index links and 36 cross-language pairs passed. Registry sync retained all 3,385 ID/topic/source tuples and verified the eight offline Basics explanations. The historical changed-answer count moved from 48 to 49 (ledger exit 1). The next Java batch should cover database concurrency and transaction retries. To roll back, revert this batch commit and resync the registry.
+
+## Database concurrency and transaction retries, 17 December 2026
+
+Three [SQL foundation cards](java/java-interview-prep/interview-scenarios/29_sql_foundations.md) now include worked PostgreSQL 16 exercises. The checks used PostgreSQL 16.7 in a temporary local cluster. Independent factual review remains open for all three.
+
+| Card | Coach ID | Observed result |
+|---|---|---|
+| Q9 Isolation | `fd9b0acd83a9` | Two serializable sessions each counted two on-call doctors and updated different rows. One commit failed with a serialization error. A fresh transaction counted one remaining doctor, changing the decision on retry. |
+| Q10 Lock waits and deadlocks | `94e9cc8d27a9` | At Read Committed the second conditional stock decrement waited, then returned zero rows after the first committed. In a separate run, acquiring two rows in opposite order produced a deadlock and one surviving transaction. |
+| Q14 Optimistic updates and duplicate events | `64c72602c12e` | A stale version matched zero rows. Applying the same 10-unit event twice through a unique event claim updated the account once, taking the balance from 70 to 80 and the version from 1 to 2. |
+
+The PostgreSQL isolation tester scheduled the two-session cases. The version and event replay checks ran through psql. The Coach loader resolved all three IDs with concepts, answers and spoken sections. The full Coach test suite passed with four skips. The content checker passed all 297 index links and 36 cross-language pairs. The historical ledger reported 52 changed answers across the repository (exit 1). The next review can follow a connection loss during commit, when the caller must resolve the original operation's outcome before replaying it.

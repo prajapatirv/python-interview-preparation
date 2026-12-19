@@ -36,6 +36,10 @@ direct Spring Boot comparison if Java is on your CV, so have that mapping ready.
 
 ### Q1. Compare Django, Flask and FastAPI. When would you pick each?
 
+**Start here: the concepts**
+Choose from the project constraints. A back-office product needing admin screens and an ORM can use Django’s built-ins. A small custom service may suit Flask. Typed request validation and async integrations favor FastAPI.
+
+**How I answer it**
 | Aspect | Flask | FastAPI | Django / DRF |
 |---|---|---|---|
 | **Best fit** | Small services, prototypes, full control | High-throughput async APIs | Complex domain with admin |
@@ -77,6 +81,10 @@ at the boundary for free.
 
 ### Q2. What are WSGI and ASGI?
 
+**Start here: the concepts**
+The server and application need a shared calling convention. WSGI passes an environment and yields response bytes. ASGI exchanges events, allowing one connection to handle a WebSocket conversation over time.
+
+**How I answer it**
 **WSGI** (PEP 3333) is the synchronous interface between Python web applications and servers. The
 contract is a single callable:
 
@@ -119,6 +127,10 @@ Servers: Uvicorn, Hypercorn, Daphne. Flask is WSGI; FastAPI/Starlette are ASGI; 
 
 ### Q3. How does FastAPI use type hints and Pydantic?
 
+**Start here: the concepts**
+Declare an integer quantity in the request model. FastAPI asks Pydantic to validate incoming data before the handler runs. Try a nonnumeric string and inspect the validation response and generated schema.
+
+**How I answer it**
 FastAPI **reads your function signature** and derives everything from it — where each parameter comes
 from, how to validate it, and what the OpenAPI schema should say.
 
@@ -181,6 +193,10 @@ ConfigDict(...)`, `.dict()` → `.model_dump()`, `.json()` → `.model_dump_json
 
 ### Q4. Explain dependency injection in FastAPI with `Depends()`.
 
+**Start here: the concepts**
+A handler declares that it needs a database session. Depends tells FastAPI which callable supplies it. Override that callable with a test session to exercise the same handler without a production connection.
+
+**How I answer it**
 `Depends(callable)` tells FastAPI to **call that dependency for each request and inject the result**.
 It's FastAPI's DI container.
 
@@ -258,6 +274,10 @@ No mocking library, no patching, no changes to route code. That's why the
 
 ### Q5. When should an endpoint be `async def` vs plain `def`?
 
+**Start here: the concepts**
+Use async def when the operation can yield while awaiting an async client. Calling a blocking driver directly there stalls the event loop. A synchronous endpoint can run that blocking call in the framework’s worker pool.
+
+**How I answer it**
 **This is the highest-stakes FastAPI question**, because getting it wrong destroys throughput in a
 way that looks like a mysterious latency problem.
 
@@ -314,6 +334,10 @@ is total.
 
 ### Q6. How do you structure a larger FastAPI application?
 
+**Start here: the concepts**
+Put HTTP parsing in a router and the order rule in a service. A scheduled job can then invoke the same service without fabricating an HTTP request.
+
+**How I answer it**
 Layered, with strictly one-directional dependencies:
 
 ```
@@ -378,6 +402,10 @@ doing exactly what it was designed for.
 
 ### Q7. How do you add middleware in FastAPI? Give a use case.
 
+**Start here: the concepts**
+Middleware wraps request handling. Start a timer before passing control onward and observe the response afterward. Decide how errors and streaming responses affect the latency being measured.
+
+**How I answer it**
 Middleware wraps **every** request/response. Two forms:
 
 ```python
@@ -435,6 +463,10 @@ authentication for whole route groups, rate limiting.
 
 ### Q8. How do you implement authentication (JWT/OAuth2) in FastAPI?
 
+**Start here: the concepts**
+Extract bearer credentials, validate them with a trusted verifier under the intended issuer and audience, then authorize the requested operation. A valid authenticated user can still lack permission to read another customer’s record.
+
+**How I answer it**
 Use `OAuth2PasswordBearer` to extract the bearer token, verify the JWT in a **dependency**, and raise
 401 on failure. Role checks become further dependencies.
 
@@ -503,6 +535,10 @@ raise a deliberate 401. Get it backwards and your auth test asserts the wrong st
 
 ### Q9. What are `BackgroundTasks` and when are they not enough?
 
+**Start here: the concepts**
+A small notification can run after a response in the application process. If that process stops, the pending task may disappear. A durable worker queue fits jobs that must survive restarts.
+
+**How I answer it**
 `BackgroundTasks` runs a function **after the response is sent**, in the same process.
 
 ```python
@@ -558,6 +594,10 @@ doesn't belong in `BackgroundTasks`.
 
 ### Q10. How do you test a FastAPI application?
 
+**Start here: the concepts**
+Send a request through the test client and assert the HTTP status, response body and observable side effect. Override external dependencies so a validation failure can be tested without calling a live payment service.
+
+**How I answer it**
 `TestClient` (sync, built on httpx) for most tests, `httpx.AsyncClient` with `ASGITransport` when you
 need real async. **Override dependencies rather than patching.**
 
@@ -616,6 +656,10 @@ See [`05_web_apis_fastapi/tests/test_orders_api.py`](../05_web_apis_fastapi/test
 
 ### Q11. How do you run FastAPI in production?
 
+**Start here: the concepts**
+Run the ASGI application behind a production server. Allocate worker processes according to measured load and memory. Four workers each opening ten database connections can consume forty connections.
+
+**How I answer it**
 ```bash
 # Gunicorn as the process manager, Uvicorn workers doing the async work
 gunicorn app.main:app \
@@ -662,6 +706,10 @@ All of this is covered in [Production stability](19_production_stability_monitor
 
 ### Q12. Explain the Django request lifecycle and its ORM basics.
 
+**Start here: the concepts**
+A Django request passes through middleware and URL resolution to a view. Iterating a queryset in the view may trigger SQL. Inspect actual queries when serializing a list of related objects.
+
+**How I answer it**
 **Lifecycle:** request → WSGI/ASGI handler → **middleware chain (request phase, top-down)** → URL
 resolver (`urls.py`) → **view** (function or class-based) → ORM / templates → response → **middleware
 chain (response phase, bottom-up)** → client.
@@ -700,6 +748,10 @@ window/aggregate functions, `F()` expressions for atomic DB-side updates
 
 ### Q13. Flask: explain application and request context, and blueprints.
 
+**Start here: the concepts**
+Flask makes request information available for the duration of a request; application configuration belongs to the app context. A blueprint groups routes for registration. A background job needs its own context for app-specific work.
+
+**How I answer it**
 Flask uses **context locals** — thread-local (really, context-local) proxies that make
 `current_app`, `g`, `request` and `session` available anywhere during a request without passing them
 as arguments.
@@ -754,6 +806,10 @@ in the function signature — more typing, less magic, and it's why FastAPI code
 
 ### Q14. How does FastAPI compare with Spring Boot for a Java developer?
 
+**Start here: the concepts**
+Map a Spring controller to a FastAPI router and injected collaborators to dependencies. A Pydantic request model validates incoming data. Trace one invalid request to locate where each framework returns the client error.
+
+**How I answer it**
 | Spring Boot | FastAPI |
 |---|---|
 | `@RestController` / `@RequestMapping` | `APIRouter` + `@app.get/post` path operations |
