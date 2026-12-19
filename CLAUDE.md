@@ -76,6 +76,17 @@ override that. The sections below use project names
   considered, phases. Its section 13 records what was actually built. `pyprep-live/PLAN.md` is the
   project-local copy. **`PLAN_INTERVIEW_COACH.md`** is the plan for the coach and the restructure.
 
+- **`java/InterviewTopic/`** — loose study decks beyond the main Java content: `j2ee-cqrs-microservices-interview/`
+  (wired as a coach topic, see the Interview Coach section), `vector-java-interview/` and `vector-security-ai/`
+  (Vector Solutions decks: numbered Markdown files, the latter with Bedrock/agent drills and a podcast script),
+  plus source PDFs/docx/m4a. `AWS/` at the root holds the AWS question bank. Before adding Q&A files under a
+  content root, check `interview-coach/tests/test_real_repo.py`, which fails on unwired question-bearing `.md`.
+- **Planning docs at the root**: `MASTER_PLAN.md` (learning roadmap, acceptance criteria), `CURRENT_STATE_AUDIT.md`
+  (measured inventory and review evidence, hand-updated), `PLAN_ANSWER_QUALITY.md`.
+
+**Stray folder:** a root-level `pyprep-live/` (untracked: `.venv`, `.env`, `.run/` logs) is a leftover from
+launching the runner from the wrong directory. The real app is `python/pyprep-live/`. Don't edit or commit the root one.
+
 Unless told otherwise, assume `python/python-interview-prep/` is the working root for Python work.
 
 **Windows gotcha:** the filesystem is case-insensitive, so a top-level `Java/` would collide with
