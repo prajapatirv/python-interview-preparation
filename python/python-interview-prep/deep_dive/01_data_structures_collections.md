@@ -545,6 +545,11 @@ writes into `cli`), and because it is a *view*, changes to the underlying dicts 
 immediately — no rebuild needed. `new_child()` gives you a cheap scoped overlay, which is how you'd
 model nested scopes in an interpreter.
 
+**Practice checkpoints**
+- ChainMap reads the first mapping that contains the key.
+- Assignment through a ChainMap writes to the first mapping.
+- With an empty first mapping and a second mapping containing workers=4, assigning workers=8 through the chain leaves the second mapping at 4.
+
 ---
 
 ### Q14. How do you remove duplicates from a list while keeping order?

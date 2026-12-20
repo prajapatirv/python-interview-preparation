@@ -274,12 +274,18 @@ def mock_answer(req: dict, ctx: dict) -> str:
                     "\n\n### Add these\n" + ("\n".join(f"- {t}" for t in r["missing"][:10]) or "- nothing obvious") +
                     (f"\n\n### Model 60-second answer\n{spoken}" if spoken else "") + MOCK_NOTE)
         rows = "\n".join(f"| {label} | {r['scores'][k]} | heuristic |" for k, label in DIMENSIONS)
+        reference = ""
+        if spoken:
+            reference = f"\n\n### A stronger answer (60 seconds)\n{spoken}"
+        elif q and (concepts := bank.section(q, "concepts")):
+            reference = f"\n\n### Reference answer\n{concepts}"
         fu = (bank.followups(q) or ["How would you monitor this in production?"])[0] if q else \
             "How would you monitor this in production?"
-        return ("### Scorecard\n| Dimension | Score (1-5) | Why |\n|---|---|---|\n" + rows +
-                f"\n\n### What you did well\n- Covered: {', '.join(r['hit'][:8]) or 'start with a concrete scenario'}"
-                f"\n\n### What was missing\n" + ("\n".join(f"- {t}" for t in r["missing"][:8]) or "- nothing major") +
-                (f"\n\n### A stronger answer (60 seconds)\n{spoken}" if spoken else "") +
+        return ("### Scorecard\nThese offline scores measure wording and structure. "
+                "Use the reference answer to check factual accuracy.\n\n| Dimension | Score (1-5) | Why |\n|---|---|---|\n" + rows +
+                f"\n\n### Terms mentioned\n{', '.join(r['hit'][:8]) or 'No matching bank terms.'}"
+                f"\n\n### Other terms on this card\n" + ("\n".join(f"- {t}" for t in r["missing"][:8]) or "None.") +
+                reference +
                 f"\n\n### Follow-up question\n{fu}" + MOCK_NOTE + "\n\n" + _scores_line(r["scores"]))
     if m == "generate":
         level = req.get("level") or "senior"

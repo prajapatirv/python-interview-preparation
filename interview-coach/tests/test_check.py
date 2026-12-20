@@ -46,6 +46,23 @@ def test_free_question_and_validation(client):
     assert client.post("/api/check", json={"stack": "java", "text": "x", "answer": "  "}).status_code == 422
 
 
+def test_offline_verdict_requires_a_checkpoint_on_the_selected_card():
+    checkpoint = "Ordinary zip stops at the shortest input."
+    card = {"id": "zip", "tags": ["zip"], "body": "Use `zip` for aligned sequences.", "sections": [
+        {"key": "practice-checkpoints", "label": "Practice checkpoints", "md": "- " + checkpoint},
+        {"key": "concepts", "label": "Start here", "md": "Pair items by position."}]}
+    other = {**card, "id": "another", "sections": []}
+    for answer, verdict in [(checkpoint, "correct"), ("- " + checkpoint, "correct"),
+                            ("Ordinary zip continues to the longest input.", "unverifiable"),
+                            ("Ordinary zip does not stop at the shortest input.", "unverifiable"),
+                            ("Ordinary Zip stops at the shortest input.", "unverifiable")]:
+        result = checker.mock_check(card, answer, [card, other])
+        assert result["claims"][0]["verdict"] == verdict
+        assert result["improved_answer"] == "Pair items by position."
+    for selected in (other, None):
+        assert checker.mock_check(selected, checkpoint, [card])["claims"][0]["verdict"] == "unverifiable"
+
+
 def test_normalise_coerces_untrusted_model_output():
     raw = {"claims": [{"text": "a", "verdict": "maybe", "source": "made-up-id"}, {"text": ""}, "junk"],
            "scores": {"scenario": 9, "depth": "3", "tradeoffs": None}, "missing": ["x", ""]}

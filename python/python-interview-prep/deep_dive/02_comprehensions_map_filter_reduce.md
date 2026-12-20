@@ -357,6 +357,11 @@ dict(zip(keys, vals, strict=True))     # Python 3.10+: raises ValueError on leng
 For the opposite behaviour — pad to the longest — use `itertools.zip_longest(keys, vals,
 fillvalue=None)`.
 
+**Practice checkpoints**
+- Ordinary zip stops at the shortest input.
+- With three keys and two values, dict(zip(keys, values)) produces at most two entries.
+- A length mismatch raises ValueError when strict zip is consumed.
+
 ---
 
 ## Part B — `map`, `filter`, `reduce`

@@ -679,7 +679,9 @@ const VERDICT_LABEL = { correct: 'Correct', partially_correct: 'Partly correct',
                         outdated: 'Outdated', unverifiable: 'Could not verify' };
 function checkHtml(a) {
   const c = a.check;
-  const claims = c.claims.map(x => '<div class="claim ' + esc(x.verdict) + '"><div class="v">' + (VERDICT_LABEL[x.verdict] || esc(x.verdict)) +
+  const labels = c.provider === 'mock' ? { ...VERDICT_LABEL, correct:
+    c.prompt_version === 'mock-checkpoints-v1' ? 'Matches checkpoint' : 'Shared bank terms' } : VERDICT_LABEL;
+  const claims = c.claims.map(x => '<div class="claim ' + esc(x.verdict) + '"><div class="v">' + (labels[x.verdict] || esc(x.verdict)) +
     '</div><div>' + inline(x.text) + '</div>' + (x.correction ? '<div class="fix">' + inline(x.correction) + '</div>' : '') + '</div>').join('');
   const rows = (c.rubric_dims || DIMS).map(([k, label]) => '<tr><td>' + esc(label) + '</td><td>' + c.scores[k] + ' / 5</td></tr>').join('');
   return '<div class="who">Answer check (' + (c.provider === 'claude' ? 'AI coach' : 'offline mock') + ') &middot; average ' + a.total_score + ' / 5' + (c.rubric && c.rubric !== 'coach-v1' ? ' &middot; rubric ' + esc(c.rubric) : '') + '</div>' +
@@ -687,7 +689,7 @@ function checkHtml(a) {
     '<h4>Your claims</h4>' + (claims || '<p class="sub">No factual claims found - add specifics.</p>') +
     (c.missing.length ? '<h4>What was missing</h4><ul>' + c.missing.map(m => '<li>' + inline(m) + '</li>').join('') + '</ul>' : '') +
     '<h4>Scorecard</h4><table><tbody>' + rows + '</tbody></table>' +
-    (c.improved_answer ? '<h4>A stronger answer</h4><div class="md">' + md(c.improved_answer) + '</div>' : '') +
+    (c.improved_answer ? '<h4>' + (c.provider === 'mock' ? 'Reference answer' : 'A stronger answer') + '</h4><div class="md">' + md(c.improved_answer) + '</div>' : '') +
     (c.follow_up ? '<h4>Follow-up</h4><p>' + inline(c.follow_up) + '</p>' : '') +
     '<div class="actions"><button class="btn" data-save="' + a.id + '">Save as one of my answers</button></div>';
 }

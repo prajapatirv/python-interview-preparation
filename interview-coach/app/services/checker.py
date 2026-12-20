@@ -114,7 +114,7 @@ def parse_json(text: str) -> dict:
 
 def _sentences(answer: str) -> list[str]:
     parts = re.split(r"(?<=[.!?])\s+|\n+", answer)
-    return [p.strip(" -*\t") for p in parts if len(p.split()) >= 4]
+    return [re.sub(r"^[-*]\s+", "", p.strip()) for p in parts if len(p.split()) >= 4]
 
 
 def _clamp(x: float) -> int:
@@ -147,18 +147,25 @@ def _mock_scores(rubric_id: str, base: dict, answer: str) -> dict:
 def mock_check(q: dict | None, answer: str, refs: list[dict], rubric_id: str = rubrics.DEFAULT) -> dict:
     scored = ai.score_answer(q, answer)
     scores = _mock_scores(rubric_id, scored["scores"], answer)
-    terms = {t: r["id"] for r in refs for t in ai._key_terms(r)}
+    # A checkpoint is an authored statement scoped to the selected card.
+    # Preserve identifiers, operators and case when checking for an exact match.
+    checkpoints = {
+        line.strip().removeprefix("- ").removesuffix(".")
+        for line in bank.section(q, "practice-checkpoints").splitlines() if line.strip()
+    } if q else set()
+    related = [(r["id"], ai._key_terms(r)) for r in refs]
     claims = []
     for s in _sentences(answer)[:12]:
-        low = s.lower()
-        hit = [t for t in terms if t in low]
-        if hit:
-            claims.append({"text": s, "verdict": "correct", "source": terms[hit[0]],
-                           "correction": f"Matches the bank on: {', '.join(hit[:3])}."})
+        if s.removesuffix(".") in checkpoints:
+            claims.append({"text": s, "verdict": "correct", "source": q["id"],
+                           "correction": "Matches a practice checkpoint on this card."})
         else:
-            claims.append({"text": s, "verdict": "unverifiable", "source": "knowledge",
-                           "correction": "Not found in your bank; the offline mock cannot verify it."})
-    spoken = bank.section(q, "spoken") if q else ""
+            words = s.lower()
+            source = next((qid for qid, terms in related if any(term in words for term in terms)), None)
+            claims.append({"text": s, "verdict": "unverifiable", "source": source or "knowledge",
+                           "correction": ("Shares terms with a bank entry. Check the claim against its answer."
+                                          if source else "The offline checker could not verify this claim.")})
+    spoken = (bank.section(q, "spoken") or bank.section(q, "concepts")) if q else ""
     fu = (bank.followups(q) or [""])[0] if q else ""
     return {"claims": claims, "scores": scores, "missing": scored["missing"][:8],
             "improved_answer": spoken, "follow_up": fu or "How would you monitor this in production?"}
@@ -208,9 +215,10 @@ async def check_answer(lib, req: dict, *, before_live=None) -> dict:
     if result is None:
         provider = "mock"
         result = normalise(mock_check(q, answer, refs, rubric_id), {r["id"] for r in refs}, rubric_id)
-        note = note or "Offline mock: it can confirm claims the bank supports but cannot detect wrong ones."
+        note = (note + " Offline scores use wording and answer structure. "
+                "Claim matches use the card’s authored checkpoints.").strip()
     result.update(provider=provider, note=note, refs=[{"id": r["id"], "title": r["title"]} for r in refs],
                   rubric=rubric_id, rubric_dims=[list(d) for d in rubrics.get(rubric_id)["dims"]],
-                  prompt_version=prompt_version(rubric_id) if provider == "claude" else "mock",
+                  prompt_version=prompt_version(rubric_id) if provider == "claude" else "mock-checkpoints-v1",
                   model=config.ANTHROPIC_MODEL if provider == "claude" else "offline mock")
     return result

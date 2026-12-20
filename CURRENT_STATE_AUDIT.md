@@ -1,5 +1,24 @@
 # Interview Labs current state and quality coverage
 
+## Store integration and offline feedback, 20 December 2026
+
+All four previously skipped Supabase store contract tests passed locally against PostgreSQL 16 and the official PostgREST 16.8 Windows binary. The temporary database loaded the repository schema with local Supabase-compatible roles and claim helpers. A loopback proxy supplied the `/rest/v1` path. The tests covered attempt order, owner-scoped writes, user filtering and submission review. Calling the budget function through the adapter returned true for the first reservation and false for a second reservation at the daily limit of one. Hosted Supabase Auth, gateway configuration and deployment remain unverified.
+
+The offline checker now awards a factual match only for an exact checkpoint statement on the selected card. Shared terminology can point learners to a reference. The numeric score still measures wording and structure, and paraphrases can remain unverified. The zip and ChainMap cards together exposed six checkpoints through the real loader. All six matched, and the two known incorrect assertions remained unverified. CPython confirmed both worked examples. Saved assessments retain their original scores and checker version.
+
+The local reviewed-bank snapshot is `37a8336b1ccdf9e6f2c16268afe812e46f8a8f45211189cd065c210ea52eb27f`, with 1,122 published revisions after refreshing the two Python cards. The Coach suite passed 119 tests with the hosted fixture unset. The four store integration cases passed separately on the disposable local service.
+
+### Dropped connections at commit
+
+A client submitted a 10-unit credit with event ID E7 against a fresh PostgreSQL 16.7 account at 70. A local TCP relay interrupted the connection in two separate runs. In each run the client’s commit raised a connection error. A second connection observed the writer before replay, then a fresh transaction submitted E7 with the same payload.
+
+| Interruption | Balance and receipts observed before replay | Result of replay |
+|---|---|---|
+| Relay received the commit request and closed before forwarding it | 70, zero receipts | Claimed E7, applied the credit and stored 80 |
+| Server committed and the relay closed before delivering its reply | 80, one receipt | Read the existing result of 80 |
+
+Both runs ended with one receipt and a balance of 80. This exercises the connection-loss case in [SQL foundations Q14](java/java-interview-prep/interview-scenarios/29_sql_foundations.md).
+
 ## Current release checks, 19 December 2026
 
 The local Coach loads **3,900 cards** across Java (2,901), Python (729) and AWS (270). The owner accepted the pending material for use and waived further review. The local reviewed-bank registry records 1,122 owner decisions against the active content digests: 469 Java foundation or changed-answer revisions, 383 Python deep dives and 270 AWS cards. The registry snapshot is `2be14db163f6fc5020eb65398419d6fc6faea330b367fbf0d177c38e5dd9ecc3`. The historical Answer Map still identifies 52 revisions changed since its original reader decisions.
