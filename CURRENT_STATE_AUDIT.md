@@ -1,5 +1,11 @@
 # Interview Labs current state and quality coverage
 
+## Whole-bank Claude search and owner approval, 20 December 2026
+
+The local registry synchronized 3,905 cards in snapshot `cbb977abc8f9c516c565d5ce9acf1189aa72bc27f5cf10ae7e919708de1c68f5`. The owner accepted all pending questions for study. The registry added 2,783 decisions to the 1,122 previously accepted revisions. Its published view now contains all 3,905 active revisions. These counts record owner acceptance of this snapshot.
+
+The GenAI path has 146 cards across eight stages. A live whole-bank Ask request from the AWS view produced the Claude search terms “retrieval evidence for generated answer library”. The response linked the Python Coach grounding card, the Java tenant permissions card and AWS Bedrock card `aws-24-03`. All three original IDs resolved. Headless Chrome rendered the new path and collection selector. The Coach suite passed 122 tests and skipped four hosted integration cases. Ruff and the content link checker passed.
+
 ## Store integration and offline feedback, 20 December 2026
 
 All four previously skipped Supabase store contract tests passed locally against PostgreSQL 16 and the official PostgREST 16.8 Windows binary. The temporary database loaded the repository schema with local Supabase-compatible roles and claim helpers. A loopback proxy supplied the `/rest/v1` path. The tests covered attempt order, owner-scoped writes, user filtering and submission review. Calling the budget function through the adapter returned true for the first reservation and false for a second reservation at the daily limit of one. Hosted Supabase Auth, gateway configuration and deployment remain unverified.

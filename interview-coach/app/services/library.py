@@ -347,9 +347,17 @@ class Library:
         """Resolve curated objectives against the current library, retaining original question IDs."""
         manifest = Path(__file__).with_name("genai_path.json")
         stages = []
-        for stage in json.loads(manifest.read_text(encoding="utf-8")):
+        definitions = json.loads(manifest.read_text(encoding="utf-8"))
+        assigned = {qid for stage in definitions for qid in stage["ids"]}
+        for stage in definitions:
             questions = []
-            for qid in stage["ids"]:
+            ids = list(stage["ids"])
+            if tag := stage.get("tag"):
+                for card in self._by_id.values():
+                    if tag in card["tags"] and card["id"] not in assigned:
+                        ids.append(card["id"])
+                        assigned.add(card["id"])
+            for qid in ids:
                 card = self.question(qid)
                 if card is not None:
                     questions.append({k: card[k] for k in ("id", "stack", "title", "source", "label")})

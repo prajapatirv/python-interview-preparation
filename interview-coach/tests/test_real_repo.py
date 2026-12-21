@@ -50,10 +50,13 @@ def test_genai_path_resolves_original_cards_and_covers_all_topic_packs(lib):
     ids = {q["id"] for q in questions}
     manifest = Path(__file__).resolve().parents[1] / "app/services/genai_path.json"
     expected = [qid for stage in json.loads(manifest.read_text()) for qid in stage["ids"]]
-    assert [q["id"] for q in questions] == expected
-    assert len(ids) == len(expected)
-    assert len(stages) == 7
-    for stage in stages:
+    assert [q["id"] for stage in stages[:-1] for q in stage["questions"]] == expected
+    assert len(ids) == len(questions)
+    assert len(stages) == 8
+    pipeline = {q["id"] for s in lib.stacks for q in lib.questions(s.id) if "coach-claude-pipeline" in q["tags"]}
+    assert len(pipeline) >= 5
+    assert {q["id"] for q in stages[-1]["questions"]} == pipeline
+    for stage in stages[:-1]:
         assert {q["stack"] for q in stage["questions"]} == {"java", "python", "aws"}
     for q in questions:
         original = lib.question(q["id"])

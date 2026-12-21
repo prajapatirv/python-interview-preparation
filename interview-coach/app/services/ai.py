@@ -74,6 +74,33 @@ def mode() -> str:
     return llm.pick_provider(config.AI_MODE, keyless_claude=True)
 
 
+async def plan_bank_search(question: str) -> str:
+    """Let Claude choose terms for one read-only bank lookup, with a literal-query fallback."""
+    try:
+        import anthropic
+    except ImportError:
+        return question
+
+    tool = {"name": "search_question_bank", "description": "Find interview cards by technical keywords or card ID.",
+            "input_schema": {"type": "object", "properties": {"query": {"type": "string"}},
+                             "required": ["query"], "additionalProperties": False}}
+    try:
+        async with anthropic.AsyncAnthropic(timeout=12, max_retries=0) as client:
+            plan = await client.messages.create(
+                model=config.ANTHROPIC_MODEL, max_tokens=256, tools=[tool],
+                system="Call search_question_bank once with concise search terms for the learner's question. "
+                       "Preserve exact card IDs and product names. The answer will be written after retrieval.",
+                messages=[{"role": "user", "content": question}])
+        for block in plan.content:
+            if block.type == "tool_use" and block.name == tool["name"] and isinstance(block.input, dict):
+                query = block.input.get("query")
+                if isinstance(query, str) and 0 < len(query.strip()) <= 300:
+                    return query.strip()
+    except anthropic.AnthropicError:
+        pass
+    return question
+
+
 def status() -> dict:
     m = mode()
     return {"provider": m, "model": config.ANTHROPIC_MODEL if m == "claude" else "offline mock",
@@ -103,7 +130,9 @@ def user_prompt(req: dict, ctx: dict) -> str:
     objective_line = f"Question objective: {objective}\n" if objective in bank.OBJECTIVES else ""
     ref_text = "\n\n".join(_qa_block(r) for r in refs)
     if m == "ask":
-        structure = ("Choose the answer structure from the Java persona for the candidate's question."
+        structure = ("Use the retrieved cards to answer the question. Identify each source by card ID."
+                     if req.get("scope") == "all" else
+                     "Choose the answer structure from the Java persona for the candidate's question."
                      if java else "Answer the question in the scenario-first structure.")
         return (f"Candidate level: {level}\n<question>{req['text']}</question>\n\n"
                 f"<reference_material>\n{ref_text or '(none found)'}\n</reference_material>\n\n"
@@ -317,7 +346,6 @@ async def _stream_claude(req, ctx):
         async for chunk in _stream_mock(req, ctx):
             yield chunk
         return
-    client = anthropic.AsyncAnthropic()
     params = dict(
         model=config.ANTHROPIC_MODEL, max_tokens=config.AI_MAX_TOKENS,
         system=[{"type": "text", "text": ctx["system"], "cache_control": {"type": "ephemeral"}}],
@@ -325,15 +353,16 @@ async def _stream_claude(req, ctx):
         output_config={"effort": config.AI_EFFORT},
     )
     try:
-        if config.AI_FALLBACKS:
-            stream_cm = client.beta.messages.stream(betas=["server-side-fallback-2026-07-01"], fallbacks="default",
-                                                    **params)
-        else:
-            stream_cm = client.messages.stream(**params)
-        async with stream_cm as stream:
-            async for text in stream.text_stream:
-                yield text
-            final = await stream.get_final_message()
+        async with anthropic.AsyncAnthropic() as client:
+            if config.AI_FALLBACKS:
+                stream_cm = client.beta.messages.stream(betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+                                                        **params)
+            else:
+                stream_cm = client.messages.stream(**params)
+            async with stream_cm as stream:
+                async for text in stream.text_stream:
+                    yield text
+                final = await stream.get_final_message()
         if final.stop_reason == "refusal":
             yield "\n\n> The model declined to answer this request. Try rephrasing the question."
         elif final.stop_reason == "max_tokens":
@@ -347,6 +376,8 @@ async def _stream_claude(req, ctx):
         yield f"\n\n> AI error {e.status_code}: {e.message}"
     except anthropic.APIConnectionError:
         yield "\n\n> AI error: could not reach the API (network). The offline mock still works with `AI_MODE=mock`."
+    except anthropic.AnthropicError:
+        yield "\n\n> AI error: check the server's Claude configuration or switch to offline mode."
 
 
 async def stream_answer(req: dict, ctx: dict):
@@ -365,8 +396,13 @@ def build_context(lib, req: dict) -> dict:
     topic = lib.topic(stack.id, topic_id) if topic_id else None
     ctx = {"question": q, "system": system_prompt(stack, topic), "refs": []}
     if req["mode"] == "ask":
-        pool = lib.questions(stack.id, topic.id if topic else None)
-        ctx["refs"] = [r for _, r in retrieve.search(pool, req.get("text", ""), k=3, level=req.get("level", ""))]
+        if req.get("scope") == "all":
+            if req.get("topic"):
+                raise ValueError("Choose a topic or search the whole bank.")
+            ctx["system"] = "Teach interview concepts across Java, Python and AWS. Ground explanations in the supplied cards and identify gaps in the evidence."
+        else:
+            pool = lib.questions(stack.id, topic.id if topic else None)
+            ctx["refs"] = [r for _, r in retrieve.search(pool, req.get("text", ""), k=3, level=req.get("level", ""))]
     elif req["mode"] == "generate" and topic:
         ctx["existing_titles"] = [x["title"] for x in topic.questions if x["kind"] == "scenario"] or \
                                  [x["title"] for x in topic.questions]

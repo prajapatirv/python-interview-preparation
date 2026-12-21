@@ -181,5 +181,11 @@
       "19d1256fb4d7",
       "aws-24-10"
     ]
+  },
+  {
+    "title": "Build the Coach with Claude",
+    "objective": "Connect the provider, plan a bank search, inspect its evidence and test the failure paths.",
+    "tag": "coach-claude-pipeline",
+    "ids": []
   }
 ]

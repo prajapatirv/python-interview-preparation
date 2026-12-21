@@ -19,6 +19,7 @@ MODES = {"ask", "explain", "basics", "interview", "improve", "generate", "jd"}
 class AiRequest(BaseModel):
     mode: str
     stack: str
+    scope: Literal["stack", "all"] = "stack"
     topic: str = ""
     question_id: str = ""
     level: str = ""
@@ -140,15 +141,30 @@ async def ask_ai(req: AiRequest, request: Request, user: auth.User = Depends(aut
     if req.mode not in MODES:
         raise HTTPException(400, f"mode must be one of {sorted(MODES)}")
     body = req.model_dump()
+    library = lib(request)
+    whole_bank = req.mode == "ask" and req.scope == "all"
+    if whole_bank and not req.text.strip():
+        raise HTTPException(400, "Enter a question to search the bank.")
     try:
-        ctx = ai.build_context(lib(request), body)
+        ctx = ai.build_context(library, body)
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
     if req.mode in ("explain", "basics") and ctx["question"] is None:
         raise HTTPException(400, f"{req.mode} needs a question_id")
-    reserve_ai_requests(request, user)
-    refs = [{"id": r["id"], "title": r["title"], "kind": r["kind"], "topic": r["topic"]} for r in ctx["refs"]]
+    reserve_ai_requests(request, user, 2 if whole_bank else 1)
+    if whole_bank:
+        query = await ai.plan_bank_search(req.text) if ai.mode() == "claude" else req.text
+        hits = library.find_questions(query, "all", 0, 3)["questions"]
+        if not hits and query != req.text:
+            query = req.text
+            hits = library.find_questions(query, "all", 0, 3)["questions"]
+        ctx["refs"] = [library.question(hit["id"]) for hit in hits]
+        if not hits:
+            return PlainTextResponse("No matching bank cards. Try a technical term or an exact card ID.")
+    refs = [{k: r[k] for k in ("id", "title", "kind", "topic", "stack")} for r in ctx["refs"]]
     headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "X-AI-Provider": ai.mode()}
+    if whole_bank and query != req.text and hits:
+        headers["X-AI-Search-Terms"] = json.dumps(query, ensure_ascii=True)
     if refs:   # the UI shows which bank questions grounded the answer
         headers["X-AI-Refs"] = json.dumps(refs, ensure_ascii=True)
     if ctx.get("jd_topics"):

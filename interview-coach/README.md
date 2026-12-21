@@ -17,6 +17,12 @@ search work from the bank itself, at no cost. For the AI coach, run `ant auth lo
 stored) or put `ANTHROPIC_API_KEY=...` in `.env`, then restart; the AI pill shows which one is in use. See the
 workspace README, "AI: offline by default, sign-in optional".
 
+## Learn and use the Claude question-bank pipeline
+
+For a walkthrough of the provider and retrieval pipeline, open **GenAI path → Build the Coach with Claude**. The five cards cover setup, tool selection, retrieval, failure handling and evaluation. Add the tag `coach-claude-pipeline` to a related card in any collection and reload the library to include it in this stage.
+
+In **Ask anything**, choose **Whole question bank** to ground a response in up to three Java, Python or AWS cards. Offline mode searches the original wording. In Claude mode the server first requests search terms using a read-only tool schema, executes the search locally, then streams an explanation from the selected cards. Open the linked sources to check the answer. When a daily limit is configured, the server reserves two request slots upfront, including when retrieval ends early. The existing stack and topic options use one slot. [Claude tool use](https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview) · [Claude message streaming](https://platform.claude.com/docs/en/build-with-claude/streaming)
+
 ## Practice a mock interview without an AI key
 
 1. Open your experience plan and choose **Mock interview on my focus topics**. The selected chips are the plan's core topics. Change them if needed, choose a level and round length, and leave **Local answer comparison** selected.

@@ -1188,26 +1188,38 @@ function renderKnowledge(main) {
 
 function renderAsk(main) {
   const topic = store.get('askTopic', '');
-  main.innerHTML = '<h1>Ask anything</h1><p class="sub">Type the question exactly as an interviewer would ask it. The coach answers scenario-first, grounded on the closest questions in your ' + esc(curStack().title) + ' bank.</p>' +
-    '<div class="card"><div class="form-row"><select id="a-topic">' + topicOptions(topic) + '</select><select id="a-level">' +
+  main.innerHTML = '<h1>Ask anything</h1><p class="sub">Ask an interview question and open the cards used to answer it. Whole-bank search covers Java, Python and AWS. In Claude mode it reserves two requests.</p>' +
+    '<div class="card"><div class="form-row"><select id="a-topic" aria-label="Question collection">' + topicOptions(topic) +
+    '<option value="__all__"' + (topic === '__all__' ? ' selected' : '') + '>Whole question bank</option></select><select id="a-level">' +
     LEVELS.map(l => '<option' + (l === 'senior' ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></div>' +
     '<textarea id="a-q" placeholder="e.g. How can we do rebalancing in Kafka?  /  How do we handle third-party REST APIs and still give a proper response?">' + esc(store.get('askDraft', '')) + '</textarea>' +
     '<div class="actions"><button class="btn primary" id="a-go">Ask the coach</button></div></div>' +
     '<div class="ai" id="a-out" style="display:none"></div><div id="a-refs"></div>';
   $('#a-q').oninput = e => store.set('askDraft', e.target.value);
   $('#a-topic').onchange = e => store.set('askTopic', e.target.value);
-  const ask = () => {
+  const button = $('#a-go');
+  const sources = $('#a-refs');
+  const ask = async () => {
+    if (button.disabled) return;
     const text = $('#a-q').value.trim(); if (!text) return;
-    const out = $('#a-out'); out.style.display = ''; $('#a-refs').innerHTML = '';
-    streamAI({ mode: 'ask', topic: $('#a-topic').value, level: $('#a-level').value, text }, out, (t, resp) => {
-      const refs = resp && resp.headers.get('X-AI-Refs');
-      if (!refs) return;
-      $('#a-refs').innerHTML = '<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Grounded on these questions from your bank</h3><ul>' +
-        JSON.parse(refs).map(r => '<li><a href="#" data-q="' + esc(r.id) + '">' + esc(r.title) + '</a> <span class="kind">' + (KIND_LABEL[r.kind] || r.kind) + '</span></li>').join('') + '</ul></div>';
-      $('#a-refs').querySelectorAll('[data-q]').forEach(a => a.onclick = e => { e.preventDefault(); openQuestion(a.dataset.q); });
-    });
+    const out = $('#a-out'); out.style.display = ''; sources.innerHTML = '';
+    const collection = $('#a-topic').value;
+    button.disabled = true;
+    try {
+      await streamAI({ mode: 'ask', scope: collection === '__all__' ? 'all' : 'stack',
+        topic: collection === '__all__' ? '' : collection, level: $('#a-level').value, text }, out, (t, resp) => {
+        const refs = resp && resp.headers.get('X-AI-Refs');
+        if (!refs) return;
+        const terms = resp.headers.get('X-AI-Search-Terms');
+        sources.innerHTML = '<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Grounded on these questions from your bank</h3><ul>' +
+          JSON.parse(refs).map(r => '<li><a href="#/' + encodeURIComponent(r.stack) + '/q/' + encodeURIComponent(r.id) + '">' + esc(r.title) + '</a> <span class="kind">' + esc(r.stack) + '</span></li>').join('') + '</ul>' +
+          (terms ? '<p>Search terms used by Claude: ' + esc(JSON.parse(terms)) + '</p>' : '') + '</div>';
+      });
+    } finally {
+      button.disabled = false;
+    }
   };
-  $('#a-go').onclick = ask;
+  button.onclick = ask;
   $('#a-q').onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) ask(); };
 }
 

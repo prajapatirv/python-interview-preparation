@@ -144,3 +144,52 @@ def test_live_request_budget_stops_dispatch(client, monkeypatch):
     store = client.app.state.store
     assert not store.reserve_ai_requests("another", 2, 1)
     assert store.reserve_ai_requests("another", 1, 1)
+
+
+def test_whole_bank_tool_lookup_and_budget(client, monkeypatch):
+    from app import config
+    from app.services import ai
+
+    calls = []
+
+    async def plan(question):
+        calls.append(question)
+        return "rebalancing"
+
+    async def answer(req, ctx):
+        assert any("rebalancing" in q["title"] for q in ctx["refs"])
+        yield "grounded answer"
+
+    monkeypatch.setattr(config, "AI_DAILY_REQUEST_LIMIT", 2)
+    monkeypatch.setattr(ai, "mode", lambda: "claude")
+    monkeypatch.setattr(ai, "plan_bank_search", plan)
+    monkeypatch.setattr(ai, "stream_answer", answer)
+    body = {"mode": "ask", "stack": "java", "scope": "all", "text": "group instability"}
+    response = client.post("/api/ai", json=body)
+    assert response.text == "grounded answer"
+    assert response.headers["X-AI-Search-Terms"] == '"rebalancing"'
+    assert "rebalancing" in response.headers["X-AI-Refs"]
+    assert client.post("/api/ai", json=body).status_code == 429
+    assert calls == ["group instability"]
+
+
+def test_planned_search_with_no_hits_retries_literal_query(client, monkeypatch):
+    from app.services import ai
+
+    async def plan(question):
+        return "zzzxxyy"
+
+    monkeypatch.setattr(ai, "mode", lambda: "claude")
+    monkeypatch.setattr(ai, "plan_bank_search", plan)
+    monkeypatch.setattr(ai, "stream_answer", ai._stream_mock)
+    response = client.post("/api/ai", json={"mode": "ask", "stack": "java", "scope": "all", "text": "Kafka"})
+    assert "Closest answer" in response.text
+    assert "X-AI-Search-Terms" not in response.headers
+
+
+def test_offline_whole_bank_uses_original_cards(client):
+    body = {"mode": "ask", "stack": "java", "scope": "all", "text": "rebalancing"}
+    response = client.post("/api/ai", json=body)
+    assert response.status_code == 200 and "Closest answer" in response.text
+    assert "rebalancing" in response.headers["X-AI-Refs"]
+    assert "No matching bank cards" in client.post("/api/ai", json={**body, "text": "qqxxyyzz"}).text
